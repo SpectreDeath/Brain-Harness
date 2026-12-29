@@ -1,0 +1,1673 @@
+{
+  "schema": "portal_core.vocabulary_elicitation_manifest/1",
+  "case_id": "Case-VocabularyElicitation-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #1 fixture with generic labels only (no live LLM/registry/editor/embedding probes).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2"
+        ],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [
+          "pick-1",
+          "pick-2"
+        ],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 2,
+        "inventory_label": null,
+        "inventory_seal": "velin:f94a2106623cbf9033779ab34e2176037db50628b97ea49de01cf0ea4183f762"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-a-complete-verified",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:1739e75562ed9aea4c97c00573cf6cd00b2dc358dc5b5e9318c6590e2ddc0353"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-a-complete-verified",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:a613bb5bad1d5b1e1673d387c83db0c48f05ad5c3200362967b518e6eac23db6"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-a-complete-verified",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:19184c63651a6dcb3fe34b389a839ebc45277f70adfc4170785caea7c72e591e"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-a-complete-verified",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:522b7dacff524b658f061c3aa391dbf9b6010cc70cb31483329789943012a3c6"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-a-complete-verified",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:20718090731d1aaa61a2d89f41860d11bdb25906582aaff5666ecadfaa807bc3"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-a-complete-verified",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:03e24a523708c32e3153a89a8010061a06c726db2d9316c754322479639a3dd1"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-a-complete-verified",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:36d140a72df2f810362bccaa73ef7e12720919a507a6332bd6eef3e3f7b09001"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-a-complete-verified",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:ae92a458645c9bc40dcd6a578aec76fe8c4e494be5d4c4f2f3be346373928581"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-a-complete-verified",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:5c4653f828fdb1c965dba274f1ec4b7c2591f11575bf92f6dbd2fd818277eee0"
+        }
+      ],
+      "ambiguous_queue": [],
+      "pick_records": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-1",
+          "run_id": "run-a-complete-verified",
+          "candidate_id": "cand-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-agent-1 from span-1 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:c0a9e454b7d3cd162a0fd71af7f8404918a85060aa9ce9edae572c716962c57d"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-2",
+          "run_id": "run-a-complete-verified",
+          "candidate_id": "cand-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-prov-1 from span-2 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:10cebcea853e05d6fa54667823dee79ae569a60c78949c3a1a7c0433bbddc3cc"
+        }
+      ]
+    },
+    {
+      "run_id": "run-b-complete-ambiguity-resolved",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-b-complete-ambiguity-resolved",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2",
+          "cand-3"
+        ],
+        "expected_ambiguous_ids": [
+          "ambig-1"
+        ],
+        "expected_pick_ids": [
+          "pick-1",
+          "pick-2"
+        ],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 3,
+        "declared_ambiguous_count": 1,
+        "declared_pick_count": 2,
+        "inventory_label": null,
+        "inventory_seal": "velin:ef47b12f122609d0e55840c609fa92a7d3ef41ad7a55243450da7f1af1c4289d"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-b-complete-ambiguity-resolved",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:a4c2d7e7c84b804389b6e681ad669802c1732937fac4cd7e09f0457f31c2e5bc"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:1bdfb0cd107398b499c85c65ec26044472588b27f7bd1ec17993de68e36687cb"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:7a91cadbce1a7ab17ee6d6be8f2e09750e5565e8b6cd9a9deece10fce4efa64b"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:d9d33836793d0c64c11afabf635790270052492b873e04658019448859c2f8cc"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:61f09dbe681a4e23b007b6f2df7028f885b71c3920241b9421b9bb5290c956c3"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:1ad16c0826a4887ccfbc31f088d105bffe1a2d2b21ce8fae41147be26c4f8dd0"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:493aa96c2abf5a635378bc32b66f268b934c006a76d49fa9d0607e4de451eeda"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:1c1e8b84c360e707577b7f39f2153bf6d78a0c7569b50b134e1f97835f738e2d"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:fbc278820d011cd48dc8138e987a7aeec867a6cda9a2175c9aa7629a2dc586e5"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-3",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-prov-alt",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:21c9b8ff94b1536b4abfaba74013a776f29584332a579e224213b2b700093382"
+        }
+      ],
+      "ambiguous_queue": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_ambiguous_item/1",
+          "ambiguous_id": "ambig-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "concept_id": "concept-2",
+          "candidate_ids": [
+            "cand-2",
+            "cand-3"
+          ],
+          "vocabulary_ids": [
+            "vocab-1",
+            "vocab-2"
+          ],
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "resolution_status": "resolved",
+          "resolution_rationale": "Ambiguity resolved by explicit human pick-2 selection.",
+          "resolved_pick_id": "pick-2",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "ambiguous_seal": "velaq:b924c297b3f839364d41e5fb9d32164360e60ef81aebba71ca79044c02b40ed4"
+        }
+      ],
+      "pick_records": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-1",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "candidate_id": "cand-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-agent-1 from span-1 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:cf5d94ee1e20acc15b847e8ac574c9d460c5f128e32e3466bd6331a4d16ad640"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-2",
+          "run_id": "run-b-complete-ambiguity-resolved",
+          "candidate_id": "cand-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-prov-1 from span-2 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:177e1d91bc55913ba77ad55163e98817b98972f4202e89985e99ac57ff31b0ca"
+        }
+      ]
+    },
+    {
+      "run_id": "run-c-partial-unpicked-candidates",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-c-partial-unpicked-candidates",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2"
+        ],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "velin:3137af77da8ee5f91c491f8a8a5b59e1c590b646c5550a1ca78f68f9a03d87ac"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-c-partial-unpicked-candidates",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:cf599e437511c187ffea5e36aba24a475d16116fa1c225570ede092aef509c10"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:18e50c61ee4df28fbb4a8bdb81a596cc7ebf86b0907a23a7f5910078b9de916d"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:3331f17c50cc49ea19f7a74c2e4287afa47e7bf9dabb2e48498e4149e8a9fc88"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:0aab79ff88454cebaebf3b3103c2583a610d0d2a0070c9f717536a04d48112d0"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:f81fb2b70b2902a7d0ed620d068647cc4b9beb4518fc7b5dcdb8ee1032c9aae6"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:e3ed582a8e042fce2e643fc6ee12a276273c40376301e10235668c9812fe54f9"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:af485c2ea2cca57ce5ebcaa83bf71977428dc74bbadc28ba5a07a9feb883c86f"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:d4f66f8bb83fb29faf373714aa1f3f98da230786e254f185d0947696f6b66c61"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-c-partial-unpicked-candidates",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:46a07224ce86a02584377dcb1ce6cee33889e68af456e41a7aadfd7244d14e2e"
+        }
+      ],
+      "ambiguous_queue": [],
+      "pick_records": []
+    },
+    {
+      "run_id": "run-d-partial-ambiguous-queued",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-d-partial-ambiguous-queued",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2",
+          "cand-3"
+        ],
+        "expected_ambiguous_ids": [
+          "ambig-1"
+        ],
+        "expected_pick_ids": [
+          "pick-1"
+        ],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 3,
+        "declared_ambiguous_count": 1,
+        "declared_pick_count": 1,
+        "inventory_label": null,
+        "inventory_seal": "velin:ca10ec9da5729e3c6d8bd94ab7de6fd4f72715830b7e4b58fb2252b7aaa75ce1"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-d-partial-ambiguous-queued",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:b1386cbd8f332436a65ec40ab437722a299aa1a22af563a45f11140034d02783"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:c776df226e2a12bbb29ced6838018dc9982c5407a56a559bb220887662a4005b"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:4aa3bf51ac9ecf554ae3e6f4f638728bab69a2f7adc7373b20a588f4fe4b4a2a"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:da984099c10187c115401ab376c5a4c12113f7fea08960dd79af93f1df2d7273"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:a987c9b90583b4a124e745354d94a89c9e354c666a093b483c6897a0caf1e753"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:7760a726f1607b633f0c763f7cdeb8a34be60222818422bc574385d3fce48f96"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:a25e811b3ea3591f7d7fb16a27ed5b0d925acc35164a06b9a23ef4678e3215f5"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:cd3bdabb20759ca6b68959f3f9e990323b471e73dad75ba4b899fc212847b1ab"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:22cb035b2e199c129d298124779d55214448a7316b7e53037d6d019de88ed78d"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-3",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-prov-alt",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:9bf34917c5f26f4e3c57cb242d96548ad4171d4e3e2fe3bed1fa7cd87f4c6e2c"
+        }
+      ],
+      "ambiguous_queue": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_ambiguous_item/1",
+          "ambiguous_id": "ambig-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "concept_id": "concept-2",
+          "candidate_ids": [
+            "cand-2",
+            "cand-3"
+          ],
+          "vocabulary_ids": [
+            "vocab-1",
+            "vocab-2"
+          ],
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "resolution_status": "queued",
+          "resolution_rationale": null,
+          "resolved_pick_id": null,
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "ambiguous_seal": "velaq:4974e766f543b2064b67e4a3a3f8a95cc261958fa0b42011ceb405765dc0829b"
+        }
+      ],
+      "pick_records": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-1",
+          "run_id": "run-d-partial-ambiguous-queued",
+          "candidate_id": "cand-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-agent-1 from span-1 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:214d5045030c821470151bd4516950e9a1de9d2270a8ceab05a4b7f7348743c0"
+        }
+      ]
+    },
+    {
+      "run_id": "run-e-unknown-empty-candidates",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-e-unknown-empty-candidates",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 0,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "velin:15624877859bb3a78f0a9830e0453d480906c76b414e1ba5adb2c34cd8c013aa"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-e-unknown-empty-candidates",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:db8cfb7910fa509fd12189e4355eac5443739267c9b7353cbd991a98fd220a8c"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-e-unknown-empty-candidates",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:25e07eb265ca64621c87e2b2d927e62b6f7a351fc0c66ed7e2e3a6d84deb41e4"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-e-unknown-empty-candidates",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:56a51aab6c0b5f09d11950388f5269fcfe91b2379ef4cacfd9953331b2de5279"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-e-unknown-empty-candidates",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:b60f6fe702c9818a8b9f75440d3a69fce51cfed63fd9d0c220648f50c51d85b3"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-e-unknown-empty-candidates",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:0a4c96b0106f14991bcaae6664d7c73adb45de284673678b63d08c37428381a9"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-e-unknown-empty-candidates",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:79ba7f755beaf4fb7f1e1c07852842ab7de8483a856cf9d853e1c4b69fabb165"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-e-unknown-empty-candidates",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:cffbe82a3bacb2dc326d249acf715eff3bd39bc4bcbc57f4ebbc4b5e28500e48"
+        }
+      ],
+      "candidate_terms": [],
+      "ambiguous_queue": [],
+      "pick_records": []
+    },
+    {
+      "run_id": "run-f-unknown-stale-description",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-f-unknown-stale-description",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2"
+        ],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [
+          "pick-1",
+          "pick-2"
+        ],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 2,
+        "inventory_label": null,
+        "inventory_seal": "velin:dd7eaf7a5a7e1a0911419e195ea18eb551e859e5367cb9c536573ccc7bd1962c"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-f-unknown-stale-description",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail. Edited domain sentence.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:af88ac1c8353eee69dde35b29c59be403689646d1938cdd7982effc7fc648b24"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-f-unknown-stale-description",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:f45acdaac8e804bbd1dd073973da9d9c0564bbfa897b306bdf16d26f6b5b1e9c"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-f-unknown-stale-description",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:9aa021957856e5a96b847c5798d303ae47e76109e3660097eeec8742fd460aa3"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-f-unknown-stale-description",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:652e252f4571b410741ecfbce6bec0755b61ec0540542f0c8e6018b5cd37d24a"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-f-unknown-stale-description",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:a24c15fac37799568f579304f7f59384714ddf1a633a38eb8373abc164b84f83"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-f-unknown-stale-description",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:fce71df12af749d709452db32d5a028aa89908368d99495cb8edad24562421e7"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-f-unknown-stale-description",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:9797b5b296058397b358caa66b7ae9c11c41a690b632c84dd29bb2de6754a963"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-f-unknown-stale-description",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:a71807aef9b172d2bff3f87e3bc4cfae4dc25c3f484046991e9a6d345e7a809a"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-f-unknown-stale-description",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:8fd308b7690f13b1253336da3d368190c988fbdc826c8650633d7d3f97cfc9af"
+        }
+      ],
+      "ambiguous_queue": [],
+      "pick_records": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-1",
+          "run_id": "run-f-unknown-stale-description",
+          "candidate_id": "cand-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-agent-1 from span-1 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:9b82c89183693d798a4793eb075436cf8535b71f194ef300760735a1a36e7bf0"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-2",
+          "run_id": "run-f-unknown-stale-description",
+          "candidate_id": "cand-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-prov-1 from span-2 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:115feb4b9a106e0b7aed264257256d81969ccadeeae6d85e7ff398878e3aaac3"
+        }
+      ]
+    },
+    {
+      "run_id": "run-g-blocked-rules-only-and-autoadopt",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-g-blocked-rules-only-and-autoadopt",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2",
+          "vocab-rules-only"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2"
+        ],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 3,
+        "declared_candidate_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 0,
+        "inventory_label": null,
+        "inventory_seal": "velin:c78fd8bf95647c9ce35e14216654717da74e84159ae990128113eb959481b21d"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-g-blocked-rules-only-and-autoadopt",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:866c7a891fd183b2ab6ef17651ebbbf3800397dc3efbeefeb97fa565b91f7819"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:f3254ee74ec9f68e719ae8726e0a1a93ef8910f32770184a522cc294d0ab9f8f"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:86dc3f2ba08f0debc2059012c76cca4ca77836abdfdc901553c0552590ee00aa"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:d3616ac8a68ddfd126723a5d6c80edecf844621ea777b0c51a5ab4c4050478b7"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:5a10fd304518a2b199baf88b4a178f78067682b178fed667d63f92209110c84b"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:d9b44da71995797243ed5b31c4a94ecd88ee124fab81a7d326f9755fe0d96ccb"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:dfbcb755bbcc09bf85cedbb9c25bbb28684d359c6c81af427eea57804a1ad83b"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-rules-only",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "vocabulary_name": "Rules Only Ontology",
+          "record_kind": "rules_only",
+          "term_ids": [],
+          "rule_ids": [
+            "rule-only-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:9f08c479ba0838afe360219839ed947e03f006e6d3d6ec135ff8255e59ee4980"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": true,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:b5b5b3ae66e5fe6a03571ad8553b200e49c962fb69d12f62efd823f7204ef762"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-g-blocked-rules-only-and-autoadopt",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:73abaadd0cb9691145af44b5e2313b9f2edf3c02780042e0f5f914da335c5344"
+        }
+      ],
+      "ambiguous_queue": [],
+      "pick_records": []
+    },
+    {
+      "run_id": "run-h-blocked-roleswap-and-negated-pick",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.vocabulary_elicitation_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-h-blocked-roleswap-and-negated-pick",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_description_id": "desc-1",
+        "expected_span_ids": [
+          "span-1",
+          "span-2"
+        ],
+        "expected_concept_ids": [
+          "concept-1",
+          "concept-2"
+        ],
+        "expected_vocabulary_ids": [
+          "vocab-1",
+          "vocab-2"
+        ],
+        "expected_candidate_ids": [
+          "cand-1",
+          "cand-2"
+        ],
+        "expected_ambiguous_ids": [],
+        "expected_pick_ids": [
+          "pick-1",
+          "pick-2"
+        ],
+        "declared_span_count": 2,
+        "declared_concept_count": 2,
+        "declared_vocabulary_count": 2,
+        "declared_candidate_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_pick_count": 2,
+        "inventory_label": null,
+        "inventory_seal": "velin:7176e603d54f8d7abc7d17ed2ff947451b8fbb1f191c94e87619042fa24bf354"
+      },
+      "description": {
+        "schema": "compose_core.vocabulary_elicitation_description/1",
+        "description_id": "desc-1",
+        "run_id": "run-h-blocked-roleswap-and-negated-pick",
+        "text": "Domain description covers Case-A agent record and Subject-1 provenance trail.",
+        "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_label": null,
+        "declared_scope": null,
+        "no_vocabulary_fits_claimed": false,
+        "description_seal": "velds:849f6d23c494ee02276f1b52cc1061a004466a3ae86e3ff6605c70f710e1b9a4"
+      },
+      "spans": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-1",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 26,
+          "end_offset": 45,
+          "span_text": "Case-A agent record",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:f27f2cb39dd234f758fdae114955284b086a8acafbb95d0933e97d416a0fd172"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_span/1",
+          "span_id": "span-2",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "description_id": "desc-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "start_offset": 50,
+          "end_offset": 76,
+          "span_text": "Subject-1 provenance trail",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "span_seal": "velsp:a5f858eecda0312417781baebc7c0882947b057ecde25c28a5cae27236264d6a"
+        }
+      ],
+      "concepts": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-1",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "span_id": "span-1",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Agent Record",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:4224f2b04edf77860e9dbf88d4ca416fa1def57e11574a09d14823d8fe8d760a"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_concept/1",
+          "concept_id": "concept-2",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "span_id": "span-2",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "label": "Provenance Trail",
+          "explicitly_unmatched": false,
+          "unmatched_rationale": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "concept_seal": "velcn:de4f4b5791b263f5663235d687699bf5814d06791d1416ae831ad9625f2f2c82"
+        }
+      ],
+      "vocabularies": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-1",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "vocabulary_name": "Schema Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-agent-1",
+            "term-prov-alt"
+          ],
+          "rule_ids": [
+            "rule-edge-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:9e732db1e6528b98c2283b3a5a06baa158e75ff1cafc850da83a15975ebc12de"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_vocabulary/1",
+          "vocabulary_id": "vocab-2",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "vocabulary_name": "PROV Core",
+          "record_kind": "vocabulary_data",
+          "term_ids": [
+            "term-prov-1"
+          ],
+          "rule_ids": [],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "vocabulary_seal": "velvb:ba057643fca9343fb32263bb6710b409ac832d490b8b9094c1932626b93bdba5"
+        }
+      ],
+      "candidate_terms": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-1",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "span_id": "span-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "surface_text": "Case-A agent record",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:19cc44a49bae49286ff72734a1d401e2b1cc9e88180b1d94f39959a51b488c90"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_candidate/1",
+          "candidate_id": "cand-2",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "span_id": "span-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "surface_text": "Subject-1 provenance trail",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "proposer_role": "proposer",
+          "auto_adopted": false,
+          "claimed_status": "candidate",
+          "label_equivalence_claimed": false,
+          "rationale_text": "Candidate term proposed from span provenance.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "candidate_seal": "velcd:2380af17c0d304e92e82bce6a4ee80ff881699d73522e9d528954986eeda3c83"
+        }
+      ],
+      "ambiguous_queue": [],
+      "pick_records": [
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-1",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "candidate_id": "cand-1",
+          "concept_id": "concept-1",
+          "vocabulary_id": "vocab-1",
+          "term_id": "term-agent-1",
+          "picker_role": "proposer",
+          "decision": "adopt",
+          "rationale_text": "Human picker adopted term-agent-1 from span-1 provenance.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:a4c81cf799d7b159836bc7a84f4e92e18ea778ff9998970df23901e0863b501f"
+        },
+        {
+          "schema": "compose_core.vocabulary_elicitation_pick/1",
+          "pick_id": "pick-2",
+          "run_id": "run-h-blocked-roleswap-and-negated-pick",
+          "candidate_id": "cand-2",
+          "concept_id": "concept-2",
+          "vocabulary_id": "vocab-2",
+          "term_id": "term-prov-1",
+          "picker_role": "human_picker",
+          "decision": "adopt",
+          "rationale_text": "Do not adopt this term.",
+          "description_digest": "sha256:227152fe0e33d1252dc13f387efc7e35709a94c4be6b146d813d21f89d80d69a",
+          "recorded_at_utc": "2026-12-29T18:40:00Z",
+          "expected_present": true,
+          "pick_seal": "velpk:de28c0ccef5938ce1e613ed68620a1918d7b0b21bbe369c2ed53cc5bcc352960"
+        }
+      ]
+    }
+  ]
+}

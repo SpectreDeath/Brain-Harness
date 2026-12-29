@@ -340,3 +340,15 @@ entrypoints:
         export-eligibility-guard fixtures/export_eligibility_guard_manifest.json --detail summary
       workdir: .
       expected_output: Case-ExportEligibilityGuard-1
+  vocabulary-elicitation-fixtures:
+    description: Evaluate offline Onto #1 vocabulary-first elicitation from domain
+      description (span provenance, proposer-only candidate data, explicit human
+      picks, ambiguity queue, description digest binding, rules-only ontology
+      malformed refusal, closed-set polarity) across portal_hub, model_gateway,
+      and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        vocabulary-elicitation fixtures/vocabulary_elicitation_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-VocabularyElicitation-1

@@ -204,6 +204,13 @@ from .export_eligibility_guard import (
     evaluate_export_eligibility_manifest,
     run_export_eligibility_manifest,
 )
+from .vocabulary_elicitation import (
+    VOCABULARY_ELICITATION_FACET_SCHEMA,
+    VOCABULARY_ELICITATION_MANIFEST_SCHEMA,
+    VOCABULARY_ELICITATION_REPORT_SCHEMA,
+    evaluate_vocabulary_elicitation_manifest,
+    run_vocabulary_elicitation_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -423,6 +430,11 @@ __all__ = [
     "EXPORT_ELIGIBILITY_REPORT_SCHEMA",
     "evaluate_export_eligibility_manifest",
     "run_export_eligibility_manifest",
+    "VOCABULARY_ELICITATION_FACET_SCHEMA",
+    "VOCABULARY_ELICITATION_MANIFEST_SCHEMA",
+    "VOCABULARY_ELICITATION_REPORT_SCHEMA",
+    "evaluate_vocabulary_elicitation_manifest",
+    "run_vocabulary_elicitation_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

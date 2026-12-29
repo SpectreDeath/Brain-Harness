@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 112,
+  "connection_count": 113,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1189,6 +1189,17 @@
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/export_eligibility_guard_manifest.json",
       "expected_sha256": "9d8916c9432fcd868cf28547ddb7cf993f2dcf2b8a56f1b4319f0b7797621410",
+      "bound_at_utc": "2026-12-29T19:00:00Z"
+    },
+    {
+      "name": "portal-hub-vocabulary-elicitation-manifest-json",
+      "ref": "conn:portal-hub-vocabulary-elicitation-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/vocabulary_elicitation_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/vocabulary_elicitation_manifest.json",
+      "expected_sha256": "0868d2655e4c64647b39c202cbb7bb2abb7e5f08fde05bfe5c7e3c152c4ddd81",
       "bound_at_utc": "2026-12-29T19:00:00Z"
     }
   ]
