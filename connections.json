@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 114,
+  "connection_count": 115,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1211,6 +1211,17 @@
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/reuse_audit_manifest.json",
       "expected_sha256": "db38db7e786fbaeccd35c7d16413d664daa80075a6a6e93718add5e88d921044",
+      "bound_at_utc": "2026-12-29T19:00:00Z"
+    },
+    {
+      "name": "portal-hub-ladder-rung-honesty-manifest-json",
+      "ref": "conn:portal-hub-ladder-rung-honesty-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/ladder_rung_honesty_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/ladder_rung_honesty_manifest.json",
+      "expected_sha256": "2449bbdd3c18ce796331963ef7a8ebb6842f562f215222770694eb6d4e5aa0ca",
       "bound_at_utc": "2026-12-29T19:00:00Z"
     }
   ]

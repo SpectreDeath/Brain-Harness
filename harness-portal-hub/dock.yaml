@@ -364,3 +364,15 @@ entrypoints:
         reuse-audit fixtures/reuse_audit_manifest.json --detail summary
       workdir: .
       expected_output: Case-ReuseAudit-1
+  ladder-rung-honesty-fixtures:
+    description: Evaluate offline Onto #3 ladder rung honesty (glossary to
+      taxonomy to ontology to KG to guardrail, rules-only ontology malformed
+      refusal, demotion and stale higher-rung label blocking, 8-inventory
+      reconciliation, closed-set polarity) across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        ladder-rung-honesty fixtures/ladder_rung_honesty_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-LadderRungHonesty-1

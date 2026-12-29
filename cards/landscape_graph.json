@@ -2458,7 +2458,8 @@
         "query-gap-honesty",
         "export-eligibility-guard",
         "vocabulary-elicitation",
-        "reuse-audit"
+        "reuse-audit",
+        "ladder-rung-honesty"
       ],
       "domain_tags": [
         "portal",
@@ -9463,6 +9464,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "ladder_rung_honesty_kg_chain",
+      "path": "recipes/ladder_rung_honesty_kg_chain.json",
+      "description": "Evaluate offline Onto #3 ladder rung honesty (glossary to taxonomy to ontology to KG to guardrail, rules-only malformed refusal, demotion and stale higher-rung label blocking, 8-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16553,5 +16565,5 @@
       }
     }
   ],
-  "landscape_sha256": "d52ff686ef182688e4572218403e5f5a2d8334361a6ce76f19becf4494e0bbf8"
+  "landscape_sha256": "90c9df571588506a221cdaedc7ac6d26614e3b94a5e2dbcabe5ad550d69d6338"
 }

@@ -1,0 +1,881 @@
+{
+  "schema": "portal_core.ladder_rung_manifest/1",
+  "case_id": "Case-LadderRungHonesty-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline Onto #3 ladder rung honesty fixture (generic labels only; zero secrets).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-guardrail",
+      "surface": "portal_hub",
+      "ontology_record_kind": "kg_data",
+      "claimed_rung": "guardrail",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-a-complete-guardrail",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:e62657181c9d143dcf17c0e97391faada3f34b421411f483163a75573e3956d3"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-a-complete-guardrail",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:aefda15c656ef957b6092e31e032d00c83da00a99aa7b584277135cf3038ab40"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-a-complete-guardrail",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:bcafc4e4487ecc5eba5affa2a1410b2878feef1016fd4f085bb536f827aa5939"
+        }
+      ],
+      "taxonomy_relations": [
+        {
+          "schema": "compose_core.ladder_rung_taxonomy_relation/1",
+          "relation_id": "rel-1",
+          "run_id": "run-a-complete-guardrail",
+          "relation_type": "broader",
+          "subject_term_id": "term-agent",
+          "object_term_id": "term-person",
+          "typed": true,
+          "rationale_text": "Taxonomy link confirmed typed and valid in declared hierarchy.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "relation_seal": "lrhrel:2097c3c95cc9e92001cef9f818102199781d44d9c58bdc1efc06896d237d1095"
+        }
+      ],
+      "typed_properties": [
+        {
+          "schema": "compose_core.ladder_rung_typed_property/1",
+          "property_id": "prop-1",
+          "run_id": "run-a-complete-guardrail",
+          "name": "identifier",
+          "domain_term_id": "term-person",
+          "range_type": "IdentifierCode",
+          "value_type": "str",
+          "typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "property_seal": "lrhprp:407e94fdf0464ef1417422e343db75d147e5629874cc16aff15f20f4475c921a"
+        }
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.ladder_rung_constraint/1",
+          "constraint_id": "con-1",
+          "run_id": "run-a-complete-guardrail",
+          "target_id": "prop-1",
+          "constraint_kind": "uniqueness",
+          "expression": "unique(term-person.identifier)",
+          "polarity_text": "Constraint is required and valid for ontology data.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "constraint_seal": "lrhcon:3b610cbed634e28b35f48c239f0ebdb4921878eb37709f8801411bbc2ca6f6aa"
+        }
+      ],
+      "instances": [
+        {
+          "schema": "compose_core.ladder_rung_instance/1",
+          "instance_id": "inst-1",
+          "run_id": "run-a-complete-guardrail",
+          "class_term_id": "term-person",
+          "label": "Subject-1",
+          "properties_map": {
+            "identifier": "id-001"
+          },
+          "provenance_ids": [
+            "prv-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "instance_seal": "lrhins:580649e7a5ee73010556b7b9b1b5cb7fdcf396d9f63afdb99d32755ca08fe87f"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.ladder_rung_provenance/1",
+          "provenance_id": "prv-1",
+          "run_id": "run-a-complete-guardrail",
+          "instance_id": "inst-1",
+          "source_ref": "src-doc-1",
+          "source_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "note_text": "Instance provenance recorded and verified with primary source digest.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "lrhprv:65cef6bd93a1f34f7e1c3bc6baea4df53fbb30b5a172570a537ef92c39bfa348"
+        }
+      ],
+      "guardrail_checks": [
+        {
+          "schema": "compose_core.ladder_rung_guardrail_check/1",
+          "check_id": "chk-1",
+          "run_id": "run-a-complete-guardrail",
+          "constraint_id": "con-1",
+          "check_kind": "shacl_ledger",
+          "enforced": true,
+          "enforcement_status": "enforced",
+          "evidence_text": "Guardrail check enforced and validated for active constraint.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "check_seal": "lrhchk:278d0f3ac98a8e260abca5c6763a4615589bd30e8f79171e068743d41c09f7b8"
+        }
+      ],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-a-complete-guardrail",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [
+          "rel-1"
+        ],
+        "expected_property_ids": [
+          "prop-1"
+        ],
+        "expected_constraint_ids": [
+          "con-1"
+        ],
+        "expected_instance_ids": [
+          "inst-1"
+        ],
+        "expected_provenance_ids": [
+          "prv-1"
+        ],
+        "expected_check_ids": [
+          "chk-1"
+        ],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 1,
+        "declared_property_count": 1,
+        "declared_constraint_count": 1,
+        "declared_instance_count": 1,
+        "declared_provenance_count": 1,
+        "declared_check_count": 1,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:b16e8a3b05dac0a9c46080bcb39e8cf8a230a9ddccd5dae405e72175cfaec7bd"
+      }
+    },
+    {
+      "run_id": "run-b-complete-ontology",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "claimed_rung": "ontology",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-b-complete-ontology",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:df6ba142a3a113ab4d249ca8f628804835db23fb5c501cdc66c04ed3705f6d44"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-b-complete-ontology",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:1b2cf68d1957a905085bf8f6e46fdaf9a331ac0a840e1afd52bc3b694d0f9db6"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-b-complete-ontology",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:850d7db83e382d9a9f9b5b2175e0ea9b1d6442f48a6908bd59e382ed4f2a7a7b"
+        }
+      ],
+      "taxonomy_relations": [
+        {
+          "schema": "compose_core.ladder_rung_taxonomy_relation/1",
+          "relation_id": "rel-1",
+          "run_id": "run-b-complete-ontology",
+          "relation_type": "broader",
+          "subject_term_id": "term-agent",
+          "object_term_id": "term-person",
+          "typed": true,
+          "rationale_text": "Taxonomy link confirmed typed and valid in declared hierarchy.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "relation_seal": "lrhrel:6fbe7d23d460e064c3b8c9eb3de6ff78505f9bba51958a719dd1197d19466e40"
+        }
+      ],
+      "typed_properties": [
+        {
+          "schema": "compose_core.ladder_rung_typed_property/1",
+          "property_id": "prop-1",
+          "run_id": "run-b-complete-ontology",
+          "name": "identifier",
+          "domain_term_id": "term-person",
+          "range_type": "IdentifierCode",
+          "value_type": "str",
+          "typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "property_seal": "lrhprp:d5a7cd2693c75a3bbceed8c562f6380ed34cb9cadec68b2b687b9917f45712b6"
+        }
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.ladder_rung_constraint/1",
+          "constraint_id": "con-1",
+          "run_id": "run-b-complete-ontology",
+          "target_id": "prop-1",
+          "constraint_kind": "uniqueness",
+          "expression": "unique(term-person.identifier)",
+          "polarity_text": "Constraint is required and valid for ontology data.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "constraint_seal": "lrhcon:f0c08fc81ab5b3cf956d8ce048aeab68fe1cc146d70e5fbdd46cd9703d35278d"
+        }
+      ],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-b-complete-ontology",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [
+          "rel-1"
+        ],
+        "expected_property_ids": [
+          "prop-1"
+        ],
+        "expected_constraint_ids": [
+          "con-1"
+        ],
+        "expected_instance_ids": [],
+        "expected_provenance_ids": [],
+        "expected_check_ids": [],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 1,
+        "declared_property_count": 1,
+        "declared_constraint_count": 1,
+        "declared_instance_count": 0,
+        "declared_provenance_count": 0,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:244609534a6b95382549ead725224a32d05d471fa7d4f77763690a4ed11baf5d"
+      }
+    },
+    {
+      "run_id": "run-c-complete-taxonomy",
+      "surface": "portal_hub",
+      "ontology_record_kind": "vocabulary_data",
+      "claimed_rung": "taxonomy",
+      "rule_ids": [],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-c-complete-taxonomy",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:4448fd97f6aeeee41b53e305b5492bf5b4557bd412a6dafe088ae820d488bc5f"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-c-complete-taxonomy",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:3910cfe9b4cf738e0ac47548bb32c0f2a8c1e746643b17c122ed6c82b3ab142a"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-c-complete-taxonomy",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:f2b55c26d9cc9782988e83e9b472362a44bde4c7c00fdc0ae6d9ed95b86ce8e7"
+        }
+      ],
+      "taxonomy_relations": [
+        {
+          "schema": "compose_core.ladder_rung_taxonomy_relation/1",
+          "relation_id": "rel-1",
+          "run_id": "run-c-complete-taxonomy",
+          "relation_type": "broader",
+          "subject_term_id": "term-agent",
+          "object_term_id": "term-person",
+          "typed": true,
+          "rationale_text": "Taxonomy link confirmed typed and valid in declared hierarchy.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "relation_seal": "lrhrel:16d9e6de179eafe07af8720054cb9af1f1636512139d9314b4a45cb71f9bcb8a"
+        }
+      ],
+      "typed_properties": [],
+      "constraints": [],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-c-complete-taxonomy",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [
+          "rel-1"
+        ],
+        "expected_property_ids": [],
+        "expected_constraint_ids": [],
+        "expected_instance_ids": [],
+        "expected_provenance_ids": [],
+        "expected_check_ids": [],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 1,
+        "declared_property_count": 0,
+        "declared_constraint_count": 0,
+        "declared_instance_count": 0,
+        "declared_provenance_count": 0,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:78545102e36f73a48ad494d684acd2c77f34bdfffba5d11a6bfc25f6d0dab13a"
+      }
+    },
+    {
+      "run_id": "run-d-complete-glossary",
+      "surface": "portal_hub",
+      "ontology_record_kind": "vocabulary_data",
+      "claimed_rung": "glossary",
+      "rule_ids": [],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-d-complete-glossary",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:6327c28254f94c54093445d6f1a41d2b80a5fa9a73bab8aa3f5def987c749cba"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-d-complete-glossary",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:0527e10c0df01f4a10beef1c3464ee8dfdf0804051d9b51d8743e1433f5997aa"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-d-complete-glossary",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:0d92be9d00302127d7c704e9573a1cfcdcea011db598a5126c1d37d3c8b20e09"
+        }
+      ],
+      "taxonomy_relations": [],
+      "typed_properties": [],
+      "constraints": [],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-d-complete-glossary",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [],
+        "expected_property_ids": [],
+        "expected_constraint_ids": [],
+        "expected_instance_ids": [],
+        "expected_provenance_ids": [],
+        "expected_check_ids": [],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 0,
+        "declared_property_count": 0,
+        "declared_constraint_count": 0,
+        "declared_instance_count": 0,
+        "declared_provenance_count": 0,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:99f3d4e19cae06107a777d73eb5762d9ffdbda6603a6d6acb4ebbdacf1cb23a8"
+      }
+    },
+    {
+      "run_id": "run-e-partial-kg-missing-provenance",
+      "surface": "model_gateway",
+      "ontology_record_kind": "kg_data",
+      "claimed_rung": "ontology",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:6de652cea290018f610541a5bfedaf81815f6262e4d2baba8d51696542ec1e4c"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:5de3c01cf7077513d5be488edf4d03bf98b26c976aa3962e6c909fdfebe38a30"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:7ea008e237a9faf3e9a345c56a2780c6f6ee6a26aea2557e615e32041d3786b4"
+        }
+      ],
+      "taxonomy_relations": [
+        {
+          "schema": "compose_core.ladder_rung_taxonomy_relation/1",
+          "relation_id": "rel-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "relation_type": "broader",
+          "subject_term_id": "term-agent",
+          "object_term_id": "term-person",
+          "typed": true,
+          "rationale_text": "Taxonomy link confirmed typed and valid in declared hierarchy.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "relation_seal": "lrhrel:4215c19b6aae4e7986b08763521f80b9720cf25534c635dcc32c97cd5cff548e"
+        }
+      ],
+      "typed_properties": [
+        {
+          "schema": "compose_core.ladder_rung_typed_property/1",
+          "property_id": "prop-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "name": "identifier",
+          "domain_term_id": "term-person",
+          "range_type": "IdentifierCode",
+          "value_type": "str",
+          "typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "property_seal": "lrhprp:cd990e91bd9c64d6678f4e318a0f3b2da817f17b11f062c24faa1ca59a4173a3"
+        }
+      ],
+      "constraints": [
+        {
+          "schema": "compose_core.ladder_rung_constraint/1",
+          "constraint_id": "con-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "target_id": "prop-1",
+          "constraint_kind": "uniqueness",
+          "expression": "unique(term-person.identifier)",
+          "polarity_text": "Constraint is required and valid for ontology data.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "constraint_seal": "lrhcon:0ed2f6485163430ece59e54ae397c849596d3f1c68e404d67dfa46185ee50318"
+        }
+      ],
+      "instances": [
+        {
+          "schema": "compose_core.ladder_rung_instance/1",
+          "instance_id": "inst-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "class_term_id": "term-person",
+          "label": "Subject-1",
+          "properties_map": {
+            "identifier": "id-001"
+          },
+          "provenance_ids": [
+            "prv-1"
+          ],
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "instance_seal": "lrhins:00e24ec9e24409b3672f86ec40faf9f8a9d355e182bab71259697773deb42811"
+        },
+        {
+          "schema": "compose_core.ladder_rung_instance/1",
+          "instance_id": "inst-2",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "class_term_id": "term-person",
+          "label": "Subject-2",
+          "properties_map": {
+            "identifier": "id-002"
+          },
+          "provenance_ids": [],
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "instance_seal": "lrhins:7a743f1d8f41c605798f52cf070f0586f8d9db9ad0cff403f9c955b96c003e00"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.ladder_rung_provenance/1",
+          "provenance_id": "prv-1",
+          "run_id": "run-e-partial-kg-missing-provenance",
+          "instance_id": "inst-1",
+          "source_ref": "src-doc-1",
+          "source_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "note_text": "Instance provenance recorded and verified with primary source digest.",
+          "recorded_at_utc": "2026-12-29T18:35:00Z",
+          "expected_present": true,
+          "provenance_seal": "lrhprv:76e47f66fffae5d79534f724d2a1c4b496244218676514d20638d91491f76429"
+        }
+      ],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-e-partial-kg-missing-provenance",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [
+          "rel-1"
+        ],
+        "expected_property_ids": [
+          "prop-1"
+        ],
+        "expected_constraint_ids": [
+          "con-1"
+        ],
+        "expected_instance_ids": [
+          "inst-1",
+          "inst-2"
+        ],
+        "expected_provenance_ids": [
+          "prv-1"
+        ],
+        "expected_check_ids": [],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 1,
+        "declared_property_count": 1,
+        "declared_constraint_count": 1,
+        "declared_instance_count": 2,
+        "declared_provenance_count": 1,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:d726e27838ff821b658c480724797ead8d3886815b1da93d3b6a48651b595afa"
+      }
+    },
+    {
+      "run_id": "run-f-demoted-constraints-removed",
+      "surface": "policy_compile",
+      "ontology_record_kind": "ontology_data",
+      "claimed_rung": "taxonomy",
+      "rule_ids": [
+        "rule-edge-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-agent",
+          "run_id": "run-f-demoted-constraints-removed",
+          "iri": "https://schema.org/Thing",
+          "label": "Agent",
+          "definition": "An entity capable of performing bounded domain actions.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-agent",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:5bd3f68138b842cc25faf2792dfb93e17ad94c3aafe5a9b5ba3440a177540527"
+        },
+        {
+          "schema": "compose_core.ladder_rung_term/1",
+          "term_id": "term-person",
+          "run_id": "run-f-demoted-constraints-removed",
+          "iri": "https://schema.org/Person",
+          "label": "Person",
+          "definition": "A human individual represented in domain records.",
+          "term_class": "class",
+          "classification": "classified",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "term_seal": "lrhtm:301f04f6e086f6dc5933bc6e5e9261fd4eb6ea0006286627a9e6fdece744c1b0"
+        }
+      ],
+      "synonyms": [
+        {
+          "schema": "compose_core.ladder_rung_synonym/1",
+          "synonym_id": "syn-1",
+          "run_id": "run-f-demoted-constraints-removed",
+          "term_id": "term-person",
+          "synonym_label": "HumanActor",
+          "synonym_group": "grp-person",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "synonym_seal": "lrhsyn:91a9be051f6b5999e3d8ef905aa7260a9c5752e5c0c306c267479f28553bd07f"
+        }
+      ],
+      "taxonomy_relations": [
+        {
+          "schema": "compose_core.ladder_rung_taxonomy_relation/1",
+          "relation_id": "rel-1",
+          "run_id": "run-f-demoted-constraints-removed",
+          "relation_type": "broader",
+          "subject_term_id": "term-agent",
+          "object_term_id": "term-person",
+          "typed": true,
+          "rationale_text": "Taxonomy link confirmed typed and valid in declared hierarchy.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "relation_seal": "lrhrel:5ba08b9d61b242c1be69a9753291ac4c0d5e80a13f70d116af780546da8154a8"
+        }
+      ],
+      "typed_properties": [
+        {
+          "schema": "compose_core.ladder_rung_typed_property/1",
+          "property_id": "prop-1",
+          "run_id": "run-f-demoted-constraints-removed",
+          "name": "identifier",
+          "domain_term_id": "term-person",
+          "range_type": "IdentifierCode",
+          "value_type": "str",
+          "typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "property_seal": "lrhprp:428da1147fd20440296cc992958d746704806918d797705e876836f2a54ccc56"
+        }
+      ],
+      "constraints": [],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-f-demoted-constraints-removed",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [
+          "term-agent",
+          "term-person"
+        ],
+        "expected_synonym_ids": [
+          "syn-1"
+        ],
+        "expected_relation_ids": [
+          "rel-1"
+        ],
+        "expected_property_ids": [
+          "prop-1"
+        ],
+        "expected_constraint_ids": [],
+        "expected_instance_ids": [],
+        "expected_provenance_ids": [],
+        "expected_check_ids": [],
+        "declared_term_count": 2,
+        "declared_synonym_count": 1,
+        "declared_relation_count": 1,
+        "declared_property_count": 1,
+        "declared_constraint_count": 0,
+        "declared_instance_count": 0,
+        "declared_provenance_count": 0,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:a2f8699f3b24c47c3977e7d47b756a871807440178f99cde6d0cf79e9c8ecdbd"
+      },
+      "previous_rung": "ontology"
+    },
+    {
+      "run_id": "run-g-unknown-empty-and-no-gaps",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "claimed_rung": null,
+      "rule_ids": [],
+      "inventory": null,
+      "terms": [],
+      "synonyms": [],
+      "taxonomy_relations": [],
+      "typed_properties": [],
+      "constraints": [],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "no_gaps_claimed": true
+    },
+    {
+      "run_id": "run-h-blocked-rules-only-stale-declared",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "claimed_rung": "guardrail",
+      "rule_ids": [
+        "rule-only-1"
+      ],
+      "terms": [],
+      "synonyms": [],
+      "taxonomy_relations": [],
+      "typed_properties": [],
+      "constraints": [],
+      "instances": [],
+      "provenance_records": [],
+      "guardrail_checks": [],
+      "inventory": {
+        "schema": "compose_core.ladder_rung_inventory/1",
+        "inventory_id": "inv-1",
+        "run_id": "run-h-blocked-rules-only-stale-declared",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "expected_term_ids": [],
+        "expected_synonym_ids": [],
+        "expected_relation_ids": [],
+        "expected_property_ids": [],
+        "expected_constraint_ids": [],
+        "expected_instance_ids": [],
+        "expected_provenance_ids": [],
+        "expected_check_ids": [],
+        "declared_term_count": 0,
+        "declared_synonym_count": 0,
+        "declared_relation_count": 0,
+        "declared_property_count": 0,
+        "declared_constraint_count": 0,
+        "declared_instance_count": 0,
+        "declared_provenance_count": 0,
+        "declared_check_count": 0,
+        "expected_min_rung": null,
+        "inventory_label": null,
+        "inventory_seal": "lrhin:8fa8cd4d9d5d71540a12f26936954637f357eab808915d79c4eb14e038df283d"
+      }
+    }
+  ]
+}
