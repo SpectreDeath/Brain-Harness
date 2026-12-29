@@ -471,6 +471,7 @@ def test_overlaps_coined_specialist_drift_and_rules_only() -> None:
             local_definition="A bounded specialist activity recording immutable digest verification chains.",
             local_properties=["started_at", "ended_at", "digest_chain"],
             local_relations=["was_associated_with"], local_constraints=["immutable_chain"],
+            rationale_text="Borrower reused term-spec-audit from vocab-spec with matching definition and version.",
             recorded_at_utc=T_2,
         )
     )
@@ -630,3 +631,148 @@ def test_metamorphic_held_out_polarity_tamper_and_secrets() -> None:
     assert "user_12345" not in repr(rep_id)
     by_mt = {a["model_term_id"]: a for a in rep_id["model_term_audits"]}
     assert by_mt["model-person"]["label"] == "[redacted]"
+
+
+def test_onto2_item0_residuals_model_binding_drift_rationale_order_and_minor() -> None:
+    # Benign control: honest bound bundle still completes.
+    b_ok = _complete_bundle()
+    assert rau.evaluate_reuse_audit(**b_ok)["verdict"] == "reuse_audit_complete_verified"
+
+    # Benign normalized CURIE spelling on source_iri still passes.
+    b_curie = _complete_bundle()
+    b_curie["borrowed_terms"][0]["source_iri"] = "schema:Person"
+    b_curie["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_curie["borrowed_terms"][0])
+    assert rau.evaluate_reuse_audit(**b_curie)["verdict"] == "reuse_audit_complete_verified"
+
+    # 1. Model-term record unbound (negated/unrelated def, Quantum Banana label, evil IRI, empty features, ghost broader_of).
+    for mut_kw, expected_ref in (
+        ({"definition": "Not a human individual represented in domain records."}, "model_term_definition_mismatch_refused"),
+        ({"definition": "Unrelated orbital telescope calibration metric."}, "model_term_definition_mismatch_refused"),
+        ({"label": "Quantum Banana"}, "model_term_label_mismatch_refused"),
+        ({"iri": "javascript:alert(1)"}, "invalid_or_evil_iri_refused"),
+        ({"iri": "https://evil.example/Person"}, "model_term_iri_mismatch_refused"),
+        ({"properties": []}, "model_term_properties_mismatch_refused"),
+        ({"relations": []}, "model_term_relations_mismatch_refused"),
+        ({"constraints": []}, "model_term_constraints_mismatch_refused"),
+        ({"broader_of": ["vocab-ghost:nonexistent"]}, "ghost_broader_narrower_target_refused"),
+    ):
+        b_mt = _complete_bundle()
+        b_mt["model_terms"][0].update(mut_kw)
+        b_mt["model_terms"][0]["model_term_seal"] = rau.compute_model_term_seal(b_mt["model_terms"][0])
+        rep = rau.evaluate_reuse_audit(**b_mt)
+        assert rep["verdict"] == "blocked_reuse_audit_violation", mut_kw
+        assert expected_ref in rep["refusals"], (mut_kw, rep["refusals"])
+
+    # 2. Borrowed drift partial: dropped local_relations/local_constraints/local_properties, evil/case/trailing-slash/percent source_iri, label/IRI swap.
+    for drop_field in ("local_properties", "local_relations", "local_constraints"):
+        b_drop = _complete_bundle()
+        b_drop["borrowed_terms"][0][drop_field] = []
+        b_drop["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_drop["borrowed_terms"][0])
+        rep = rau.evaluate_reuse_audit(**b_drop)
+        assert rep["verdict"] == "blocked_reuse_audit_violation", drop_field
+        assert "borrowed_term_drift_refused" in rep["refusals"], (drop_field, rep["refusals"])
+
+    for bad_iri, expected_ref in (
+        ("https://evil.example/Person", "source_iri_mismatch_refused"),
+        ("https://schema.org/PERSON", "source_iri_mismatch_refused"),
+        ("https://schema.org/Person/", "source_iri_mismatch_refused"),
+        ("https://schema.org/%50erson", "invalid_or_evil_iri_refused"),
+        ("javascript:void(0)", "invalid_or_evil_iri_refused"),
+        ("Person", "invalid_or_evil_iri_refused"),
+    ):
+        b_iri = _complete_bundle()
+        b_iri["borrowed_terms"][0]["source_iri"] = bad_iri
+        b_iri["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_iri["borrowed_terms"][0])
+        rep = rau.evaluate_reuse_audit(**b_iri)
+        assert rep["verdict"] == "blocked_reuse_audit_violation", bad_iri
+        assert expected_ref in rep["refusals"], (bad_iri, rep["refusals"])
+
+    # Source label/IRI swapped inside vocabulary record.
+    b_swap = _complete_bundle()
+    td = b_swap["source_vocabularies"][0]["term_definitions"]["term-person"]
+    td["label"], td["iri"] = td["iri"], td["label"]
+    b_swap["source_vocabularies"][0]["vocabulary_seal"] = rau.compute_vocabulary_seal(b_swap["source_vocabularies"][0])
+    rep_swap = rau.evaluate_reuse_audit(**b_swap)
+    assert rep_swap["verdict"] == "blocked_reuse_audit_violation"
+    assert "label_iri_swap_refused" in rep_swap["refusals"]
+
+    # 3. Rationale/order binding: wrong term/vocab rationale; borrow before/at vocab or model_term.
+    for bad_rat in (
+        "Borrower reused term-activity from vocab-prov with matching definition and version.",
+        "Borrower reused established term with matching definition and version.",
+        "Borrower reused term-person from vocab-prov with matching definition and version.",
+    ):
+        b_rat = _complete_bundle()
+        b_rat["borrowed_terms"][0]["rationale_text"] = bad_rat
+        b_rat["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_rat["borrowed_terms"][0])
+        rep_rat = rau.evaluate_reuse_audit(**b_rat)
+        assert rep_rat["verdict"] == "blocked_reuse_audit_violation", bad_rat
+        assert "borrowed_rationale_mismatch_refused" in rep_rat["refusals"], (bad_rat, rep_rat["refusals"])
+
+    b_ord = _complete_bundle()
+    b_ord["borrowed_terms"][0]["recorded_at_utc"] = "2026-12-29T11:55:00Z"
+    b_ord["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_ord["borrowed_terms"][0])
+    rep_ord = rau.evaluate_reuse_audit(**b_ord)
+    assert rep_ord["verdict"] == "blocked_reuse_audit_violation"
+    assert "borrowed_order_violation_refused" in rep_ord["refusals"]
+
+    b_eq = _complete_bundle()
+    b_eq["borrowed_terms"][0]["recorded_at_utc"] = T_1
+    b_eq["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_eq["borrowed_terms"][0])
+    rep_eq = rau.evaluate_reuse_audit(**b_eq)
+    assert rep_eq["verdict"] == "blocked_reuse_audit_violation"
+    assert "borrowed_order_violation_refused" in rep_eq["refusals"]
+
+    # 4. Minor contradictions: specialist vocab relabelled tier: general with reach dropped;
+    # renamed_local/local_term_id beside exact borrow; claimed_classification='unknown' beside borrow.
+    b_tier = _complete_bundle()
+    _add_specialist_vocab(b_tier)
+    b_tier["source_vocabularies"][-1]["tier"] = "general"
+    b_tier["source_vocabularies"][-1]["vocabulary_seal"] = rau.compute_vocabulary_seal(b_tier["source_vocabularies"][-1])
+    b_tier["model_terms"].append(
+        rau.build_model_term_record(
+            model_term_id="model-audit-act", run_id=b_tier["run_id"],
+            iri="https://example.org/spec/AuditActivity", label="AuditActivity",
+            definition="A bounded specialist activity recording immutable digest verification chains.",
+            claimed_classification="borrowed", properties=["started_at", "ended_at", "digest_chain"],
+            relations=["was_associated_with"], constraints=["immutable_chain"], recorded_at_utc=T_1,
+        )
+    )
+    b_tier["borrowed_terms"].append(
+        rau.build_borrowed_term_record(
+            borrow_id="borrow-audit-act", run_id=b_tier["run_id"], model_term_id="model-audit-act",
+            vocabulary_id="vocab-spec", vocabulary_version="2.1",
+            source_term_id="term-spec-audit", source_iri="https://example.org/spec/AuditActivity",
+            local_definition="A bounded specialist activity recording immutable digest verification chains.",
+            local_properties=["started_at", "ended_at", "digest_chain"],
+            local_relations=["was_associated_with"], local_constraints=["immutable_chain"],
+            rationale_text="Borrower reused term-spec-audit from vocab-spec with matching definition and version.",
+            recorded_at_utc=T_2,
+        )
+    )
+    _rebind_inventory(b_tier)
+    rep_tier = rau.evaluate_reuse_audit(**b_tier)
+    assert rep_tier["verdict"] == "blocked_reuse_audit_violation"
+    assert "vocabulary_tier_label_contradiction_refused" in rep_tier["refusals"]
+
+    b_ren_ex = _complete_bundle()
+    b_ren_ex["borrowed_terms"][0]["renamed_local"] = True
+    b_ren_ex["borrowed_terms"][0]["local_term_id"] = "local-person-extra"
+    b_ren_ex["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_ren_ex["borrowed_terms"][0])
+    rep_ren_ex = rau.evaluate_reuse_audit(**b_ren_ex)
+    assert rep_ren_ex["verdict"] == "blocked_reuse_audit_violation"
+    assert "contradictory_rename_on_exact_borrow_refused" in rep_ren_ex["refusals"]
+
+    b_lt_ex = _complete_bundle()
+    b_lt_ex["borrowed_terms"][0]["local_term_id"] = "local-person-extra"
+    b_lt_ex["borrowed_terms"][0]["borrowed_seal"] = rau.compute_borrowed_term_seal(b_lt_ex["borrowed_terms"][0])
+    rep_lt_ex = rau.evaluate_reuse_audit(**b_lt_ex)
+    assert rep_lt_ex["verdict"] == "blocked_reuse_audit_violation"
+    assert "contradictory_rename_on_exact_borrow_refused" in rep_lt_ex["refusals"]
+
+    b_unk = _complete_bundle()
+    b_unk["model_terms"][0]["claimed_classification"] = "unknown"
+    b_unk["model_terms"][0]["model_term_seal"] = rau.compute_model_term_seal(b_unk["model_terms"][0])
+    rep_unk = rau.evaluate_reuse_audit(**b_unk)
+    assert rep_unk["verdict"] == "blocked_reuse_audit_violation"
+    assert "classification_shape_mismatch_refused" in rep_unk["refusals"]

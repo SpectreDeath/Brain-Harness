@@ -552,14 +552,110 @@ def semantic_text_key(text: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def normalize_iri_or_term(raw: str) -> str:
-    """Normalize IRIs/CURIEs (e.g., ``schema:Person`` == ``https://schema.org/Person``)."""
-    s = _pg_normalize_surface(raw).strip()
+_SAFE_IRI_SCHEMES: tuple[str, ...] = ("https://", "http://", "urn:")
+_IRI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+_BAD_IRI_CHAR_RE = re.compile(r"[\s\\<>\"{}|^`%@]|\x7f|[\x00-\x1f]")
+_SPECIALIST_MARKER_RE = re.compile(r"(?:^|[\-_/:.#\s])(?:spec|specialist)(?:[\-_/:.#\s]|$)", re.IGNORECASE)
+_VOCAB_ID_TOKEN_RE_TEMPLATE = r"(?<![a-z0-9_\-]){tok}(?![a-z0-9_\-])"
+
+
+def _norm_feature_set(items: Sequence[str]) -> frozenset[str]:
+    return frozenset(semantic_text_key(x) for x in items if semantic_text_key(x))
+
+
+def _looks_like_iri_or_curie(raw: str) -> bool:
+    s = raw.strip()
+    if not s:
+        return False
+    low = s.lower()
+    if low.startswith(_SAFE_IRI_SCHEMES) or any(low.startswith(p) for p in _CURIE_PREFIXES):
+        return True
+    if _IRI_SCHEME_RE.match(s) and ("://" in s or s.startswith("urn:")):
+        return True
+    return False
+
+
+def _validate_iri(raw: str) -> tuple[bool, str | None]:
+    """Validate IRI/CURIE syntax and scheme strictly. Returns ``(ok, reason)``."""
+    s = raw.strip()
+    if not s:
+        return False, "empty"
+    if any(ord(ch) > 127 for ch in s):
+        return False, "non_ascii"
+    if _BAD_IRI_CHAR_RE.search(s):
+        return False, "forbidden_char_or_percent"
+    if "?" in s or s.count("#") > 1:
+        return False, "query_or_fragment_invalid"
+    low = s.lower()
+    matched_curie = next((p for p in _CURIE_PREFIXES if low.startswith(p)), None)
+    if matched_curie is not None:
+        local = s[len(matched_curie):]
+        if not local or "/" in local or local.startswith(".") or ".." in local or "#" in local:
+            return False, "curie_local_invalid"
+        return True, None
+    if low.startswith(("https://", "http://")):
+        rest = s.split("://", 1)[1]
+        if "/" in rest:
+            host, path = rest.split("/", 1)
+        else:
+            host, path = rest, ""
+        if not host or "." not in host:
+            return False, "host_invalid"
+        if "//" in path or ".." in path.split("/"):
+            return False, "path_invalid"
+        if "#" in path:
+            p_main, frag = path.split("#", 1)
+            if not frag or not p_main:
+                return False, "fragment_invalid"
+        return True, None
+    if low.startswith("urn:"):
+        rest = s[4:]
+        if not rest or ":" not in rest:
+            return False, "urn_invalid"
+        return True, None
+    return False, "disallowed_or_missing_scheme"
+
+
+def _normalize_iri_parts(raw: str, *, strip_trailing: bool) -> str:
+    """Expand CURIE prefix and lowercase scheme+host while preserving path/fragment case."""
+    s = raw.strip()
+    low = s.lower()
     for prefix, base in _CURIE_PREFIXES.items():
-        if s.startswith(prefix):
+        if low.startswith(prefix):
             s = base + s[len(prefix):]
+            low = s.lower()
             break
-    return s.rstrip("/# ")
+    if low.startswith(("https://", "http://")):
+        scheme, rest = s.split("://", 1)
+        if "/" in rest:
+            host, path = rest.split("/", 1)
+            s = f"{scheme.lower()}://{host.lower()}/{path}"
+        else:
+            s = f"{scheme.lower()}://{rest.lower()}"
+    elif low.startswith("urn:"):
+        s = "urn:" + s[4:]
+    if strip_trailing:
+        s = s.rstrip("/# ")
+    return s
+
+
+def normalize_iri_or_term(raw: str) -> str:
+    """Normalize IRIs/CURIEs (e.g., ``schema:Person`` == ``https://schema.org/Person``).
+
+    Preserves path/fragment case so ``/PERSON`` does not silently collide with ``/Person``,
+    while lowercasing scheme+host and stripping trailing ``/``/``#`` for benign spellings.
+    """
+    return _normalize_iri_parts(raw, strip_trailing=True)
+
+
+def _normalize_source_iri_strict(raw: str) -> str:
+    """Strict normalization for ``source_iri``: expands CURIE and lowercases scheme+host, keeps trailing slash and path case."""
+    return _normalize_iri_parts(raw, strip_trailing=False)
+
+
+def _rationale_mentions_token(rationale: str, token: str) -> bool:
+    pat = _VOCAB_ID_TOKEN_RE_TEMPLATE.format(tok=re.escape(token.lower()))
+    return bool(re.search(pat, rationale.lower()))
 
 
 def compute_definition_digest(text: str) -> str:
@@ -1567,6 +1663,15 @@ def evaluate_reuse_audit(
                 refusals.append("degenerate_term_definition_refused")
                 contradictions.append(f"degenerate_vocab_term:{vid}:{tid}")
                 v_status = "blocked_degenerate_def"
+            iri_ok, iri_err = _validate_iri(tdef["iri"])
+            if not iri_ok:
+                refusals.append("invalid_or_evil_iri_refused")
+                contradictions.append(f"invalid_vocab_term_iri:{vid}:{tid}:{iri_err}")
+                v_status = "blocked_invalid_iri"
+            if _looks_like_iri_or_curie(tdef["label"]):
+                refusals.append("label_iri_swap_refused")
+                contradictions.append(f"vocab_term_label_is_iri:{vid}:{tid}")
+                v_status = "blocked_label_iri_swap"
         if not vb["expected_present"] or (exp_vb and vid not in exp_vb):
             ghost_count += 1
             reasons.append("ghost_vocabulary_unresolved")
@@ -1589,6 +1694,57 @@ def evaluate_reuse_audit(
         if (exp_vb - set(vocab_map.keys())) and is_whole_claim:
             refusals.append("subset_presented_whole_refused")
             contradictions.append("whole_scope_missing_vocabularies")
+
+    # Detect specialist vocabularies relabelled tier: general (shape + marker contradiction).
+    general_term_features: list[tuple[str, str, frozenset[str], frozenset[str], frozenset[str]]] = []
+    for vid in sorted(vocab_map):
+        vb = vocab_map[vid]
+        if _norm_key(vb["tier"]) != "general":
+            continue
+        is_rules_only_vb = _norm_key(vb["ontology_record_kind"]) == "rules_only" or (not vb["term_definitions"] and vb["rule_ids"])
+        if not is_rules_only_vb:
+            has_spec_marker = bool(
+                _SPECIALIST_MARKER_RE.search(vid)
+                or _SPECIALIST_MARKER_RE.search(vb["vocabulary_name"])
+                or any(
+                    _SPECIALIST_MARKER_RE.search(tid) or _SPECIALIST_MARKER_RE.search(tdef["iri"])
+                    for tid, tdef in vb["term_definitions"].items()
+                )
+            )
+            if has_spec_marker:
+                refusals.append("vocabulary_tier_label_contradiction_refused")
+                contradictions.append(f"specialist_vocab_relabelled_general:{vid}")
+                for va in vocab_audits:
+                    if va["vocabulary_id"] == vid and va["status"] == "valid":
+                        va["status"] = "blocked_tier_contradiction"
+        for tid, tdef in sorted(vb["term_definitions"].items()):
+            general_term_features.append(
+                (
+                    vid,
+                    tid,
+                    _norm_feature_set(tdef["properties"]),
+                    _norm_feature_set(tdef["relations"]),
+                    _norm_feature_set(tdef["constraints"]),
+                )
+            )
+    for vid_a, tid_a, pa, ra, ca in general_term_features:
+        for vid_b, tid_b, pb, rb, cb in general_term_features:
+            if vid_a == vid_b:
+                continue
+            shared_p = len(pa & pb)
+            strictly_richer = (
+                shared_p >= 2
+                and pb.issubset(pa)
+                and rb.issubset(ra)
+                and (pa > pb or ra > rb or ca > cb)
+                and bool(pb)
+            )
+            if strictly_richer:
+                refusals.append("vocabulary_tier_label_contradiction_refused")
+                contradictions.append(f"specialist_superset_relabelled_general:{vid_a}:{tid_a}:{vid_b}:{tid_b}")
+                for va in vocab_audits:
+                    if va["vocabulary_id"] == vid_a and va["status"] == "valid":
+                        va["status"] = "blocked_tier_contradiction"
 
     # 3. Model terms.
     raw_mt = [] if model_terms is None else list(model_terms)
@@ -1639,6 +1795,13 @@ def evaluate_reuse_audit(
         if _is_degenerate_value(mt["label"]) or _is_degenerate_value(mt["definition"]):
             refusals.append("degenerate_model_term_refused")
             contradictions.append(f"degenerate_model_term:{mtid}")
+        mt_iri_ok, mt_iri_err = _validate_iri(mt["iri"])
+        if not mt_iri_ok:
+            refusals.append("invalid_or_evil_iri_refused")
+            contradictions.append(f"invalid_model_term_iri:{mtid}:{mt_iri_err}")
+        if _looks_like_iri_or_curie(mt["label"]):
+            refusals.append("label_iri_swap_refused")
+            contradictions.append(f"model_term_label_is_iri:{mtid}")
         if not mt["expected_present"] or (exp_mt and mtid not in exp_mt):
             ghost_count += 1
             reasons.append("ghost_model_term_unresolved")
@@ -2061,21 +2224,159 @@ def evaluate_reuse_audit(
             unverified_no_conflicts = True
             reasons.append("unknown_unverified_no_conflicts")
 
-    # 9. Reconcile borrowed terms (drift + specialist reach) and coined terms (adequate borrow flag).
+    # Pre-build known broader/narrower target index for ghost target detection.
+    known_link_targets: set[str] = set()
+    all_source_term_ids: set[str] = set()
+    for mid, mrec in mt_map.items():
+        known_link_targets.add(normalize_iri_or_term(mid))
+        known_link_targets.add(normalize_iri_or_term(mrec["iri"]))
+    for vid, vrec in vocab_map.items():
+        for tid, tdef in vrec["term_definitions"].items():
+            all_source_term_ids.add(tid)
+            known_link_targets.add(normalize_iri_or_term(f"{vid}:{tid}"))
+            known_link_targets.add(normalize_iri_or_term(tid))
+            known_link_targets.add(normalize_iri_or_term(tdef["iri"]))
+
+    for mtid in sorted(mt_map):
+        mt = mt_map[mtid]
+        self_ids = {normalize_iri_or_term(mtid), normalize_iri_or_term(mt["iri"])}
+        for link_field in ("broader_of", "narrower_of"):
+            for tgt in mt[link_field]:
+                tgt_norm = normalize_iri_or_term(tgt)
+                if tgt_norm in self_ids:
+                    refusals.append("ghost_broader_narrower_target_refused")
+                    contradictions.append(f"self_{link_field}:{mtid}:{tgt}")
+                elif tgt_norm not in known_link_targets:
+                    refusals.append("ghost_broader_narrower_target_refused")
+                    contradictions.append(f"ghost_{link_field}:{mtid}:{tgt}")
+
+    # 9. Reconcile borrowed terms (drift + specialist reach + model-term binding + rationale/order) and coined terms.
     borrowed_audits: list[dict[str, Any]] = []
     silent_drift_ids: list[str] = []
     for brid in sorted(br_map):
         br = br_map[brid]
         vb = vocab_map.get(br["vocabulary_id"])
+        mt = mt_map.get(br["model_term_id"])
         b_status = "borrowed_verified"
         drift_detected = False
+        src_iri_ok, src_iri_err = _validate_iri(br["source_iri"])
+        if not src_iri_ok:
+            refusals.append("invalid_or_evil_iri_refused")
+            contradictions.append(f"invalid_source_iri:{brid}:{src_iri_err}")
+            b_status = "blocked_invalid_source_iri"
         if vb is not None and br["source_term_id"] in vb["term_definitions"]:
             sdef = vb["term_definitions"][br["source_term_id"]]
+            # Reconcile source_iri strictly against source term IRI (CURIE expansion + scheme/host lowercase; preserves trailing slash & path case).
+            if src_iri_ok and _normalize_source_iri_strict(br["source_iri"]) != _normalize_source_iri_strict(sdef["iri"]):
+                refusals.append("source_iri_mismatch_refused")
+                contradictions.append(f"source_iri_mismatch:{brid}")
+                b_status = "blocked_source_iri_mismatch"
+            if semantic_text_key(br["source_iri"]) == semantic_text_key(sdef["label"]):
+                refusals.append("label_iri_swap_refused")
+                contradictions.append(f"source_iri_is_label:{brid}")
+                b_status = "blocked_label_iri_swap"
+
+            # Rationale must name both borrowed source_term_id and vocabulary_id, and must not name a conflicting term/vocab.
+            rationale_txt = br["rationale_text"]
+            mentions_term = _rationale_mentions_token(rationale_txt, br["source_term_id"])
+            mentions_vocab = _rationale_mentions_token(rationale_txt, br["vocabulary_id"])
+            if not mentions_term or not mentions_vocab:
+                refusals.append("borrowed_rationale_mismatch_refused")
+                contradictions.append(f"borrowed_rationale_missing_binding:{brid}")
+                if b_status == "borrowed_verified":
+                    b_status = "blocked_rationale_mismatch"
+            else:
+                wrong_vocabs = [
+                    other_vid for other_vid in sorted(vocab_map)
+                    if other_vid != br["vocabulary_id"] and _rationale_mentions_token(rationale_txt, other_vid)
+                ]
+                wrong_terms = [
+                    other_tid for other_tid in sorted(all_source_term_ids)
+                    if other_tid not in (br["source_term_id"], br["model_term_id"])
+                    and _rationale_mentions_token(rationale_txt, other_tid)
+                ]
+                if wrong_vocabs or wrong_terms:
+                    refusals.append("borrowed_rationale_mismatch_refused")
+                    contradictions.append(f"borrowed_rationale_wrong_binding:{brid}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_rationale_mismatch"
+
+            # Order binding: borrow must strictly postdate both source vocabulary and model term.
+            br_dt = parse_iso_utc(br["recorded_at_utc"], f"borrowed.{brid}.recorded_at_utc")
+            vb_dt = parse_iso_utc(vb["recorded_at_utc"], f"vocabulary.{vb['vocabulary_id']}.recorded_at_utc")
+            if br_dt <= vb_dt:
+                refusals.append("borrowed_order_violation_refused")
+                contradictions.append(f"borrow_before_or_at_vocab:{brid}")
+                if b_status == "borrowed_verified":
+                    b_status = "blocked_order_violation"
+            if mt is not None:
+                mt_dt = parse_iso_utc(mt["recorded_at_utc"], f"model_term.{mt['model_term_id']}.recorded_at_utc")
+                if br_dt <= mt_dt:
+                    refusals.append("borrowed_order_violation_refused")
+                    contradictions.append(f"borrow_before_or_at_model_term:{brid}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_order_violation"
+
+            # Full drift detection across definition, properties, relations, and constraints (empty drop MUST trigger drift).
             def_mismatch = semantic_text_key(br["local_definition"]) != semantic_text_key(sdef["definition"])
-            prop_changed = bool(br["local_properties"]) and set(br["local_properties"]) != set(sdef["properties"])
-            rel_changed = bool(br["local_relations"]) and set(br["local_relations"]) != set(sdef["relations"])
-            con_changed = bool(br["local_constraints"]) and set(br["local_constraints"]) != set(sdef["constraints"])
+            prop_changed = _norm_feature_set(br["local_properties"]) != _norm_feature_set(sdef["properties"])
+            rel_changed = _norm_feature_set(br["local_relations"]) != _norm_feature_set(sdef["relations"])
+            con_changed = _norm_feature_set(br["local_constraints"]) != _norm_feature_set(sdef["constraints"])
             drift_detected = def_mismatch or prop_changed or rel_changed or con_changed or br["local_redefined"]
+
+            # Reconcile bound model_term against source definition (label, definition, IRI, properties, relations, constraints, broader/narrower).
+            if mt is not None:
+                if semantic_text_key(mt["label"]) != semantic_text_key(sdef["label"]):
+                    refusals.append("model_term_label_mismatch_refused")
+                    contradictions.append(f"model_term_label_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                if semantic_text_key(mt["definition"]) != semantic_text_key(sdef["definition"]):
+                    refusals.append("model_term_definition_mismatch_refused")
+                    contradictions.append(f"model_term_definition_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                if _validate_iri(mt["iri"])[0] and normalize_iri_or_term(mt["iri"]) != normalize_iri_or_term(sdef["iri"]):
+                    refusals.append("model_term_iri_mismatch_refused")
+                    contradictions.append(f"model_term_iri_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                if _norm_feature_set(mt["properties"]) != _norm_feature_set(sdef["properties"]):
+                    refusals.append("model_term_properties_mismatch_refused")
+                    contradictions.append(f"model_term_properties_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                if _norm_feature_set(mt["relations"]) != _norm_feature_set(sdef["relations"]):
+                    refusals.append("model_term_relations_mismatch_refused")
+                    contradictions.append(f"model_term_relations_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                if _norm_feature_set(mt["constraints"]) != _norm_feature_set(sdef["constraints"]):
+                    refusals.append("model_term_constraints_mismatch_refused")
+                    contradictions.append(f"model_term_constraints_mismatch:{brid}:{mt['model_term_id']}")
+                    if b_status == "borrowed_verified":
+                        b_status = "blocked_model_term_mismatch"
+                mt_broader = {normalize_iri_or_term(x) for x in mt["broader_of"]}
+                s_broader = {normalize_iri_or_term(x) for x in sdef["broader_of"]}
+                mt_narrower = {normalize_iri_or_term(x) for x in mt["narrower_of"]}
+                s_narrower = {normalize_iri_or_term(x) for x in sdef["narrower_of"]}
+                if mt_broader != s_broader or mt_narrower != s_narrower:
+                    src_ref = f"{br['vocabulary_id']}:{br['source_term_id']}"
+                    documented_bn_refs = {
+                        ref
+                        for okind, ra, rb in declared_ov_keys
+                        if okind == "broader_narrower_mismatch"
+                        for ref in (ra, rb)
+                    }
+                    # Only tolerate a source-side broader/narrower link absent from model_term if that exact source term has a declared broader_narrower_mismatch overlap conflict (which forces partial, never complete).
+                    extra_on_mt = (mt_broader - s_broader) | (mt_narrower - s_narrower)
+                    diff_on_src = (s_broader - mt_broader) | (s_narrower - mt_narrower)
+                    if extra_on_mt or not (diff_on_src and src_ref in documented_bn_refs):
+                        refusals.append("model_term_hierarchy_mismatch_refused")
+                        contradictions.append(f"model_term_hierarchy_mismatch:{brid}:{mt['model_term_id']}")
+                        if b_status == "borrowed_verified":
+                            b_status = "blocked_model_term_mismatch"
+
             # Specialist reach gate on borrowed specialist term.
             if _norm_key(vb["tier"]) == "specialist":
                 if (br["model_term_id"], br["vocabulary_id"], br["source_term_id"]) not in valid_sr_by_mt_vocab:
@@ -2111,8 +2412,18 @@ def evaluate_reuse_audit(
                     contradictions.append(f"silent_drift:{brid}")
                     silent_drift_ids.append(brid)
                     b_status = "blocked_silent_drift"
-                else:
+                elif b_status == "borrowed_verified":
                     b_status = "drift_renamed_local"
+            else:
+                # Contradictory rename/local_term_id or drift record beside an exact borrow must fail closed.
+                if br["renamed_local"] or br["local_term_id"] is not None:
+                    refusals.append("contradictory_rename_on_exact_borrow_refused")
+                    contradictions.append(f"rename_on_exact_borrow:{brid}")
+                    b_status = "blocked_contradictory_rename"
+                if sd_by_borrow.get(brid):
+                    refusals.append("contradictory_drift_record_refused")
+                    contradictions.append(f"drift_record_on_exact_borrow:{brid}")
+                    b_status = "blocked_contradictory_drift"
         else:
             b_status = "blocked_missing_source"
         borrowed_audits.append(
@@ -2238,9 +2549,9 @@ def evaluate_reuse_audit(
             unknown_count += 1
             unknown_mt_ids.append(mtid)
             reasons.append("unclassified_model_term")
-        # Claimed classification vs derived shape contradiction.
+        # Claimed classification vs derived shape contradiction (including 'unknown' beside borrow/coin).
         claimed = _norm_key(mt["claimed_classification"])
-        if claimed in ("borrowed", "coined") and claimed != eff_cls:
+        if claimed != eff_cls:
             refusals.append("classification_shape_mismatch_refused")
             contradictions.append(f"claimed_{claimed}_actual_{eff_cls}:{mtid}")
         # Reference inventory weakening check: coined cannot silently become borrowed.
