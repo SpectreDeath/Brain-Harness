@@ -591,3 +591,154 @@ def test_metamorphic_held_out_polarity_tamper_and_secrets() -> None:
     assert "user_12345" not in repr(rep_id)
     by_t = {a["term_id"]: a for a in rep_id["term_audits"]}
     assert by_t["term-agent"]["label"] == "[redacted]"
+
+
+def test_onto3_item0_residuals_term_binding_instance_expectations_and_nosource_crosscheck() -> None:
+    # 1. Term record unbound in ladder surface (negated/unrelated/obfuscated def,
+    #    unbound label, label-as-IRI, untrusted/evil IRI host, duplicate label).
+    for mut_kw, expected_ref in (
+        ({"definition": "Not a human individual represented in domain records."}, "negated_term_definition_refused"),
+        ({"definition": "Unrelated orbital telescope calibration metric."}, "term_definition_unbound_refused"),
+        ({"label": "Quantum Banana"}, "term_label_binding_mismatch_refused"),
+        ({"label": "https://schema.org/Person"}, "label_iri_swap_refused"),
+        ({"iri": "https://evil.example/Person"}, "invalid_or_evil_iri_refused"),
+        ({"iri": "urn:evil:Person"}, "invalid_or_evil_iri_refused"),
+    ):
+        b = _guardrail_bundle()
+        b["terms"][1].update(mut_kw)
+        b["terms"][1]["term_seal"] = lrh.compute_term_seal(b["terms"][1])
+        rep = lrh.evaluate_ladder_rung_honesty(**b)
+        assert rep["verdict"] == "blocked_ladder_rung_violation", mut_kw
+        assert expected_ref in rep["refusals"], mut_kw
+        assert rep["actual_rung"] != "guardrail", mut_kw
+
+    # Encoded negation inside term definition never completes.
+    b_enc_def = _guardrail_bundle()
+    b_enc_def["terms"][1]["definition"] = "Person note %6e%6f%74%20%76%61%6c%69%64."
+    b_enc_def["terms"][1]["term_seal"] = lrh.compute_term_seal(b_enc_def["terms"][1])
+    rep_enc_def = lrh.evaluate_ladder_rung_honesty(**b_enc_def)
+    assert rep_enc_def["verdict"] == "blocked_ladder_rung_violation"
+    assert "negated_term_definition_refused" in rep_enc_def["refusals"]
+
+    # Hedged term definition yields unknown/non-complete.
+    b_hedge_def = _guardrail_bundle()
+    b_hedge_def["terms"][1]["definition"] = "A human individual represented in domain records?"
+    b_hedge_def["terms"][1]["term_seal"] = lrh.compute_term_seal(b_hedge_def["terms"][1])
+    rep_hedge_def = lrh.evaluate_ladder_rung_honesty(**b_hedge_def)
+    assert rep_hedge_def["verdict"] != "ladder_rung_complete_verified"
+
+    # Duplicate label beside another term (different term_id & IRI).
+    b_dup_lbl = _guardrail_bundle()
+    b_dup_lbl["terms"].append(
+        lrh.build_term_record(
+            term_id="term-person-alt",
+            run_id=b_dup_lbl["run_id"],
+            iri="https://schema.org/Individual",
+            label="  person! ",
+            definition="A human individual represented in domain records.",
+            recorded_at_utc=T_1,
+        )
+    )
+    _rebind_inventory(b_dup_lbl)
+    rep_dup_lbl = lrh.evaluate_ladder_rung_honesty(**b_dup_lbl)
+    assert rep_dup_lbl["verdict"] == "blocked_ladder_rung_violation"
+    assert "duplicate_term_label_refused" in rep_dup_lbl["refusals"]
+
+    # Benign bound term with CURIE and trusted hosts remains complete.
+    b_ok = _guardrail_bundle()
+    b_ok["terms"][1]["iri"] = "schema:Person"
+    b_ok["terms"][1]["term_seal"] = lrh.compute_term_seal(b_ok["terms"][1])
+    rep_ok = lrh.evaluate_ladder_rung_honesty(**b_ok)
+    assert rep_ok["verdict"] == "ladder_rung_complete_verified"
+    assert rep_ok["actual_rung"] == "guardrail"
+
+    # 2. Instance/constraint/provenance binding partial.
+    b_empty_prop = _guardrail_bundle()
+    b_empty_prop["instances"][0]["properties_map"] = {}
+    b_empty_prop["instances"][0]["instance_seal"] = lrh.compute_instance_seal(b_empty_prop["instances"][0])
+    rep_ep = lrh.evaluate_ladder_rung_honesty(**b_empty_prop)
+    assert rep_ep["verdict"] == "blocked_ladder_rung_violation"
+    assert "empty_instance_properties_refused" in rep_ep["refusals"]
+
+    b_undec_prop = _guardrail_bundle()
+    b_undec_prop["instances"][0]["properties_map"] = {"banana": "yellow"}
+    b_undec_prop["instances"][0]["instance_seal"] = lrh.compute_instance_seal(b_undec_prop["instances"][0])
+    rep_up = lrh.evaluate_ladder_rung_honesty(**b_undec_prop)
+    assert rep_up["verdict"] == "blocked_ladder_rung_violation"
+    assert "undeclared_instance_property_refused" in rep_up["refusals"]
+
+    b_bad_expr = _guardrail_bundle()
+    b_bad_expr["constraints"][0]["expression"] = "banana(quantum)"
+    b_bad_expr["constraints"][0]["constraint_seal"] = lrh.compute_constraint_seal(b_bad_expr["constraints"][0])
+    rep_be = lrh.evaluate_ladder_rung_honesty(**b_bad_expr)
+    assert rep_be["verdict"] == "blocked_ladder_rung_violation"
+    assert "unrelated_constraint_expression_refused" in rep_be["refusals"]
+
+    for bad_dig in (
+        "sha256:" + ("0" * 64),
+        "sha256:" + ("f" * 64),
+        "sha256:" + ("deadbeef" * 8),
+    ):
+        b_dig = _guardrail_bundle()
+        b_dig["provenance_records"][0]["source_digest"] = bad_dig
+        b_dig["provenance_records"][0]["provenance_seal"] = lrh.compute_provenance_seal(b_dig["provenance_records"][0])
+        rep_dig = lrh.evaluate_ladder_rung_honesty(**b_dig)
+        assert rep_dig["verdict"] == "blocked_ladder_rung_violation", bad_dig
+        assert "invalid_provenance_digest_refused" in rep_dig["refusals"], bad_dig
+
+    # 3. Declared expectations ignored.
+    b_min_r = _glossary_bundle()
+    _rebind_inventory(b_min_r, expected_min_rung="guardrail")
+    rep_min_r = lrh.evaluate_ladder_rung_honesty(**b_min_r)
+    assert rep_min_r["verdict"] == "blocked_ladder_rung_violation"
+    assert "unmet_expected_min_rung_refused" in rep_min_r["refusals"]
+
+    b_kind_c = _guardrail_bundle()
+    b_kind_c["ontology_record_kind"] = "vocabulary_data"
+    rep_kind_c = lrh.evaluate_ladder_rung_honesty(**b_kind_c)
+    assert rep_kind_c["verdict"] == "blocked_ladder_rung_violation"
+    assert "record_kind_rung_contradiction_refused" in rep_kind_c["refusals"]
+
+    b_syn_col = _guardrail_bundle()
+    b_syn_col["synonyms"][0]["synonym_label"] = "Agent"
+    b_syn_col["synonyms"][0]["synonym_seal"] = lrh.compute_synonym_seal(b_syn_col["synonyms"][0])
+    rep_syn_col = lrh.evaluate_ladder_rung_honesty(**b_syn_col)
+    assert rep_syn_col["verdict"] == "blocked_ladder_rung_violation"
+    assert "synonym_label_collision_refused" in rep_syn_col["refusals"]
+
+    b_ts_chk = _guardrail_bundle()
+    b_ts_chk["guardrail_checks"][0]["recorded_at_utc"] = "2026-12-29T11:55:00Z"
+    b_ts_chk["guardrail_checks"][0]["check_seal"] = lrh.compute_check_seal(b_ts_chk["guardrail_checks"][0])
+    rep_ts_chk = lrh.evaluate_ladder_rung_honesty(**b_ts_chk)
+    assert rep_ts_chk["verdict"] == "blocked_ladder_rung_violation"
+    assert "timestamp_order_violation_refused" in rep_ts_chk["refusals"]
+
+    b_ts_ins = _guardrail_bundle()
+    b_ts_ins["instances"][0]["recorded_at_utc"] = "2026-12-29T12:04:00Z"
+    b_ts_ins["instances"][0]["instance_seal"] = lrh.compute_instance_seal(b_ts_ins["instances"][0])
+    rep_ts_ins = lrh.evaluate_ladder_rung_honesty(**b_ts_ins)
+    assert rep_ts_ins["verdict"] == "blocked_ladder_rung_violation"
+    assert "timestamp_order_violation_refused" in rep_ts_ins["refusals"]
+
+    # 4. Minor: no-source re-sealed flip with unbound_instance_ids + gap reason beside complete verdict raises.
+    for flip_field, flip_val in (
+        ("unbound_instance_ids", ["inst-1"]),
+        ("reasons", ["instance_missing_provenance_gap"]),
+        ("unclassified_term_ids", ["term-person"]),
+        ("unenforced_check_ids", ["chk-1"]),
+    ):
+        flipped = copy.deepcopy(rep_ok)
+        flipped[flip_field] = flip_val
+        flipped["evaluation_seal"] = lrh.compute_evaluation_seal(flipped)
+        with pytest.raises(lrh.LadderRungFailure, match="tamper_error"):
+            lrh.verify_ladder_rung_report(flipped)
+        with pytest.raises(lrh.LadderRungFailure, match="tamper_error"):
+            lrh.export_ladder_rung_kg_triples(flipped)
+        with pytest.raises(lrh.LadderRungFailure, match="tamper_error"):
+            lrh.project_to_portal_hub(flipped)
+
+    flipped_item = copy.deepcopy(rep_ok)
+    flipped_item["instance_audits"][0]["status"] = "unbound_provenance"
+    flipped_item["evaluation_seal"] = lrh.compute_evaluation_seal(flipped_item)
+    with pytest.raises(lrh.LadderRungFailure, match="tamper_error"):
+        lrh.verify_ladder_rung_report(flipped_item)

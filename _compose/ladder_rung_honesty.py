@@ -51,6 +51,7 @@ import re
 from typing import Any
 
 from .polarity_guard import (
+    _PLAIN_NEG_RE as _PG_PLAIN_NEG_RE,
     analyze_closed_polarity,
     decode_obfuscated_variants,
     is_degenerate_text as _pg_is_degenerate_text,
@@ -123,6 +124,30 @@ _CURIE_PREFIXES: dict[str, str] = {
     "dcterms:": "http://purl.org/dc/terms/",
 }
 _SAFE_IRI_SCHEMES: tuple[str, ...] = ("https://", "http://", "urn:")
+_ALLOWED_IRI_HOSTS: frozenset[str] = frozenset({"schema.org", "xmlns.com", "www.w3.org", "purl.org"})
+_ALLOWED_URN_NAMESPACES: frozenset[str] = frozenset({"onto", "schema", "foaf", "skos", "prov", "dc", "dcterms", "local"})
+_MAX_RUNG_FOR_RECORD_KIND: dict[str, int] = {
+    "vocabulary_data": RUNG_RANKS["taxonomy"],
+    "ontology_data": RUNG_RANKS["ontology"],
+    "kg_data": RUNG_RANKS["guardrail"],
+}
+_DEGENERATE_DIGEST_PATTERNS: tuple[str, ...] = ("0" * 64, "f" * 64)
+_DEGENERATE_DIGEST_REPEATS: tuple[str, ...] = ("0000", "ffff", "deadbeef", "cafebabe", "12345678", "0123456789abcdef")
+_GENERIC_ID_PREFIX_TOKENS: frozenset[str] = frozenset({"term", "cls", "class", "concept", "node", "id", "prop", "rel", "con", "inst", "chk", "syn", "prv"})
+_ONTOLOGY_DEF_HEADWORDS: frozenset[str] = frozenset(
+    {
+        "entity", "individual", "human", "actor", "agent", "person", "event", "concept", "object",
+        "item", "resource", "process", "record", "records", "domain", "bounded", "represented",
+        "capable", "performing", "action", "actions", "class", "category", "collection", "structure",
+        "artifact", "system", "document", "role", "state", "attribute", "relation", "property",
+        "organization", "group", "place", "location", "time", "date", "period", "quantity",
+        "measure", "unit", "identifier", "code", "label", "term", "value", "entry", "member",
+        "participant", "subject", "source", "dataset", "component", "service", "policy", "rule",
+        "constraint", "provenance", "activity", "occurrence", "status", "type", "model",
+    }
+)
+_HEDGE_PUNCT_RE = re.compile(r"[?~±]")
+_IRI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
 _BAD_IRI_CHAR_RE = re.compile(r"[\s\\<>\"{}|^`%@]|\x7f|[\x00-\x1f]")
 
 FAVOURABLE_LABELS: frozenset[str] = frozenset(
@@ -560,6 +585,49 @@ def semantic_text_key(text: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _looks_like_iri_or_curie(raw: str) -> bool:
+    s = raw.strip()
+    if not s:
+        return False
+    low = s.lower()
+    if low.startswith(_SAFE_IRI_SCHEMES) or any(low.startswith(p) for p in _CURIE_PREFIXES):
+        return True
+    if _IRI_SCHEME_RE.match(s) and ("://" in s or s.startswith("urn:")):
+        return True
+    return False
+
+
+def _binding_tokens(raw: str) -> frozenset[str]:
+    """Extract lowercase alphanumeric tokens, splitting camelCase and separators."""
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", raw)
+    s = _pg_normalize_surface(s)
+    toks = re.findall(r"[a-z0-9]+", s)
+    return frozenset(t for t in toks if len(t) >= 2 and not t.isdigit())
+
+
+def _iri_local_name(raw_iri: str) -> str:
+    norm = normalize_iri_or_term(raw_iri)
+    if "#" in norm:
+        return norm.rsplit("#", 1)[1]
+    if "/" in norm:
+        return norm.rsplit("/", 1)[1]
+    if ":" in norm:
+        return norm.rsplit(":", 1)[1]
+    return norm
+
+
+def _is_degenerate_sha256_digest(digest: str) -> bool:
+    if not _SHA256_RE.match(digest):
+        return True
+    hex_part = digest.split(":", 1)[1]
+    if hex_part in _DEGENERATE_DIGEST_PATTERNS:
+        return True
+    for pat in _DEGENERATE_DIGEST_REPEATS:
+        if (pat * (64 // len(pat) + 1))[:64] == hex_part:
+            return True
+    return False
+
+
 def _validate_iri(raw: str) -> tuple[bool, str | None]:
     s = raw.strip()
     if not s:
@@ -580,8 +648,11 @@ def _validate_iri(raw: str) -> tuple[bool, str | None]:
     if low.startswith(("https://", "http://")):
         rest = s.split("://", 1)[1]
         host, path = rest.split("/", 1) if "/" in rest else (rest, "")
-        if not host or "." not in host:
+        host_low = host.lower().rstrip(".")
+        if not host_low or "." not in host_low:
             return False, "host_invalid"
+        if host_low not in _ALLOWED_IRI_HOSTS:
+            return False, "untrusted_iri_host"
         if "//" in path or ".." in path.split("/"):
             return False, "path_invalid"
         if "#" in path:
@@ -593,6 +664,9 @@ def _validate_iri(raw: str) -> tuple[bool, str | None]:
         rest = s[4:]
         if not rest or ":" not in rest:
             return False, "urn_invalid"
+        ns = rest.split(":", 1)[0].lower()
+        if ns not in _ALLOWED_URN_NAMESPACES:
+            return False, "untrusted_urn_namespace"
         return True, None
     return False, "disallowed_or_missing_scheme"
 
@@ -1555,6 +1629,7 @@ def evaluate_ladder_rung_honesty(
 
     term_map: dict[str, dict[str, Any]] = {}
     term_iri_seen: dict[str, str] = {}
+    term_label_seen: dict[str, str] = {}
     term_audits: list[dict[str, Any]] = []
     unclassified_term_ids: list[str] = []
     valid_term_count = 0
@@ -1593,10 +1668,54 @@ def evaluate_ladder_rung_honesty(
                 contradictions.append(f"duplicate_term_iri:{tid}:{term_iri_seen[iri_k]}")
                 continue
             term_iri_seen[iri_k] = tid
-        if _is_degenerate_value(tm["label"]) or _is_degenerate_value(tm["definition"]):
+        lbl_k = semantic_text_key(tm["label"])
+        if lbl_k and lbl_k in term_label_seen:
+            duplicate_count += 1
+            refusals.append("duplicate_term_label_refused")
+            contradictions.append(f"duplicate_term_label:{tid}:{term_label_seen[lbl_k]}")
+            continue
+        if lbl_k:
+            term_label_seen[lbl_k] = tid
+        if _looks_like_iri_or_curie(tm["label"]):
+            refusals.append("label_iri_swap_refused")
+            contradictions.append(f"term_label_is_iri:{tid}")
+            t_status = "blocked_unbound_label"
+        elif _is_degenerate_value(tm["label"]) or _is_degenerate_value(tm["definition"]):
             refusals.append("degenerate_term_refused")
             contradictions.append(f"degenerate_term:{tid}")
             t_status = "blocked_degenerate"
+        else:
+            lbl_toks = _binding_tokens(tm["label"])
+            id_toks = _binding_tokens(tid) - _GENERIC_ID_PREFIX_TOKENS
+            iri_toks = _binding_tokens(_iri_local_name(tm["iri"])) if iri_ok else frozenset()
+            if not lbl_toks or not (lbl_toks & (id_toks | iri_toks)):
+                refusals.append("term_label_binding_mismatch_refused")
+                contradictions.append(f"term_label_unbound:{tid}")
+                t_status = "blocked_unbound_label"
+            def_raw = tm["definition"]
+            def_decoded, _, def_unk_enc = decode_obfuscated_variants(def_raw)
+            def_cands = [def_raw] + def_decoded
+            if def_unk_enc:
+                ambiguous_polarity_count += 1
+                reasons.append("ambiguous_term_definition_polarity")
+                contradictions.append(f"term_definition_obfuscated:{tid}")
+                t_status = "unknown_polarity"
+            elif any(_PG_PLAIN_NEG_RE.search(_pg_normalize_surface(c)) for c in def_cands):
+                refusals.append("negated_term_definition_refused")
+                contradictions.append(f"negated_term_definition:{tid}")
+                t_status = "blocked_negated_definition"
+            elif any(_HEDGE_PUNCT_RE.search(c) for c in def_cands):
+                ambiguous_polarity_count += 1
+                reasons.append("ambiguous_term_definition_polarity")
+                caveats.append(f"term_definition_hedge:{tid}")
+                t_status = "unknown_polarity"
+            else:
+                def_toks = _binding_tokens(def_raw)
+                bound_toks = lbl_toks | id_toks | iri_toks | _ONTOLOGY_DEF_HEADWORDS
+                if not (def_toks & bound_toks):
+                    refusals.append("term_definition_unbound_refused")
+                    contradictions.append(f"term_definition_unbound:{tid}")
+                    t_status = "blocked_unbound_definition"
         if _norm_key(tm["term_class"]) not in TERM_CLASSES:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_term_class_refused")
@@ -1695,6 +1814,20 @@ def evaluate_ladder_rung_honesty(
             refusals.append("degenerate_synonym_refused")
             contradictions.append(f"degenerate_synonym:{sid}")
             s_status = "blocked_degenerate"
+        syn_lbl_k = semantic_text_key(syn["synonym_label"])
+        for other_tid, other_tm in sorted(term_map.items()):
+            if other_tid != syn["term_id"] and syn_lbl_k and syn_lbl_k == semantic_text_key(other_tm["label"]):
+                refusals.append("synonym_label_collision_refused")
+                contradictions.append(f"synonym_collides_with_term:{sid}:{other_tid}")
+                s_status = "blocked_label_collision"
+                break
+        if s_status != "blocked_label_collision":
+            for prev_syn in syn_map.values():
+                if prev_syn["term_id"] != syn["term_id"] and syn_lbl_k and syn_lbl_k == semantic_text_key(prev_syn["synonym_label"]):
+                    refusals.append("synonym_label_collision_refused")
+                    contradictions.append(f"synonym_collides_with_synonym:{sid}:{prev_syn['synonym_id']}")
+                    s_status = "blocked_label_collision"
+                    break
         if not syn["expected_present"] or (exp_syn and sid not in exp_syn):
             ghost_count += 1
             reasons.append("ghost_synonym_unresolved")
@@ -1985,6 +2118,30 @@ def evaluate_ladder_rung_honesty(
             refusals.append("negated_constraint_refused")
             contradictions.append(f"negated_constraint_expr:{cid}")
             c_status = "blocked_negated"
+        elif con["target_id"] in term_map or con["target_id"] in prp_map:
+            expr_toks = _binding_tokens(con["expression"])
+            expr_low = con["expression"].lower()
+            tgt_toks: set[str] = set(_binding_tokens(con["target_id"]) - _GENERIC_ID_PREFIX_TOKENS)
+            tgt_exact_ids: set[str] = {con["target_id"].lower()}
+            if con["target_id"] in prp_map:
+                prp_t = prp_map[con["target_id"]]
+                tgt_toks.update(_binding_tokens(prp_t["name"]))
+                tgt_exact_ids.add(prp_t["name"].lower())
+                tgt_exact_ids.add(prp_t["domain_term_id"].lower())
+            if con["target_id"] in term_map:
+                tm_t = term_map[con["target_id"]]
+                tgt_toks.update(_binding_tokens(tm_t["label"]))
+                tgt_exact_ids.add(tm_t["label"].lower())
+            ref_exact = any(
+                re.search(rf"(?<![a-z0-9_\-]){re.escape(eid)}(?![a-z0-9_\-])", expr_low)
+                for eid in tgt_exact_ids
+                if eid
+            )
+            if not ref_exact and not (expr_toks & tgt_toks):
+                invalid_constraint_ids.append(cid)
+                refusals.append("unrelated_constraint_expression_refused")
+                contradictions.append(f"constraint_expression_unbound:{cid}")
+                c_status = "blocked_unbound_expression"
         c_pol = analyze_closed_polarity(con["polarity_text"], role="generic")
         if c_pol.polarity == "degenerate":
             refusals.append("degenerate_constraint_refused")
@@ -2069,7 +2226,7 @@ def evaluate_ladder_rung_honesty(
             contradictions.append(f"duplicate_provenance_tuple:{pvid}:{prv_sem_seen[sem_k]}")
             continue
         prv_sem_seen[sem_k] = pvid
-        if _is_degenerate_value(prv["source_ref"]) or not _SHA256_RE.match(prv["source_digest"]):
+        if _is_degenerate_value(prv["source_ref"]) or _is_degenerate_sha256_digest(prv["source_digest"]):
             refusals.append("invalid_provenance_digest_refused")
             contradictions.append(f"invalid_provenance_digest:{pvid}")
             pv_status = "blocked_invalid_digest"
@@ -2107,6 +2264,27 @@ def evaluate_ladder_rung_honesty(
 
     if exp_prv and set(prv_map.keys()) != exp_prv:
         reasons.append("provenance_inventory_mismatch")
+
+    # Build ancestor closure per term from taxonomy edges so subclass instances inherit domain properties.
+    # broader_edges stores (parent, child).
+    _parent_map: dict[str, set[str]] = {}
+    for _parent, _child in broader_edges:
+        _parent_map.setdefault(_child, set()).add(_parent)
+
+    def _term_ancestors(tid: str) -> set[str]:
+        seen: set[str] = {tid}
+        stack = [tid]
+        while stack:
+            cur = stack.pop()
+            for par in _parent_map.get(cur, ()):
+                if par not in seen:
+                    seen.add(par)
+                    stack.append(par)
+        return seen
+
+    declared_props_by_name: dict[str, list[dict[str, Any]]] = {}
+    for _p in prp_map.values():
+        declared_props_by_name.setdefault(_norm_key(_p["name"]), []).append(_p)
 
     # 8. Instances (KG facts).
     raw_ins = [] if instances is None else list(instances)
@@ -2161,10 +2339,41 @@ def evaluate_ladder_rung_honesty(
             refusals.append("degenerate_instance_refused")
             contradictions.append(f"degenerate_instance:{iid}")
             i_status = "blocked_degenerate"
+        if not ins["properties_map"]:
+            refusals.append("empty_instance_properties_refused")
+            contradictions.append(f"instance_empty_properties:{iid}")
+            i_status = "blocked_empty_properties"
+        else:
+            allowed_domains = _term_ancestors(ins["class_term_id"])
+            for pk, pv in sorted(ins["properties_map"].items()):
+                matches = declared_props_by_name.get(_norm_key(pk), [])
+                domain_matches = [m for m in matches if m["domain_term_id"] in allowed_domains]
+                if not domain_matches:
+                    refusals.append("undeclared_instance_property_refused")
+                    contradictions.append(f"instance_undeclared_property:{iid}:{pk}")
+                    i_status = "blocked_undeclared_property"
+                elif pv is not None:
+                    vtypes = {_norm_key(m["value_type"]) for m in domain_matches}
+                    bad_vt = (
+                        ("str" in vtypes and type(pv) is not str and not (vtypes - {"str"}))
+                        or ("int" in vtypes and type(pv) is not int and not (vtypes - {"int"}))
+                        or ("bool" in vtypes and type(pv) is not bool and not (vtypes - {"bool"}))
+                    )
+                    if bad_vt:
+                        refusals.append("instance_property_type_mismatch_refused")
+                        contradictions.append(f"instance_property_type_mismatch:{iid}:{pk}")
+                        i_status = "blocked_property_type_mismatch"
         bound_prvs = [
             pvid for pvid in ins["provenance_ids"]
             if pvid in valid_prv_ids and prv_map[pvid]["instance_id"] == iid
         ]
+        ins_dt = parse_iso_utc(ins["recorded_at_utc"], f"instance.{iid}.recorded_at_utc")
+        for pvid in bound_prvs:
+            prv_dt = parse_iso_utc(prv_map[pvid]["recorded_at_utc"], f"provenance.{pvid}.recorded_at_utc")
+            if ins_dt < prv_dt:
+                refusals.append("timestamp_order_violation_refused")
+                contradictions.append(f"instance_before_provenance:{iid}:{pvid}")
+                i_status = "blocked_timestamp_order"
         unknown_prvs = [pvid for pvid in ins["provenance_ids"] if pvid not in prv_map]
         if unknown_prvs:
             out_of_inventory_count += 1
@@ -2264,6 +2473,15 @@ def evaluate_ladder_rung_honesty(
             refusals.append("check_on_invalid_constraint_refused")
             contradictions.append(f"check_targets_invalid_constraint:{kid}")
             k_status = "blocked_invalid_constraint"
+        else:
+            chk_dt = parse_iso_utc(chk["recorded_at_utc"], f"check.{kid}.recorded_at_utc")
+            con_dt = parse_iso_utc(con_map[chk["constraint_id"]]["recorded_at_utc"], f"constraint.{chk['constraint_id']}.recorded_at_utc")
+            if chk_dt < con_dt:
+                refusals.append("timestamp_order_violation_refused")
+                contradictions.append(f"check_before_constraint:{kid}:{chk['constraint_id']}")
+                k_status = "blocked_timestamp_order"
+                if kid not in unenforced_check_ids:
+                    unenforced_check_ids.append(kid)
         enf_st = _norm_key(chk["enforcement_status"])
         if enf_st not in ENFORCEMENT_STATUSES:
             out_of_inventory_count += 1
@@ -2419,6 +2637,17 @@ def evaluate_ladder_rung_honesty(
         elif claimed_rank < actual_rank:
             refusals.append("claimed_rung_hides_higher_shape_refused")
             contradictions.append(f"underclaimed_{eff_claimed_rung}_actual_{actual_rung}")
+    if inv_rec is not None and inv_rec["expected_min_rung"] is not None:
+        if actual_rank < RUNG_RANKS[inv_rec["expected_min_rung"]]:
+            refusals.append("unmet_expected_min_rung_refused")
+            contradictions.append(f"actual_{actual_rung}_below_inventory_min_{inv_rec['expected_min_rung']}")
+    if eff_kind in _MAX_RUNG_FOR_RECORD_KIND:
+        max_kind_rank = _MAX_RUNG_FOR_RECORD_KIND[eff_kind]
+        if actual_rank > max_kind_rank or (
+            eff_claimed_rung is not None and eff_claimed_rung in RUNG_RANKS and RUNG_RANKS[eff_claimed_rung] > max_kind_rank
+        ):
+            refusals.append("record_kind_rung_contradiction_refused")
+            contradictions.append(f"record_kind_{eff_kind}_contradicts_rung_{eff_claimed_rung or actual_rung}")
     if ref_inv_rec is not None and ref_inv_rec["expected_min_rung"] is not None:
         if actual_rank < RUNG_RANKS[ref_inv_rec["expected_min_rung"]]:
             refusals.append("rung_downgrade_weakening_refused")
@@ -2610,9 +2839,55 @@ def verify_ladder_rung_report(
         raise LadderRungFailure("tamper_error", "report actual_rung/rank inconsistent")
 
     if rep.get("verdict") == "ladder_rung_complete_verified":
+        bad_audit_status = False
+        _valid_per_item: dict[str, frozenset[str]] = {
+            "term_audits": frozenset({"valid_classified"}),
+            "synonym_audits": frozenset({"valid"}),
+            "relation_audits": frozenset({"valid_typed"}),
+            "property_audits": frozenset({"valid_typed"}),
+            "constraint_audits": frozenset({"valid_affirmed"}),
+            "instance_audits": frozenset({"valid_provenance_bound"}),
+            "provenance_audits": frozenset({"valid_affirmed"}),
+            "check_audits": frozenset({"enforced_verified"}),
+        }
+        for lk, ok_states in _valid_per_item.items():
+            for item in rep.get(lk, []):  # type: ignore[union-attr]
+                if not isinstance(item, Mapping) or item.get("status") not in ok_states:
+                    bad_audit_status = True
+                    break
+            if bad_audit_status:
+                break
+        bad_reasons = [
+            r for r in (rep.get("reasons") or [])
+            if isinstance(r, str)
+            and (
+                r.endswith("_gap")
+                or r.endswith("_mismatch")
+                or r.startswith("missing_")
+                or r.startswith("unsealed_")
+                or r.startswith("ghost_")
+                or r.startswith("ambiguous_")
+                or r.startswith("demoted_")
+                or r in ("stale_audit_record", "whole_scope_missing_reference_inventory", "label_only_inventory_unverified", "empty_terms", "unknown_unverified_no_gaps")
+            )
+        ]
+        bad_denom = any(
+            denom.get(dk, 0) != 0
+            for dk in ("gap_count", "duplicate_count", "ghost_count", "out_of_inventory_count", "unsealed_count", "ambiguous_polarity_count")
+        )
         if (
             rep.get("refusals")
             or rep.get("gap_ids")
+            or rep.get("unclassified_term_ids")
+            or rep.get("untyped_relation_ids")
+            or rep.get("untyped_property_ids")
+            or rep.get("invalid_constraint_ids")
+            or rep.get("unbound_instance_ids")
+            or rep.get("unenforced_check_ids")
+            or rep.get("demoted") is True
+            or bad_audit_status
+            or bad_reasons
+            or bad_denom
             or actual_rung == "none"
             or (rep.get("claimed_rung") is not None and rep.get("claimed_rung") != actual_rung)
         ):
