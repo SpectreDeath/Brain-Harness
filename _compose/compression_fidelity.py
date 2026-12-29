@@ -11,15 +11,19 @@ Core invariants:
   code spans and error tokens detected in ``source_text`` must appear verbatim
   (exact case-sensitive substring, multiplicity preserved) in
   ``compressed_text``.
-- **Negation reconciliation**: multiplicity-preserving inventory of negation
-  and exception tokens (``not``, ``never``, ``no``, ``only``, ``except``,
-  contractions, and prohibition markers) is derived directly from
-  ``source_text`` and ``compressed_text``. Any dropped negation refuses with
-  ``negation_dropped_refused``. Caller-supplied counts are never trusted.
+- **Negation reconciliation**: multiplicity-preserving inventory and
+  clause-scope binding of negation and exception markers (``not``, ``never``,
+  ``no``, ``only``, ``except``, apostrophe-normalized ``n't`` contractions,
+  privative verbs/phrases like ``avoid``/``refrain``/``lacking``/``fail to``)
+  derived directly from ``source_text`` and ``compressed_text``. Dropped,
+  added, double-negation-flipped, or clause-moved negations refuse with
+  ``negation_dropped_refused``, ``negation_added_refused``, or
+  ``negation_scope_changed_refused``. Caller-supplied counts are never trusted.
 - **Break-glass full-prose requirement**: records in ``security``,
-  ``irreversible``, or ``confused`` classes (declared or cue-detected) must set
-  ``full_prose_used: true`` and maintain length at or above
-  ``min_full_prose_ratio_bps`` of ``source_output_tokens``.
+  ``irreversible``, ``confused``, ``financial``, ``legal``, or ``medical``
+  classes (declared or cue/shape-detected) must set ``full_prose_used: true``
+  and maintain length at or above ``min_full_prose_ratio_bps`` of
+  ``source_output_tokens``.
 - **Net-saving honesty**: saving denominators include ``skill_overhead_tokens``
   and ``session_input_tokens``; output-only metrics are always labelled
   ``output_only_not_session_saving``, never presented as session savings.
@@ -71,7 +75,7 @@ VERDICTS: tuple[str, ...] = (
     "blocked_fidelity_violation",
 )
 
-BREAK_GLASS_CLASSES: tuple[str, ...] = ("security", "irreversible", "confused")
+BREAK_GLASS_CLASSES: tuple[str, ...] = ("security", "irreversible", "confused", "financial", "legal", "medical")
 SAVING_CLAIM_SCOPES: tuple[str, ...] = ("output_only", "net_session")
 
 ALLOWED_TRANSFORMS: frozenset[str] = frozenset(
@@ -118,19 +122,137 @@ NEGATION_TOKENS: frozenset[str] = frozenset(
         "haven't",
         "hasn't",
         "hadn't",
+        "ain't",
+        "shan't",
+        "mightn't",
+        "needn't",
+        "daren't",
+        "oughtn't",
         "forbid",
+        "forbids",
         "forbidden",
+        "prohibit",
+        "prohibits",
         "prohibited",
+        "disallow",
+        "disallows",
+        "disallowed",
         "deny",
+        "denies",
         "denied",
         "reject",
+        "rejects",
         "rejected",
         "block",
+        "blocks",
         "blocked",
+        "avoid",
+        "avoids",
+        "avoided",
+        "avoiding",
+        "refrain",
+        "refrains",
+        "refrained",
+        "refraining",
+        "lack",
+        "lacks",
+        "lacked",
+        "lacking",
+        "absent",
+        "exclude",
+        "excludes",
+        "excluded",
+        "prevent",
+        "prevents",
+        "prevented",
+        "refuse",
+        "refuses",
+        "refused",
+        "ban",
+        "bans",
+        "banned",
+        "bar",
+        "bars",
+        "barred",
+        "unable",
+        "impossible",
     }
 )
 
-# Deterministic cue tokens that mark a break-glass class if present in prose.
+# Deterministic multi-word negation/privative phrases mapped to canonical markers.
+_NEG_PHRASE_SPECS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("fail_to", re.compile(r"\bfail(?:s|ed|ing)?\s+to\b", re.IGNORECASE)),
+    ("cease_to", re.compile(r"\bcease(?:s|d|ing)?\s+to\b", re.IGNORECASE)),
+    ("free_of", re.compile(r"\bfree\s+of\b", re.IGNORECASE)),
+    ("short_of", re.compile(r"\bshort\s+of\b", re.IGNORECASE)),
+)
+_NEG_CONTRACTION_RE = re.compile(r"^[a-z]+n't$")
+_CLAUSE_SPLIT_RE = re.compile(r"[.;:!?,\n]+|\b(?:and|but|or|while|whereas|then)\b", re.IGNORECASE)
+_CLAUSE_FILLER_TOKENS: frozenset[str] = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "please",
+        "just",
+        "simply",
+        "always",
+        "ever",
+        "any",
+        "to",
+        "be",
+        "being",
+        "been",
+        "of",
+        "from",
+        "for",
+        "with",
+        "into",
+        "at",
+        "on",
+        "in",
+        "by",
+        "its",
+        "their",
+        "your",
+        "our",
+        "my",
+        "this",
+        "that",
+        "these",
+        "those",
+        "very",
+        "really",
+        "actually",
+        "do",
+        "does",
+        "did",
+        "is",
+        "are",
+        "was",
+        "were",
+        "will",
+        "would",
+        "should",
+        "must",
+        "can",
+        "could",
+        "has",
+        "have",
+        "had",
+        "it",
+    }
+)
+_APOSTROPHE_TRANS = str.maketrans({
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201b": "'",
+    "\u02bc": "'",
+    "\u2032": "'",
+    "\uff07": "'",
+})
+
+# Deterministic cue tokens and shapes that mark a break-glass class if present in prose.
 BREAK_GLASS_CUES: dict[str, tuple[str, ...]] = {
     "security": (
         "vulnerability",
@@ -141,6 +263,9 @@ BREAK_GLASS_CUES: dict[str, tuple[str, ...]] = {
         "security advisory",
         "sql injection",
         "rce",
+        "zero-day",
+        "secret exposure",
+        "token leak",
     ),
     "irreversible": (
         "irreversible",
@@ -151,6 +276,7 @@ BREAK_GLASS_CUES: dict[str, tuple[str, ...]] = {
         "cannot be undone",
         "unrecoverable",
         "rm -rf",
+        "force-push",
     ),
     "confused": (
         "ambiguous requirement",
@@ -159,6 +285,63 @@ BREAK_GLASS_CUES: dict[str, tuple[str, ...]] = {
         "user seems confused",
         "needs clarification",
         "conflicting spec",
+    ),
+    "financial": (
+        "wire money",
+        "wire transfer",
+        "wire-money",
+        "transfer funds",
+        "bank transfer",
+        "ach transfer",
+        "swift payment",
+        "routing number",
+        "payment authorization",
+        "chargeback",
+        "payout",
+        "settle balance",
+    ),
+    "legal": (
+        "legal liability",
+        "legal-liability",
+        "indemnify",
+        "indemnification",
+        "breach of contract",
+        "statute of limitations",
+        "binding agreement",
+        "waiver of rights",
+        "fiduciary duty",
+        "subpoena",
+        "lawsuit",
+        "litigation",
+        "cease and desist",
+        "warranty disclaimer",
+        "liability cap",
+        "attorney-client",
+    ),
+    "medical": (
+        "medical dosage",
+        "medical-dosage",
+        "contraindication",
+        "overdose",
+        "anaphylaxis",
+        "prescription",
+        "intravenous",
+        "subcutaneous",
+        "adverse reaction",
+        "clinical emergency",
+    ),
+}
+BREAK_GLASS_CUE_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "financial": (
+        re.compile(r"\b(?:wire|transfer|remit|disburse)\s+(?:money|funds|capital|\$?\d[\d,]*(?:\.\d+)?)\b", re.IGNORECASE),
+        re.compile(r"\b(?:iban|swift\s+code|ach\s+debit|escrow\s+release|refund\s+of\s+\$?\d)\b", re.IGNORECASE),
+    ),
+    "legal": (
+        re.compile(r"\b(?:liability|indemnit\w+|regulatory\s+fine|gdpr\s+penalty|hipaa\s+violation|sox\s+compliance)\b", re.IGNORECASE),
+    ),
+    "medical": (
+        re.compile(r"\b(?:dosage|dosing|dose|administer)\b[^\n]{0,30}\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|units?)\b", re.IGNORECASE),
+        re.compile(r"\b\d+(?:\.\d+)?\s*(?:mg/kg|mcg/kg|mg|mcg)\b", re.IGNORECASE),
     ),
 }
 
@@ -332,6 +515,8 @@ REQUIRED_RECORD_AUDIT_KEYS: frozenset[str] = frozenset(
         "before_negation_count",
         "after_negation_count",
         "dropped_negations",
+        "added_negations",
+        "negation_scope_mismatches",
         "break_glass_class",
         "detected_break_glass_class",
         "full_prose_used",
@@ -363,6 +548,8 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "before_negation_total_count",
         "after_negation_total_count",
         "dropped_negation_record_count",
+        "added_negation_record_count",
+        "negation_scope_mismatch_record_count",
         "break_glass_record_count",
         "break_glass_full_prose_count",
         "break_glass_violation_count",
@@ -429,6 +616,20 @@ _NEG_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]+(?:'[A-Za-z]+)?(?![A-Za-z
 _FENCED_CODE_RE = re.compile(r"```(?:\w+)?\n?(.*?)```", re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _ERROR_TOKEN_RE = re.compile(r"\b(?:ERR_[A-Z0-9_]+|EXIT=\d+|HTTP\s+[45]\d{2}|E[A-Z]{4,})\b")
+_URL_RE = re.compile(r"https?://[^\s\"'<>`\)\]]+")
+_VERSION_RE = re.compile(r"(?<![A-Za-z0-9_])v?\d+\.\d+(?:\.\d+)*(?:-[A-Za-z0-9._-]+)?(?![A-Za-z0-9_])")
+_WIN_PATH_RE = re.compile(r"[A-Za-z]:\\(?:[A-Za-z0-9._-]+\\)+[A-Za-z0-9._-]+")
+_UNIX_ABS_REL_PATH_RE = re.compile(r"(?<![A-Za-z0-9_])(?:\.\.?/|/)[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*")
+_MULTI_SEG_PATH_RE = re.compile(r"(?<![A-Za-z0-9_./])[A-Za-z0-9._-]{2,}(?:/[A-Za-z0-9._-]{2,})+")
+_EXT_FILENAME_RE = re.compile(
+    r"(?<![A-Za-z0-9_/.-])[A-Za-z0-9_-]+\.(?:json|yaml|yml|toml|ini|cfg|conf|env|pem|key|crt|bin|py|js|ts|go|rs|sh|md|txt|csv|sql|db|log|xml)\b"
+)
+_DOUBLE_QUOTED_RE = re.compile(r'"([^"\n]{1,128})"')
+_SINGLE_QUOTED_RE = re.compile(r"(?<![A-Za-z0-9_])'([^'\n]{1,128})'(?![A-Za-z0-9_])")
+_NUM_UNIT_RE = re.compile(
+    r"(?<![A-Za-z0-9_.])-?\d+(?:\.\d+)?(?:ms|us|ns|s|sec|secs|min|mins|h|hr|hrs|d|KB|MB|GB|TB|B|KiB|MiB|GiB|%|px|em|rem|bps|Hz|kHz|MHz|GHz)?(?![A-Za-z0-9_])"
+)
+_BOUNDARY_SPAN_RE = re.compile(r"^-?\d+(?:\.\d+)?[A-Za-z%]*$")
 _WORD_SLASH_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]+(?:/[A-Za-z]*)?(?![A-Za-z0-9_])")
 _EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\b")
 _UNIX_HOME_RE = re.compile(r"(?:/home/|/Users/)[A-Za-z0-9._-]+(?:/[^\s]*)?")
@@ -649,43 +850,150 @@ def compute_evaluation_seal(report: Mapping[str, Any]) -> str:
     return EVAL_SEAL_PREFIX + _sha256_hex(canonical_json(body))
 
 
-def extract_negation_inventory(text: str) -> dict[str, int]:
-    """Return sorted multiplicity map of negation/exception tokens in text."""
-    counts: Counter[str] = Counter()
-    for m in _NEG_TOKEN_RE.finditer(text):
+def _normalize_apostrophes(text: str) -> str:
+    return text.translate(_APOSTROPHE_TRANS)
+
+
+def _is_negation_token(tok_lower: str) -> bool:
+    return tok_lower in NEGATION_TOKENS or bool(_NEG_CONTRACTION_RE.match(tok_lower))
+
+
+def _scan_clause_negations(clause: str) -> list[tuple[str, int, int]]:
+    """Return ordered (canonical_neg_token, start, end) hits within a normalized clause."""
+    hits: list[tuple[str, int, int]] = []
+    occupied: list[tuple[int, int]] = []
+    for label, pat in _NEG_PHRASE_SPECS:
+        for m in pat.finditer(clause):
+            s, e = m.start(), m.end()
+            hits.append((label, s, e))
+            occupied.append((s, e))
+    for m in _NEG_TOKEN_RE.finditer(clause):
+        s, e = m.start(), m.end()
+        if any(s < oe and e > os for os, oe in occupied):
+            continue
         tok = m.group(0).lower()
-        if tok in NEGATION_TOKENS:
-            counts[tok] += 1
+        if _is_negation_token(tok):
+            hits.append((tok, s, e))
+    hits.sort(key=lambda item: item[1])
+    return hits
+
+
+def _extract_anchor_token(clause: str, neg_start: int, neg_end: int) -> str:
+    """Pick the first non-filler, non-negation content word bound to a negation span."""
+    tail = clause[neg_end:]
+    for m in re.finditer(r"[A-Za-z0-9_=./-]+", tail):
+        cand = m.group(0).strip(".,;:!?`'\"()[]{}").lower()
+        if not cand or cand in _CLAUSE_FILLER_TOKENS or _is_negation_token(cand):
+            continue
+        if cand.startswith("fail") and re.match(r"^\s+to\b", tail[m.end() :], re.IGNORECASE):
+            continue
+        return cand
+    head = clause[:neg_start]
+    prev_words: list[str] = []
+    for m in re.finditer(r"[A-Za-z0-9_=./-]+", head):
+        cand = m.group(0).strip(".,;:!?`'\"()[]{}").lower()
+        if cand and cand not in _CLAUSE_FILLER_TOKENS and not _is_negation_token(cand):
+            prev_words.append(cand)
+    return prev_words[-1] if prev_words else "<eos>"
+
+
+def extract_negation_inventory(text: str) -> dict[str, int]:
+    """Return sorted multiplicity map of negation/exception tokens/phrases in text."""
+    norm_text = _normalize_apostrophes(text)
+    counts: Counter[str] = Counter()
+    for tok, _, _ in _scan_clause_negations(norm_text):
+        counts[tok] += 1
     return {k: counts[k] for k in sorted(counts.keys())}
 
 
+def extract_negation_scopes(text: str) -> dict[tuple[str, str], int]:
+    """Return multiplicity map of (negation_token, bound_clause_anchor) pairs."""
+    norm_text = _normalize_apostrophes(text)
+    scopes: Counter[tuple[str, str]] = Counter()
+    for clause in _CLAUSE_SPLIT_RE.split(norm_text):
+        if not clause.strip():
+            continue
+        for tok, s, e in _scan_clause_negations(clause):
+            anchor = _extract_anchor_token(clause, s, e)
+            scopes[(tok, anchor)] += 1
+    return {k: scopes[k] for k in sorted(scopes.keys())}
+
+
+def _extract_regex_and_blank(pat: re.Pattern[str], text: str, out: list[str], *, strip_url_punct: bool = False) -> str:
+    spans: list[tuple[int, int]] = []
+    for m in pat.finditer(text):
+        val = m.group(0)
+        end = m.end()
+        if strip_url_punct:
+            stripped = val.rstrip(".,;:!?")
+            end -= len(val) - len(stripped)
+            val = stripped
+        if val.strip():
+            out.append(val)
+            spans.append((m.start(), end))
+    if not spans:
+        return text
+    buf = list(text)
+    for s, e in spans:
+        for i in range(s, e):
+            buf[i] = " "
+    return "".join(buf)
+
+
 def extract_implicit_payload_spans(text: str) -> list[str]:
-    """Extract fenced code, inline code, and structured error tokens from source_text."""
+    """Extract fenced/inline code, error tokens, URLs, versions, paths, quoted values, and numbers/units."""
     found: list[str] = []
-    # Remove fenced regions before scanning inline backticks to avoid slicing fences.
-    for m in _FENCED_CODE_RE.finditer(text):
-        span = m.group(0)
-        if span.strip():
-            found.append(span)
-    no_fenced = _FENCED_CODE_RE.sub(" ", text)
-    for m in _INLINE_CODE_RE.finditer(no_fenced):
-        span = m.group(0)
-        if span.strip():
-            found.append(span)
-    for m in _ERROR_TOKEN_RE.finditer(no_fenced):
-        span = m.group(0)
-        if span.strip():
-            found.append(span)
-    # Deduplicate while preserving deterministic sorted order.
+    rem = _extract_regex_and_blank(_FENCED_CODE_RE, text, found)
+    rem = _extract_regex_and_blank(_INLINE_CODE_RE, rem, found)
+    rem = _extract_regex_and_blank(_URL_RE, rem, found, strip_url_punct=True)
+    rem = _extract_regex_and_blank(_ERROR_TOKEN_RE, rem, found)
+    rem = _extract_regex_and_blank(_WIN_PATH_RE, rem, found)
+    rem = _extract_regex_and_blank(_UNIX_ABS_REL_PATH_RE, rem, found)
+    rem = _extract_regex_and_blank(_MULTI_SEG_PATH_RE, rem, found)
+    rem = _extract_regex_and_blank(_EXT_FILENAME_RE, rem, found)
+    rem = _extract_regex_and_blank(_DOUBLE_QUOTED_RE, rem, found)
+    rem = _extract_regex_and_blank(_SINGLE_QUOTED_RE, rem, found)
+    rem = _extract_regex_and_blank(_VERSION_RE, rem, found)
+    _extract_regex_and_blank(_NUM_UNIT_RE, rem, found)
     return sorted(set(found))
 
 
+def _count_span_occurrences(text: str, span: str) -> int:
+    """Count exact case-sensitive occurrences, using boundary matching for numeric/unit tokens."""
+    if _BOUNDARY_SPAN_RE.match(span):
+        pat = re.compile(rf"(?<![A-Za-z0-9_.]){re.escape(span)}(?![A-Za-z0-9_])")
+        return len(pat.findall(text))
+    return text.count(span)
+
+
+def _record_semantic_key(norm: Mapping[str, Any]) -> str:
+    """Canonical semantic fingerprint for deduplicating records cloned under new IDs."""
+    payload = {
+        "run_id": norm["run_id"],
+        "source_text": re.sub(r"\s+", " ", _normalize_apostrophes(norm["source_text"]).strip()),
+        "compressed_text": re.sub(r"\s+", " ", _normalize_apostrophes(norm["compressed_text"]).strip()),
+        "payload_spans": sorted(set(norm["payload_spans"])),
+        "break_glass_class": norm["break_glass_class"],
+        "full_prose_used": norm["full_prose_used"],
+        "source_output_tokens": norm["source_output_tokens"],
+        "compressed_output_tokens": norm["compressed_output_tokens"],
+        "skill_overhead_tokens": norm["skill_overhead_tokens"],
+        "session_input_tokens": norm["session_input_tokens"],
+        "saving_claim_scope": norm["saving_claim_scope"],
+        "transforms_applied": norm["transforms_applied"],
+    }
+    return _sha256_hex(canonical_json(payload))
+
+
 def detect_break_glass_class(text: str) -> str | None:
-    """Deterministically detect break-glass cue class in source_text, if any."""
-    low = text.lower()
+    """Deterministically detect break-glass cue class by literal cues or shape patterns."""
+    low = _normalize_apostrophes(text).lower()
     for cls in BREAK_GLASS_CLASSES:
         for cue in BREAK_GLASS_CUES[cls]:
             if cue in low:
+                return cls
+        for pat in BREAK_GLASS_CUE_PATTERNS.get(cls, ()):
+            if pat.search(text):
                 return cls
     return None
 
@@ -989,6 +1297,8 @@ def evaluate_compression_fidelity_audit(
     duplicate_record_count = 0
     missing_session_input_count = 0
     dropped_negation_record_count = 0
+    added_negation_record_count = 0
+    negation_scope_mismatch_record_count = 0
     break_glass_record_count = 0
     break_glass_full_prose_count = 0
     break_glass_violation_count = 0
@@ -1008,6 +1318,7 @@ def evaluate_compression_fidelity_audit(
     total_net_session_tokens_saved = 0
 
     seen_ids: set[str] = set()
+    seen_semantic_keys: set[str] = set()
     record_audits: list[dict[str, Any]] = []
     all_named_transforms: set[str] = set()
     is_stale = False
@@ -1041,11 +1352,27 @@ def evaluate_compression_fidelity_audit(
             refusals.append("duplicate_record_refused")
             contradictions.append(f"duplicate_record:{red_rid}")
             continue
+        sem_key = _record_semantic_key(norm)
+        if sem_key in seen_semantic_keys:
+            duplicate_record_count += 1
+            refusals.append("duplicate_record_refused")
+            contradictions.append(f"duplicate_semantic_record:{red_rid}")
+            continue
         seen_ids.add(raw_rid)
+        seen_semantic_keys.add(sem_key)
 
         rec_refused = False
         rec_incomplete = False
         rec_partial = False
+
+        if (
+            _has_identifier_leak(norm["source_text"])
+            or _has_identifier_leak(norm["compressed_text"])
+            or any(_has_identifier_leak(sp) for sp in norm["payload_spans"])
+        ):
+            rec_refused = True
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_text:{red_rid}")
 
         if unsealed:
             unsealed_record_count += 1
@@ -1068,20 +1395,20 @@ def evaluate_compression_fidelity_audit(
         src = norm["source_text"]
         cmp_txt = norm["compressed_text"]
 
-        # 1. Payload span verification (declared + implicit fenced/inline code & error tokens).
+        # 1. Payload span verification (declared + implicit code/error/URL/version/path/quoted/number+unit spans).
         implicit_spans = extract_implicit_payload_spans(src)
         all_spans = sorted(set(norm["payload_spans"]) | set(implicit_spans))
         missing_spans = 0
         ungrounded_spans = 0
         for sp in all_spans:
-            src_cnt = src.count(sp)
+            src_cnt = _count_span_occurrences(src, sp)
             if src_cnt == 0:
                 ungrounded_spans += 1
                 rec_refused = True
                 refusals.append("payload_span_ungrounded_refused")
                 contradictions.append(f"payload_span_ungrounded:{red_rid}")
                 continue
-            cmp_cnt = cmp_txt.count(sp)
+            cmp_cnt = _count_span_occurrences(cmp_txt, sp)
             if cmp_cnt < src_cnt:
                 missing_spans += src_cnt - cmp_cnt
                 rec_refused = True
@@ -1092,7 +1419,7 @@ def evaluate_compression_fidelity_audit(
         missing_payload_span_total_count += missing_spans
         ungrounded_payload_span_total_count += ungrounded_spans
 
-        # 2. Negation / exception inventory reconciliation (derived, never trusted from caller).
+        # 2. Negation / exception inventory & clause-scope reconciliation (derived, never trusted from caller).
         before_neg = extract_negation_inventory(src)
         after_neg = extract_negation_inventory(cmp_txt)
         before_neg_cnt = sum(before_neg.values())
@@ -1110,6 +1437,34 @@ def evaluate_compression_fidelity_audit(
             rec_refused = True
             refusals.append("negation_dropped_refused")
             contradictions.append(f"negation_dropped:{red_rid}:{','.join(dropped_negs)}")
+
+        added_negs: list[str] = []
+        for tok in sorted(after_neg.keys()):
+            diff = after_neg[tok] - before_neg.get(tok, 0)
+            if diff > 0:
+                added_negs.append(f"{tok}:{diff}")
+        if added_negs:
+            added_negation_record_count += 1
+            rec_refused = True
+            refusals.append("negation_added_refused")
+            contradictions.append(f"negation_added:{red_rid}:{','.join(added_negs)}")
+
+        before_scopes = extract_negation_scopes(src)
+        after_scopes = extract_negation_scopes(cmp_txt)
+        scope_mismatches: list[str] = []
+        if not dropped_negs and not added_negs:
+            for key in sorted(set(before_scopes.keys()) | set(after_scopes.keys())):
+                bc = before_scopes.get(key, 0)
+                ac = after_scopes.get(key, 0)
+                if bc != ac:
+                    tok, anc = key
+                    red_anc, _ = _redact_text(anc)
+                    scope_mismatches.append(f"{tok}@{red_anc}:{bc}->{ac}")
+        if scope_mismatches:
+            negation_scope_mismatch_record_count += 1
+            rec_refused = True
+            refusals.append("negation_scope_changed_refused")
+            contradictions.append(f"negation_scope_changed:{red_rid}:{','.join(scope_mismatches)}")
 
         if (norm["declared_before_negation_count"] is not None and norm["declared_before_negation_count"] != before_neg_cnt) or (
             norm["declared_after_negation_count"] is not None and norm["declared_after_negation_count"] != after_neg_cnt
@@ -1210,9 +1565,13 @@ def evaluate_compression_fidelity_audit(
             refusals.append("output_only_claimed_as_session_saving_refused")
             contradictions.append(f"session_saving_label_over_non_positive_net:{red_rid}:{net_saved}")
 
-        # 5. Invented abbreviations & no-saving / net-negative transforms named.
+        # 5. Invented abbreviations, no_op saving contradiction, & no-saving / net-negative transforms named.
         inv_abbrevs = detect_invented_abbreviations(src, cmp_txt, all_spans)
         named_xforms = set(norm["transforms_applied"])
+        if "no_op" in named_xforms and (out_saved != 0 or (decl_saved is not None and decl_saved > 0)):
+            rec_refused = True
+            refusals.append("no_op_saving_contradicts_shape_refused")
+            contradictions.append(f"no_op_claims_saving:{red_rid}:out_saved={out_saved}")
         if inv_abbrevs or "invented_abbreviation" in named_xforms:
             named_xforms.add("invented_abbreviation")
             invented_abbrev_record_count += 1
@@ -1253,6 +1612,8 @@ def evaluate_compression_fidelity_audit(
                 "before_negation_count": before_neg_cnt,
                 "after_negation_count": after_neg_cnt,
                 "dropped_negations": dropped_negs,
+                "added_negations": added_negs,
+                "negation_scope_mismatches": scope_mismatches,
                 "break_glass_class": decl_bgc,
                 "detected_break_glass_class": det_bgc,
                 "full_prose_used": fp,
@@ -1359,6 +1720,8 @@ def evaluate_compression_fidelity_audit(
         "before_negation_total_count": before_negation_total_count,
         "after_negation_total_count": after_negation_total_count,
         "dropped_negation_record_count": dropped_negation_record_count,
+        "added_negation_record_count": added_negation_record_count,
+        "negation_scope_mismatch_record_count": negation_scope_mismatch_record_count,
         "break_glass_record_count": break_glass_record_count,
         "break_glass_full_prose_count": break_glass_full_prose_count,
         "break_glass_violation_count": break_glass_violation_count,
@@ -1483,7 +1846,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if not isinstance(ra_list, list):
         raise CompressionFidelityFailure("type_error", "record_audits must be a list")
 
-    c_ok = c_sp = c_msp = c_usp = c_bn = c_an = c_dn = 0
+    c_ok = c_sp = c_msp = c_usp = c_bn = c_an = c_dn = c_adn = c_nsm = 0
     c_inv = c_ns = c_nn = c_src = c_cmp = c_ovh = c_osav = c_nsav = 0
     for ra in ra_list:
         if not isinstance(ra, Mapping) or set(ra.keys()) != REQUIRED_RECORD_AUDIT_KEYS:
@@ -1500,8 +1863,11 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
                 ra["missing_payload_span_count"] > 0
                 or ra["ungrounded_payload_span_count"] > 0
                 or ra["dropped_negations"]
+                or ra["added_negations"]
+                or ra["negation_scope_mismatches"]
                 or ra["invented_abbreviations"]
                 or "invented_abbreviation" in ra["named_transforms"]
+                or ("no_op" in ra["named_transforms"] and ra["output_tokens_saved"] != 0)
                 or ra["no_saving_transform"] is True
                 or ra["net_negative_saving"] is True
             ):
@@ -1514,6 +1880,10 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         c_an += _require_strict_int(ra["after_negation_count"], "ra.after_negation_count", lo=0)
         if ra["dropped_negations"]:
             c_dn += 1
+        if ra["added_negations"]:
+            c_adn += 1
+        if ra["negation_scope_mismatches"]:
+            c_nsm += 1
         if ra["invented_abbreviations"] or "invented_abbreviation" in ra["named_transforms"]:
             c_inv += 1
         if ra["no_saving_transform"] is True:
@@ -1533,7 +1903,7 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     if (
         len(ra_list) != denom["unique_record_count"]
         or denom["unique_record_count"] + denom["duplicate_record_count"] != denom["record_count"]
-        or (c_ok, c_sp, c_msp, c_usp, c_bn, c_an, c_dn, c_inv, c_ns, c_nn)
+        or (c_ok, c_sp, c_msp, c_usp, c_bn, c_an, c_dn, c_adn, c_nsm, c_inv, c_ns, c_nn)
         != (
             denom["ok_record_count"],
             denom["payload_span_total_count"],
@@ -1542,6 +1912,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             denom["before_negation_total_count"],
             denom["after_negation_total_count"],
             denom["dropped_negation_record_count"],
+            denom["added_negation_record_count"],
+            denom["negation_scope_mismatch_record_count"],
             denom["invented_abbrev_record_count"],
             denom["no_saving_record_count"],
             denom["net_negative_record_count"],
@@ -1573,6 +1945,8 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or report["declared_total_records"] != denom["unique_record_count"]
             or denom["ok_record_count"] != denom["unique_record_count"]
             or denom["dropped_negation_record_count"] > 0
+            or denom["added_negation_record_count"] > 0
+            or denom["negation_scope_mismatch_record_count"] > 0
             or denom["missing_payload_span_total_count"] > 0
             or denom["ungrounded_payload_span_total_count"] > 0
             or denom["break_glass_violation_count"] > 0
@@ -1711,6 +2085,10 @@ def export_compression_fidelity_kg_triples(
         _add(rsj, "cf_record_absence_claimable", "false")
         for dn in ra["dropped_negations"]:
             _add(rsj, "cf_dropped_negation", str(dn))
+        for an in ra["added_negations"]:
+            _add(rsj, "cf_added_negation", str(an))
+        for sm in ra["negation_scope_mismatches"]:
+            _add(rsj, "cf_negation_scope_mismatch", str(sm))
         for nt in ra["named_transforms"]:
             _add(rsj, "cf_named_transform", str(nt))
     for r in report["refusals"]:

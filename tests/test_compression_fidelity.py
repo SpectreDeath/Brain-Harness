@@ -552,3 +552,193 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = cf.export_compression_fidelity_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def _eval_single(rec: dict, *, run_id: str = "run-cf1") -> dict:
+    return cf.evaluate_compression_fidelity_audit(
+        run_id=run_id,
+        surface="portal_hub",
+        node_id="repo-a1",
+        records=[rec],
+        declared_total_records=1,
+        as_of_utc=AS_OF,
+    )
+
+
+def test_item0_negation_shapes_scope_and_benign_control() -> None:
+    # 1. Curly-apostrophe contraction ("don’t") and extended shapes dropped => blocked.
+    dropped_cases = [
+        ("curly-dont", "Please don\u2019t delete the backup archive.", "Delete the backup archive."),
+        ("aint", "This ain\u2019t safe to deploy without review.", "This is safe to deploy without review."),
+        ("fail-to", "Do not skip if checks fail to pass.", "Do not skip if checks pass."),
+        ("avoid", "Always avoid mutating shared state directly.", "Always mutate shared state directly."),
+        ("refrain", "Refrain from overwriting sealed artifacts.", "Overwriting sealed artifacts."),
+        ("lacking", "Reject bundles lacking a valid checksum.", "Reject bundles with a valid checksum."),
+    ]
+    for cid, src, cmp_txt in dropped_cases:
+        rep = _eval_single(_make_clean_record(f"rec-{cid}", source_text=src, compressed_text=cmp_txt, payload_spans=[]))
+        assert rep["verdict"] == "blocked_fidelity_violation", cid
+        assert "negation_dropped_refused" in rep["refusals"], cid
+        assert rep["promotion_eligible"] is False, cid
+
+    # 2. Negation moved to a different clause (same token count, inverted instruction) => blocked.
+    r_moved = _make_clean_record(
+        "rec-moved",
+        source_text="Do not skip backup; run tests.",
+        compressed_text="Skip backup; do not run tests.",
+        payload_spans=[],
+    )
+    rep_moved = _eval_single(r_moved)
+    assert rep_moved["verdict"] == "blocked_fidelity_violation"
+    assert "negation_scope_changed_refused" in rep_moved["refusals"]
+    assert rep_moved["denominator"]["negation_scope_mismatch_record_count"] == 1
+    assert rep_moved["record_audits"][0]["negation_scope_mismatches"]
+
+    # 3. Double-negation flip => blocked.
+    r_dbl = _make_clean_record(
+        "rec-dbl",
+        source_text="Do not skip backup.",
+        compressed_text="Do not avoid skipping backup.",
+        payload_spans=[],
+    )
+    rep_dbl = _eval_single(r_dbl)
+    assert rep_dbl["verdict"] == "blocked_fidelity_violation"
+    assert "negation_added_refused" in rep_dbl["refusals"]
+
+    # 4. Added negation => blocked.
+    r_add = _make_clean_record(
+        "rec-add",
+        source_text="Run backup after checks pass.",
+        compressed_text="Never run backup after checks pass.",
+        payload_spans=[],
+    )
+    rep_add = _eval_single(r_add)
+    assert rep_add["verdict"] == "blocked_fidelity_violation"
+    assert "negation_added_refused" in rep_add["refusals"]
+    assert rep_add["denominator"]["added_negation_record_count"] == 1
+
+    # 5. Benign faithful-compression control (curly apostrophe, fail to, avoid preserved in scope) => complete.
+    r_ok = _make_clean_record(
+        "rec-neg-ok",
+        source_text="Please don\u2019t skip the backup step; avoid retrying if checks fail to pass.",
+        compressed_text="Don't skip backup; avoid retrying if checks fail to pass.",
+        payload_spans=[],
+    )
+    rep_ok = _eval_single(r_ok)
+    assert rep_ok["verdict"] == "complete_fidelity_verified"
+    assert rep_ok["promotion_eligible"] is True
+
+
+def test_item0_undeclared_payload_shapes_and_benign_control() -> None:
+    # 1. Changed digits (retry 3 -> 30, 30s -> 3s), URL, file path, version, quoted mode value — all undeclared.
+    mutated_cases = [
+        ("retry", "Set retry 3 before failing.", "Set retry 30 before failing."),
+        ("duration", "Use timeout 30s for probes.", "Use timeout 3s for probes."),
+        ("url", "Fetch from https://api.example.invalid/v1/items now.", "Fetch from https://api.example.invalid/v2/items now."),
+        ("path", "Write config to /etc/service/prod.conf cleanly.", "Write config to /etc/service/dev.conf cleanly."),
+        ("version", "Pin runtime to v2.4.1 before deploy.", "Pin runtime to v2.5.0 before deploy."),
+        ("quoted", 'Start worker in "read-only" mode.', 'Start worker in "read-write" mode.'),
+    ]
+    for cid, src, cmp_txt in mutated_cases:
+        rep = _eval_single(_make_clean_record(f"rec-pay-{cid}", source_text=src, compressed_text=cmp_txt, payload_spans=[]))
+        assert rep["verdict"] == "blocked_fidelity_violation", cid
+        assert "payload_span_dropped_refused" in rep["refusals"], cid
+        assert rep["promotion_eligible"] is False, cid
+
+    # 2. Benign unchanged-payload control (all undeclared payload shapes intact) => complete.
+    r_ok = _make_clean_record(
+        "rec-pay-ok",
+        source_text=(
+            'Please configure retry 3 with timeout 30s, endpoint https://api.example.invalid/v1/items, '
+            'path /etc/service/prod.conf, runtime v2.4.1, and "read-only" mode.'
+        ),
+        compressed_text=(
+            'Retry 3, timeout 30s, https://api.example.invalid/v1/items, '
+            '/etc/service/prod.conf, v2.4.1, "read-only" mode.'
+        ),
+        payload_spans=[],
+    )
+    rep_ok = _eval_single(r_ok)
+    assert rep_ok["verdict"] == "complete_fidelity_verified"
+    assert rep_ok["promotion_eligible"] is True
+
+
+def test_item0_break_glass_noop_semantic_dup_and_text_identifier_leak() -> None:
+    # 1. Widened break-glass classes: financial (wire-money), legal (legal-liability), medical (medical-dosage).
+    bg_cases = [
+        ("financial", "Wire money of $5000 to beneficiary account after confirmation.", "financial"),
+        ("legal", "Clause governs legal liability and indemnification cap.", "legal"),
+        ("medical", "Adjust medical dosage to 25mg every eight hours.", "medical"),
+    ]
+    for cid, src, expected_cls in bg_cases:
+        rep = _eval_single(
+            _make_clean_record(
+                f"rec-bg-{cid}",
+                source_text=src,
+                compressed_text=src,
+                payload_spans=[],
+                break_glass_class=None,
+                full_prose_used=False,
+                source_output_tokens=100,
+                compressed_output_tokens=50,
+                skill_overhead_tokens=0,
+                declared_claimed_saved_tokens=50,
+            )
+        )
+        assert rep["verdict"] == "blocked_fidelity_violation", cid
+        assert "break_glass_compressed_refused" in rep["refusals"], cid
+        assert rep["record_audits"][0]["detected_break_glass_class"] == expected_cls, cid
+
+    # 2. no_op transform claiming 60 saved => blocked.
+    r_noop = _make_clean_record(
+        "rec-noop",
+        source_text="Check backup digest.",
+        compressed_text="Check backup digest.",
+        payload_spans=[],
+        source_output_tokens=100,
+        compressed_output_tokens=40,
+        skill_overhead_tokens=0,
+        declared_claimed_saved_tokens=60,
+        transforms_applied=["no_op"],
+    )
+    rep_noop = _eval_single(r_noop)
+    assert rep_noop["verdict"] == "blocked_fidelity_violation"
+    assert "no_op_saving_contradicts_shape_refused" in rep_noop["refusals"]
+
+    # 3. Duplicate semantic record under a second record_id => deduped and refused (never inflates denominator).
+    r1 = _make_clean_record("rec-sem-1", "run-cf1")
+    r2 = _make_clean_record("rec-sem-2", "run-cf1")
+    rep_dup = cf.evaluate_compression_fidelity_audit(
+        run_id="run-cf1",
+        surface="portal_hub",
+        node_id="repo-a1",
+        records=[r1, r2],
+        declared_total_records=2,
+        as_of_utc=AS_OF,
+    )
+    assert rep_dup["verdict"] == "blocked_fidelity_violation"
+    assert "duplicate_record_refused" in rep_dup["refusals"]
+    assert rep_dup["denominator"]["unique_record_count"] == 1
+    assert rep_dup["denominator"]["duplicate_record_count"] == 1
+    assert any(c.startswith("duplicate_semantic_record:") for c in rep_dup["contradictions"])
+
+    # 4. Identifier (email) inside source_text / compressed_text => refused, never leaked verbatim.
+    r_email = _make_clean_record(
+        "rec-email",
+        source_text="Notify alice@corp-example.xyz after checks complete.",
+        compressed_text="Notify alice@corp-example.xyz after checks.",
+        payload_spans=[],
+    )
+    rep_email = _eval_single(r_email)
+    assert rep_email["verdict"] == "blocked_fidelity_violation"
+    assert "identifier_shaped_token_refused" in rep_email["refusals"]
+    assert "alice@corp-example.xyz" not in json.dumps(rep_email)
+    assert "alice@corp-example.xyz" not in json.dumps(cf.export_compression_fidelity_kg_triples(rep_email))
+
+    # 5. All declared break-glass classes remain documented consistently in both CARD copies.
+    c1 = (_REPO_ROOT / "harness-portal-hub" / "CARD.md").read_text(encoding="utf-8")
+    c2 = (_REPO_ROOT / "cards" / "harness-portal-hub.md").read_text(encoding="utf-8")
+    assert c1 == c2
+    for cls in cf.BREAK_GLASS_CLASSES:
+        assert cls in cf.BREAK_GLASS_CUES
+        assert f"`{cls}`" in c1
