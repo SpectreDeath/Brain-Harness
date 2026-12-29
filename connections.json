@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 104,
+  "connection_count": 105,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1107,6 +1107,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/skill_trigger_eval_manifest.json",
       "expected_sha256": "41e1586138c4ff28588c168a63df728917396d497f6a19b784ecaef01304b852",
       "bound_at_utc": "2026-12-29T11:00:00Z"
+    },
+    {
+      "name": "portal-hub-claim-citation-audit-manifest-json",
+      "ref": "conn:portal-hub-claim-citation-audit-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/claim_citation_audit_manifest.json",
+      "expected_sha256": "e7f37c6c3590c6ef739a96bada0532b5d0a560764ada3956a3480a49fbfc098c",
+      "bound_at_utc": "2026-12-29T12:00:00Z"
     }
   ]
 }

@@ -1,0 +1,150 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "claim_citation_audit_kg_chain",
+  "description": "Audit offline claim-citation faithfulness (supported / drift / unsupported / broken_citation / uncited / unknown) with auditor independence, blindness, cache invalidation, and inventory-completeness probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared corpus, page, claim, citation, source-line, and payload-shape inventories reconcile in both directions, keep uncited and broken citations in the denominator, enforce auditor independence and question/context blindness, invalidate stale caches on page/source/range change, detect drift/negation/qualifier/payload mismatches, and block weakened inventories.",
+    "tags": [
+      "claim-citation-audit",
+      "synthadoc",
+      "faithfulness",
+      "drift",
+      "auditor-blindness",
+      "cache-invalidation",
+      "inventory-completeness",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T12:00:00Z",
+    "last_receipt_id": "compb:7a385dd20e0095fddf3e71f274fe1f08054ec23ed1fb0cac0b8b114670e532bb",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "claim_citation_audit",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "claim-citation-audit",
+        "conn:portal-hub-claim-citation-audit-manifest-json",
+        "--as-of",
+        "2026-12-29T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "claim_citation_audit_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "claim-citation-audit",
+        "conn:portal-hub-claim-citation-audit-manifest-json",
+        "--as-of",
+        "2026-12-29T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of claim-citation faithfulness audit verdicts, supported/drift/unsupported/broken_citation/uncited/unknown counts, stale cache/force re-audit counts, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.claim_citation_audit.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "claim_citation_audit_triples": {
+          "from": "claim_citation_audit.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived claim-citation faithfulness audit verdicts, page/claim audits, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

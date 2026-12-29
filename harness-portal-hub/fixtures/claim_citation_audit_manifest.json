@@ -1,0 +1,775 @@
+{
+  "schema": "portal_core.claim_citation_audit_manifest/1",
+  "case_id": "Case-ClaimCitationAudit-1",
+  "as_of_utc": "2026-12-29T12:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Synthadoc #1 claim-citation faithfulness audit across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-faithful",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-a-complete-faithful",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:f64accf5f3195f2204ae46805ad497ee090aae36f089e8f31f7f9c0fb92df263"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "a-cl-1",
+          "run_id": "run-a-complete-faithful",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:39c6b171583496349de3d2e5d73119d45801aaf6247ee51c7e08f220523a06d9",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-a-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "a-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:eb547f5667793c7ea700f57ad4b35014501cc2c6d9ea85edf12dfbf5c5a444b6"
+          },
+          "claim_seal": "ccacl:de70adf4581c302f181349a4ff1067c8d9aea75e971e801a6b3f4bfa6ec4af5e"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "a-cl-2",
+          "run_id": "run-a-complete-faithful",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-a-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "a-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "envelope_seal": "ccaau:b852f1f59f6a6ec15a3818578739986225c969f48a77db1cd3ef751ed6811ef3"
+          },
+          "claim_seal": "ccacl:4239f4ac6ac8a00570c47574c9a47e2b9f3416d6db174dbbb9b88b15d90b5d8c"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-b-complete-force-reaudit",
+      "surface": "model_gateway",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-b-complete-force-reaudit",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:448e7a8f17e9ce78ffb7a042fac1e8aefc2754ff8d598bbf4278b6719c73905c"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "b-cl-1",
+          "run_id": "run-b-complete-force-reaudit",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:39c6b171583496349de3d2e5d73119d45801aaf6247ee51c7e08f220523a06d9",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-b-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "b-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:c1b360c1ced369ba61a13521af064ba21255109aba1203f15525b64c491812dd"
+          },
+          "cache_entry": {
+            "schema": "claim_citation_audit.cache_entry/1",
+            "claim_id": "b-cl-1",
+            "page_digest": "sha256:4e95b4bf34101caf11350b10aa18c814aaf3f7836aa982ccd11c193fa6060745",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "line_start": 2,
+            "line_end": 2,
+            "cached_verdict": "drift",
+            "recorded_at_utc": "2026-12-29T11:30:00Z",
+            "force_reaudit": true,
+            "cache_seal": "ccach:58c8247351c80ef2dc63c0d62286078b562ff0dd6b795625bb1ee52abefa3c1d"
+          },
+          "claim_seal": "ccacl:297255dc08bf4afc8e4a04d5a097b169b2e196567a993cfb4de25eff2a051d32"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "b-cl-2",
+          "run_id": "run-b-complete-force-reaudit",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-b-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "b-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "envelope_seal": "ccaau:e48e2883848610c5a52b64ac05ef69b024dcbe3ba4d1f57aabd7ec64488a22fe"
+          },
+          "claim_seal": "ccacl:ce031d991147399baa046989933d7de1e984ed79a4a4bae535b08968a0d63b0c"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-c-partial-drift-qualifier",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-c-partial-drift-qualifier",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:5021c2888913f0eca399490dcfbba3b4faa7831e38913e4c6aceda43c891de3a"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "c-cl-1",
+          "run_id": "run-c-partial-drift-qualifier",
+          "page_id": "page-1",
+          "claim_text": "The gateway guarantees all bounded tokens and accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:e7e0a5936aac24e1e49c02dab122f0e26be37d586921ffee7874059ebbd67726",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-c-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "c-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway guarantees all bounded tokens and accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:44b66f17d7bcc41b940088e858eae9c2fb0af437a4ca48f179fafefefeddd3d7"
+          },
+          "claim_seal": "ccacl:9f2f5c2f963bbaf8deb5b8be19f51ea49e0781a20e32cad0156f5b772dfa5172"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "c-cl-2",
+          "run_id": "run-c-partial-drift-qualifier",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-c-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "c-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "envelope_seal": "ccaau:91a0bd1ecfb71f8d75493a5b5da04cd98cbea97c66f03cb542e817ebb04e3f25"
+          },
+          "claim_seal": "ccacl:34245ef5613f6e4934ead5cfe03334ad0a58ed08e4fff2ff504013cde56e750a"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-d-partial-drift-payload-version",
+      "surface": "model_gateway",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-d-partial-drift-payload-version",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:a3428c8c9463dcd2cb3977fc7c34b16289ae72e46ea4f954f5e7d41d3026339d"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "d-cl-1",
+          "run_id": "run-d-partial-drift-payload-version",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.2.0 for Subject-1.",
+          "claim_digest": "sha256:1a8bf8323e1f443c5d98c00c4e50d726eb7c8571e51942cca03e55655b958a10",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-d-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "d-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.2.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:e2f78033913b5b7fd39eff2bf343532833d0a98f52e99900ede3475d2bccf5e4"
+          },
+          "claim_seal": "ccacl:faab72f57bc7ba39a0d6aa81076ad76563acd2ddf8bcbae5d21cf4512c348257"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "d-cl-2",
+          "run_id": "run-d-partial-drift-payload-version",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-d-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "d-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "envelope_seal": "ccaau:39247229623456d136a729eb60a0c828f3d70e369e588feb59cde2f66f21e37b"
+          },
+          "claim_seal": "ccacl:d20ce23e3e7a5357df2b71c4862f1b66b0c5416efa141c24d333c750bd2d072e"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-e-unknown-inventory-mismatch",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-e-unknown-inventory-mismatch",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:47d6c8803bafc3dbe327f4ca083618026155e239e9da093dece8daa3b2179f9a"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "e-cl-1",
+          "run_id": "run-e-unknown-inventory-mismatch",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:39c6b171583496349de3d2e5d73119d45801aaf6247ee51c7e08f220523a06d9",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-e-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "e-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:650bb47fb2cc32af9064eb9556f0f23f996f8dd30e352632cad66573a94ddaa1"
+          },
+          "claim_seal": "ccacl:ac3a4076198dfcee7748ddbaad047ca13f7bbe7e7f982040b692ed8a7ec6f564"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-f-unknown-stale-cache",
+      "surface": "policy_compile",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-f-unknown-stale-cache",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:d369795ac55d2a01b0c167b27f2ab7599a9630750fd7398089519b12a871b047"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "f-cl-1",
+          "run_id": "run-f-unknown-stale-cache",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:39c6b171583496349de3d2e5d73119d45801aaf6247ee51c7e08f220523a06d9",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-f-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "f-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:97524cb70fba7a0b277a8d759b515035d0682ae2634089571de87dd82216e545"
+          },
+          "cache_entry": {
+            "schema": "claim_citation_audit.cache_entry/1",
+            "claim_id": "f-cl-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "source_digest": "sha256:9a5b6521c3889a59cdcb51e5106a8a13574668d82b88032566a18c4b0189ca54",
+            "line_start": 2,
+            "line_end": 2,
+            "cached_verdict": "supported",
+            "recorded_at_utc": "2026-12-29T11:30:00Z",
+            "force_reaudit": false,
+            "cache_seal": "ccach:42f62a879965b036babc52e5b37798d1e3c1d62528258b5a705f4705973b8cc7"
+          },
+          "claim_seal": "ccacl:72a47fe74f816be8ba30b5cf3031e4c5c36fc13ed99a017857136d09dfab337c"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "f-cl-2",
+          "run_id": "run-f-unknown-stale-cache",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-f-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "f-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "envelope_seal": "ccaau:dc1ad6977dd985b28e9fbd471950e5f01ec4594b47d982a283ef354b4ab03454"
+          },
+          "claim_seal": "ccacl:937002fa46257d471ce9498ccccbeea6ab5c5de845e93a9fc3d9a902a9ecab37"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-g-blocked-unsupported-and-broken",
+      "surface": "portal_hub",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-g-blocked-unsupported-and-broken",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:96fa7fc7f730c338f5aa04db736ba7b1cc840552844d739c23c92420cf4c76b1"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "g-cl-1",
+          "run_id": "run-g-blocked-unsupported-and-broken",
+          "page_id": "page-1",
+          "claim_text": "The gateway fails to validate bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:9e1fe05d24ae78c46d90a9fff002010f67abe1e8168c3daa2b6aa3998417586c",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-g-cl-1",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 2,
+              "line_end": 2
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "g-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway fails to validate bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1."
+            ],
+            "envelope_seal": "ccaau:3c0ef80299d3050a456ac062e1f29deb16bf67edb2ca31baa5090986f1d511fe"
+          },
+          "claim_seal": "ccacl:2b43ef56916d2b35ec3759660b427a88bfc6f39673ac3f9ceac122ed7f081fb6"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "g-cl-2",
+          "run_id": "run-g-blocked-unsupported-and-broken",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-g-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 99
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "g-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [],
+            "envelope_seal": "ccaau:1bd06ec1f99e09a163e183881e5767536674a7f4bf28fc4100c377c424a2b8fb"
+          },
+          "claim_seal": "ccacl:c001ab7a58a626b804d401fdcdeea23b6d00ea232a2781cb09af3425322860a1"
+        }
+      ],
+      "declared_total_pages": 1
+    },
+    {
+      "run_id": "run-h-blocked-uncited-and-nonblind",
+      "surface": "policy_compile",
+      "corpus_inventory": {
+        "schema": "claim_citation_audit.corpus_inventory/1",
+        "corpus_id": "corp-a1",
+        "run_id": "run-h-blocked-uncited-and-nonblind",
+        "recorded_at_utc": "2026-12-29T11:30:00Z",
+        "pages": [
+          {
+            "page_id": "page-1",
+            "page_digest": "sha256:339a5ed82c763c9317e138a20ab31483144aece5623c708a612e30c542c5bf67",
+            "expected_claim_count": 2
+          }
+        ],
+        "sources": [
+          {
+            "source_id": "src-1",
+            "file_path": "docs/spec.txt",
+            "source_digest": "sha256:25c0d29c1d08e0348fe32bd737ce9733acbbf08613e02ebd651c16b17a0c7999",
+            "lines": [
+              "Header line for Subject-1 documentation.",
+              "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+              "Audit records remain offline and are available at https://docs.example.invalid/spec."
+            ]
+          }
+        ],
+        "corpus_seal": "ccacp:2f90330a8b539d2e972d6dcbd41cf7cc4fe35996e02e0ba496589727c42d5202"
+      },
+      "claims": [
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "h-cl-1",
+          "run_id": "run-h-blocked-uncited-and-nonblind",
+          "page_id": "page-1",
+          "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+          "claim_digest": "sha256:39c6b171583496349de3d2e5d73119d45801aaf6247ee51c7e08f220523a06d9",
+          "expected_citation_count": 1,
+          "citations": [],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "declared_verdict_label": "supported",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "h-cl-1",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "The gateway validates bounded tokens and only accepts digests v2.1.0 for Subject-1.",
+            "cited_lines": [],
+            "envelope_seal": "ccaau:13567fa07c7028d5b0ba08de9d5ea8626f7579769fb4f4abf5c63d4d0ecf3bda"
+          },
+          "claim_seal": "ccacl:1770a28399bc4537eb9a12070d5bc5001c970213a9a1a14013c5093e6fd8876e"
+        },
+        {
+          "schema": "claim_citation_audit.claim_record/1",
+          "claim_id": "h-cl-2",
+          "run_id": "run-h-blocked-uncited-and-nonblind",
+          "page_id": "page-1",
+          "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+          "claim_digest": "sha256:010f04ce152962e18b4764db91b4e234eb658091104a424b850232c0611175da",
+          "expected_citation_count": 1,
+          "citations": [
+            {
+              "citation_id": "cit-h-cl-2",
+              "source_id": "src-1",
+              "file_path": "docs/spec.txt",
+              "line_start": 3,
+              "line_end": 3
+            }
+          ],
+          "author_id": "author-1",
+          "recorded_at_utc": "2026-12-29T11:30:00Z",
+          "auditor_envelope": {
+            "schema": "claim_citation_audit.auditor_envelope/1",
+            "claim_id": "h-cl-2",
+            "auditor_id": "auditor-2",
+            "author_id": "author-1",
+            "claim_text": "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\".",
+            "cited_lines": [
+              "Batch 42 completed on 2026-12-01 under /var/data/batch with label \"alpha\"."
+            ],
+            "original_question": "Does this pass audit?",
+            "envelope_seal": "ccaau:5a45f86d5e50eddd19963839291e95a3243b4dfba4ddf3505e9d6697f3522fef"
+          },
+          "claim_seal": "ccacl:a3bb5d20917028374e9b4088f58f29462a15179fb02a6f9ab0920bcd1c10dfe6"
+        }
+      ],
+      "declared_total_pages": 1
+    }
+  ]
+}

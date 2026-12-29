@@ -2448,7 +2448,8 @@
         "design-slop-detector",
         "compression-fidelity",
         "guided-tour-coverage",
-        "skill-trigger-eval"
+        "skill-trigger-eval",
+        "claim-citation-audit"
       ],
       "domain_tags": [
         "portal",
@@ -9068,6 +9069,17 @@
       "recipe_id": "checkpointed_stream_ingest_kg_chain",
       "path": "recipes/checkpointed_stream_ingest_kg_chain.json",
       "description": "Audit offline checkpointed bounded stream ingest runs (available_now trigger bounds, per-partition offset contiguity, retention/offset expiry, checkpoint digest and prior_after regression/replay detection, checkpoint-ahead-of-sink refusal, read=written+quarantined reconciliation, and non-degenerate idempotent sink key evidence) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "claim_citation_audit_kg_chain",
+      "path": "recipes/claim_citation_audit_kg_chain.json",
+      "description": "Audit offline claim-citation faithfulness (supported / drift / unsupported / broken_citation / uncited / unknown) with auditor independence, blindness, cache invalidation, and inventory-completeness probes across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16433,5 +16445,5 @@
       }
     }
   ],
-  "landscape_sha256": "815e74e50fec47dbe8dcbf92e9731e8503e01a47ebeb5aa18d3687570da68899"
+  "landscape_sha256": "e1c2981af92d9c1206643d6193660783375975e18103d5f1d47d7a1a977c9f2f"
 }

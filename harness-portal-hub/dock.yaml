@@ -246,3 +246,15 @@ entrypoints:
         skill-trigger-eval fixtures/skill_trigger_eval_manifest.json --detail summary
       workdir: .
       expected_output: Case-SkillTriggerEval-1
+  claim-citation-audit-fixtures:
+    description: Evaluate offline claim-citation faithfulness audit
+      (supported / drift / unsupported / broken_citation / uncited / unknown)
+      with auditor independence, blindness, cache invalidation, and
+      inventory-completeness probes across portal_hub, model_gateway, and
+      policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        claim-citation-audit fixtures/claim_citation_audit_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ClaimCitationAudit-1
