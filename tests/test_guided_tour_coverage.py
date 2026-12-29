@@ -637,7 +637,13 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     # Re-sealed verdict flip from partial (omitted node) to complete rejected.
     b_om = _complete_bundle()
     b_om["tour_steps"] = b_om["tour_steps"][:2]
-    b_om["diff_request"] = None
+    b_om["diff_request"] = gtc.build_diff_request(
+        diff_id="d-om",
+        run_id=b_om["run_id"],
+        artifact_digest=b_om["graph_artifact"]["artifact_digest"],
+        changed_node_ids=["node-api"],
+        recorded_at_utc=T_REC,
+    )
     rep_om = gtc.evaluate_guided_tour_audit(**b_om)
     assert rep_om["verdict"] == "partial_tour_gaps"
     flip = copy.deepcopy(rep_om)
@@ -713,3 +719,237 @@ def test_forgery_reseal_replay_and_export_verification() -> None:
     kg_src = gtc.export_guided_tour_kg_triples(rep_ok, verify_source=b_ok)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_item0_edge_inventory_no_source_crosscheck_and_minors() -> None:
+    # 1. Ambiguous dependency edge uncited & order-inverted => capped at partial_tour_gaps, never silent complete.
+    nodes_amb = [_node("n-a", "dom-a", D_A), _node("n-b", "dom-a", D_B)]
+    edges_amb = [
+        _edge(
+            "e-amb",
+            "n-a",
+            "n-b",
+            extraction_method="dynamic_dispatch",
+            parser_kind="manual_hint",
+            candidate_count=2,
+            confidence_bps=5000,
+        )
+    ]
+    g_amb = gtc.build_graph_artifact(artifact_id="art-amb", run_id="run-amb", recorded_at_utc=T_REC, nodes=nodes_amb, edges=edges_amb)
+    ad_amb = g_amb["artifact_digest"]
+    rep_amb = gtc.evaluate_guided_tour_audit(
+        run_id="run-amb",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_amb,
+        tour_steps=[
+            gtc.build_tour_step(step_id="s1", run_id="run-amb", artifact_digest=ad_amb, order_index=1, node_id="n-a", dependency_edge_ids=[], step_summary="Step A before B.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s2", run_id="run-amb", artifact_digest=ad_amb, order_index=2, node_id="n-b", dependency_edge_ids=[], step_summary="Step B.", recorded_at_utc=T_REC),
+        ],
+        diff_request=gtc.build_diff_request(diff_id="d-amb", run_id="run-amb", artifact_digest=ad_amb, changed_node_ids=["n-a"], recorded_at_utc=T_REC),
+        declared_total_nodes=2,
+        as_of_utc=AS_OF,
+    )
+    assert rep_amb["verdict"] == "partial_tour_gaps"
+    assert rep_amb["promotion_eligible"] is False
+    assert rep_amb["denominator"]["ambiguous_edge_count"] == 1
+    assert any("ambiguous_graph_edges" in c for c in rep_amb["caveats"])
+    assert any("uncited_or_inverted_non_extracted_dep" in c for c in rep_amb["caveats"])
+
+    # 2. Unknown dependency edge uncited & order-inverted => capped at unknown_incomplete.
+    edges_unk = [
+        _edge("e-unk", "n-a", "n-b", extraction_method=None, parser_kind=None, source_span=None, evidence_digest=None, candidate_count=None, confidence_bps=None)
+    ]
+    g_unk = gtc.build_graph_artifact(artifact_id="art-unk", run_id="run-unk", recorded_at_utc=T_REC, nodes=nodes_amb, edges=edges_unk)
+    ad_unk = g_unk["artifact_digest"]
+    rep_unk = gtc.evaluate_guided_tour_audit(
+        run_id="run-unk",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_unk,
+        tour_steps=[
+            gtc.build_tour_step(step_id="s1", run_id="run-unk", artifact_digest=ad_unk, order_index=1, node_id="n-a", dependency_edge_ids=[], step_summary="Step A.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s2", run_id="run-unk", artifact_digest=ad_unk, order_index=2, node_id="n-b", dependency_edge_ids=[], step_summary="Step B.", recorded_at_utc=T_REC),
+        ],
+        diff_request=gtc.build_diff_request(diff_id="d-unk", run_id="run-unk", artifact_digest=ad_unk, changed_node_ids=["n-a"], recorded_at_utc=T_REC),
+        declared_total_nodes=2,
+        as_of_utc=AS_OF,
+    )
+    assert rep_unk["verdict"] == "unknown_incomplete"
+    assert rep_unk["promotion_eligible"] is False
+    assert rep_unk["denominator"]["unknown_edge_count"] == 1
+    assert any("unknown_graph_edges" in c for c in rep_unk["caveats"])
+
+    # 3. Ambiguous self-loop => refused as blocked_tour_violation.
+    g_sl = gtc.build_graph_artifact(
+        artifact_id="art-sl",
+        run_id="run-sl",
+        recorded_at_utc=T_REC,
+        nodes=[_node("n-self", "dom-a", D_A)],
+        edges=[_edge("e-sl", "n-self", "n-self", extraction_method="dynamic_dispatch", parser_kind="manual_hint", candidate_count=2, confidence_bps=4000)],
+    )
+    rep_sl = gtc.evaluate_guided_tour_audit(
+        run_id="run-sl",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_sl,
+        tour_steps=[gtc.build_tour_step(step_id="s1", run_id="run-sl", artifact_digest=g_sl["artifact_digest"], order_index=1, node_id="n-self", dependency_edge_ids=[], step_summary="Self node.", recorded_at_utc=T_REC)],
+        diff_request=gtc.build_diff_request(diff_id="d-sl", run_id="run-sl", artifact_digest=g_sl["artifact_digest"], changed_node_ids=[], recorded_at_utc=T_REC),
+        declared_total_nodes=1,
+        as_of_utc=AS_OF,
+    )
+    assert rep_sl["verdict"] == "blocked_tour_violation"
+    assert "self_loop_edge_refused" in rep_sl["refusals"]
+
+    # 4. Unknown edge elsewhere in graph (untouched by diff_request) => still caps at unknown_incomplete.
+    nodes_ew = [_node("e1", "dom-a", D_A), _node("e2", "dom-a", D_B), _node("e3", "dom-b", D_C), _node("e4", "dom-b", D_D)]
+    edges_ew = [
+        _edge("ex-1", "e2", "e1"),
+        _edge("ex-unk", "e4", "e3", extraction_method="ast_import", parser_kind="deterministic_parser", source_span="TODO", evidence_digest=D_E, candidate_count=1, confidence_bps=9800),
+    ]
+    g_ew = gtc.build_graph_artifact(artifact_id="art-ew", run_id="run-ew", recorded_at_utc=T_REC, nodes=nodes_ew, edges=edges_ew)
+    ad_ew = g_ew["artifact_digest"]
+    rep_ew = gtc.evaluate_guided_tour_audit(
+        run_id="run-ew",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_ew,
+        tour_steps=[
+            gtc.build_tour_step(step_id="s1", run_id="run-ew", artifact_digest=ad_ew, order_index=1, node_id="e1", dependency_edge_ids=[], step_summary="E1.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s2", run_id="run-ew", artifact_digest=ad_ew, order_index=2, node_id="e2", dependency_edge_ids=["ex-1"], step_summary="E2.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s3", run_id="run-ew", artifact_digest=ad_ew, order_index=3, node_id="e3", dependency_edge_ids=[], step_summary="E3.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s4", run_id="run-ew", artifact_digest=ad_ew, order_index=4, node_id="e4", dependency_edge_ids=["ex-unk"], step_summary="E4.", recorded_at_utc=T_REC),
+        ],
+        diff_request=gtc.build_diff_request(diff_id="d-ew", run_id="run-ew", artifact_digest=ad_ew, changed_node_ids=["e2"], recorded_at_utc=T_REC),
+        declared_total_nodes=4,
+        as_of_utc=AS_OF,
+    )
+    assert rep_ew["verdict"] == "unknown_incomplete"
+    assert rep_ew["denominator"]["unknown_edge_count"] == 1
+    assert rep_ew["promotion_eligible"] is False
+
+    # 5. Garbage/TODO source_span never yields extracted tier.
+    for bad_span in ("TODO", "TBD", "FIXME line 1", "n/a", "placeholder", "???", "aa", "x"):
+        assert gtc.derive_edge_tier(_edge("e-sp", "a", "b", source_span=bad_span)) == "unknown", bad_span
+
+    # 6. Benign extracted/inferred-only tour control still completes cleanly.
+    b_ben = _complete_bundle(run_id="run-benign-ext")
+    rep_ben = gtc.evaluate_guided_tour_audit(**b_ben)
+    assert rep_ben["verdict"] == "complete_tour_verified"
+    assert rep_ben["promotion_eligible"] is True
+
+    # 7. No-source ghost covered ids + empty step_audits (counts adjusted consistently) rejected on ALL surfaces.
+    ghost = copy.deepcopy(rep_ben)
+    ghost["step_audits"] = []
+    ghost["covered_node_ids"] = ["ghost-1", "ghost-2", "ghost-3"]
+    ghost["denominator"]["tour_step_count"] = 0
+    ghost["denominator"]["unique_step_count"] = 0
+    ghost["denominator"]["duplicate_step_count"] = 0
+    ghost["evaluation_seal"] = gtc.compute_evaluation_seal(ghost)
+    for fn in (
+        gtc.verify_guided_tour_audit,
+        gtc.export_guided_tour_kg_triples,
+        gtc.project_to_portal_hub,
+        gtc.project_to_model_gateway,
+        gtc.project_to_policy_compile,
+    ):
+        with pytest.raises(gtc.GuidedTourCoverageFailure, match="rederivation_mismatch"):
+            fn(ghost)
+
+    # Mismatched domain_views covered count (re-sealed) rejected.
+    dm_bad = copy.deepcopy(rep_ben)
+    dm_bad["domain_views"][0]["covered_node_count"] = 0
+    dm_bad["domain_views"][0]["omitted_node_count"] = dm_bad["domain_views"][0]["in_scope_node_count"]
+    dm_bad["domain_views"][0]["coverage_bps"] = 0
+    dm_bad["domain_views"][0]["domain_complete"] = False
+    dm_bad["evaluation_seal"] = gtc.compute_evaluation_seal(dm_bad)
+    with pytest.raises(gtc.GuidedTourCoverageFailure, match="rederivation_mismatch"):
+        gtc.project_to_model_gateway(dm_bad)
+
+    # Benign consistent no-source control still projects labelled seal-only.
+    mg_ok = gtc.project_to_model_gateway(rep_ben)
+    assert mg_ok["export_verification"] == "seal_and_shape_only_not_source_rederived"
+    assert mg_ok["source_binding_verified"] is False
+    assert mg_ok["safe_to_claim_complete_tour"] is True
+
+    # 8. Missing diff_request caps at unknown_incomplete (never complete/promotion).
+    b_nodiff = _complete_bundle(run_id="run-nodiff")
+    b_nodiff["diff_request"] = None
+    rep_nodiff = gtc.evaluate_guided_tour_audit(**b_nodiff)
+    assert rep_nodiff["verdict"] == "unknown_incomplete"
+    assert rep_nodiff["promotion_eligible"] is False
+    assert "missing_diff_request" in rep_nodiff["reasons"]
+
+    # 9. Duplicate semantic edges under second edge_id deduped and refused (unique denominator).
+    g_dsem = gtc.build_graph_artifact(
+        artifact_id="art-dsem",
+        run_id="run-dsem",
+        recorded_at_utc=T_REC,
+        nodes=[_node("d1", "dom-a", D_A), _node("d2", "dom-a", D_B)],
+        edges=[_edge("e-orig", "d2", "d1"), _edge("e-clone", "d2", "d1")],
+    )
+    ad_ds = g_dsem["artifact_digest"]
+    rep_dsem = gtc.evaluate_guided_tour_audit(
+        run_id="run-dsem",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_dsem,
+        tour_steps=[
+            gtc.build_tour_step(step_id="s1", run_id="run-dsem", artifact_digest=ad_ds, order_index=1, node_id="d1", dependency_edge_ids=[], step_summary="D1.", recorded_at_utc=T_REC),
+            gtc.build_tour_step(step_id="s2", run_id="run-dsem", artifact_digest=ad_ds, order_index=2, node_id="d2", dependency_edge_ids=["e-clone"], step_summary="D2.", recorded_at_utc=T_REC),
+        ],
+        diff_request=gtc.build_diff_request(diff_id="d-ds", run_id="run-dsem", artifact_digest=ad_ds, changed_node_ids=["d1"], recorded_at_utc=T_REC),
+        declared_total_nodes=2,
+        as_of_utc=AS_OF,
+    )
+    assert rep_dsem["verdict"] == "blocked_tour_violation"
+    assert "duplicate_semantic_edge_refused" in rep_dsem["refusals"]
+    assert rep_dsem["denominator"]["graph_edge_count"] == 1
+    assert rep_dsem["denominator"]["duplicate_semantic_edge_count"] == 1
+
+    # 10. Same (duplicate) order_index blocked; gapped order_index partial.
+    b_dup_oi = _complete_bundle(run_id="run-dupoi")
+    ad_do = b_dup_oi["graph_artifact"]["artifact_digest"]
+    b_dup_oi["tour_steps"] = [
+        gtc.build_tour_step(step_id="sa-1", run_id="run-dupoi", artifact_digest=ad_do, order_index=1, node_id="node-core", dependency_edge_ids=[], step_summary="Core.", recorded_at_utc=T_REC),
+        gtc.build_tour_step(step_id="sa-2", run_id="run-dupoi", artifact_digest=ad_do, order_index=1, node_id="node-svc", dependency_edge_ids=["edge-svc-core"], step_summary="Svc.", recorded_at_utc=T_REC),
+        gtc.build_tour_step(step_id="sa-3", run_id="run-dupoi", artifact_digest=ad_do, order_index=3, node_id="node-api", dependency_edge_ids=["edge-api-svc"], step_summary="Api.", recorded_at_utc=T_REC),
+    ]
+    rep_do = gtc.evaluate_guided_tour_audit(**b_dup_oi)
+    assert rep_do["verdict"] == "blocked_tour_violation"
+    assert "duplicate_order_index_refused" in rep_do["refusals"]
+
+    b_gap_oi = _complete_bundle(run_id="run-gapoi")
+    ad_go = b_gap_oi["graph_artifact"]["artifact_digest"]
+    b_gap_oi["tour_steps"] = [
+        gtc.build_tour_step(step_id="sa-1", run_id="run-gapoi", artifact_digest=ad_go, order_index=1, node_id="node-core", dependency_edge_ids=[], step_summary="Core.", recorded_at_utc=T_REC),
+        gtc.build_tour_step(step_id="sa-2", run_id="run-gapoi", artifact_digest=ad_go, order_index=3, node_id="node-svc", dependency_edge_ids=["edge-svc-core"], step_summary="Svc.", recorded_at_utc=T_REC),
+        gtc.build_tour_step(step_id="sa-3", run_id="run-gapoi", artifact_digest=ad_go, order_index=5, node_id="node-api", dependency_edge_ids=["edge-api-svc"], step_summary="Api.", recorded_at_utc=T_REC),
+    ]
+    rep_go = gtc.evaluate_guided_tour_audit(**b_gap_oi)
+    assert rep_go["verdict"] == "partial_tour_gaps"
+    assert rep_go["promotion_eligible"] is False
+    assert any("gapped_order_index" in c for c in rep_go["caveats"])
+
+    # 11. Stale out-of-scope changed/impact node => caveat caps promotion at unknown_incomplete.
+    nodes_soos = [
+        _node("n-in", "dom-a", D_A),
+        _node("n-out", "dom-x", D_B, current_digest=D_STALE, in_scope=False),
+    ]
+    edges_soos = [_edge("e-out-in", "n-out", "n-in")]
+    g_soos = gtc.build_graph_artifact(artifact_id="art-soos", run_id="run-soos", recorded_at_utc=T_REC, nodes=nodes_soos, edges=edges_soos)
+    ad_soos = g_soos["artifact_digest"]
+    rep_soos = gtc.evaluate_guided_tour_audit(
+        run_id="run-soos",
+        surface="portal_hub",
+        node_id="repo-a1",
+        graph_artifact=g_soos,
+        tour_steps=[gtc.build_tour_step(step_id="s1", run_id="run-soos", artifact_digest=ad_soos, order_index=1, node_id="n-in", dependency_edge_ids=[], step_summary="In-scope node.", recorded_at_utc=T_REC)],
+        diff_request=gtc.build_diff_request(diff_id="d-soos", run_id="run-soos", artifact_digest=ad_soos, changed_node_ids=["n-in"], recorded_at_utc=T_REC),
+        declared_total_nodes=1,
+        as_of_utc=AS_OF,
+    )
+    assert rep_soos["verdict"] == "unknown_incomplete"
+    assert rep_soos["promotion_eligible"] is False
+    assert rep_soos["denominator"]["stale_excluded_impact_count"] == 1
+    assert any("stale_excluded_impact_nodes" in c for c in rep_soos["caveats"])

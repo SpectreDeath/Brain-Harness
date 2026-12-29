@@ -362,7 +362,18 @@
           "step_seal": "gtcst:7129c5767bc82f4bef485053cb4b0ea2d8730c5655347ca9f3a4e60c2b3e5309"
         }
       ],
-      "diff_request": null,
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "dc-1",
+        "run_id": "run-c-partial-omitted-node",
+        "artifact_digest": "sha256:e5f73990418d331b50b89463ee44bce440fc29124d5e8b044fe7103139d0aa5a",
+        "changed_node_ids": [
+          "c-api"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "diff_seal": "gtcdf:d0361d91e9e643dff5ec50ce448e132a164f6b87fd66013613db390fcd36164d"
+      },
       "declared_total_nodes": 3,
       "declared_scope": "all_nodes",
       "declared_label": null,

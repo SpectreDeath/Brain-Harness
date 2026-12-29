@@ -1094,8 +1094,9 @@
       "path": "harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
-      "expected_sha256": "40fff2c6243d30458971f89f2756cf33ee81ffee6924fabbb76d03f295feed55",
-      "bound_at_utc": "2026-12-29T11:00:00Z"
+      "expected_sha256": "ca21db92395fe7396504996f66166d43b0fe1d6e67fdd050985e1386242e6865",
+      "bound_at_utc": "2026-12-29T11:00:00Z",
+      "size_bytes": 41604
     }
   ]
 }

@@ -616,6 +616,7 @@ _NEG_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]+(?:'[A-Za-z]+)?(?![A-Za-z
 _FENCED_CODE_RE = re.compile(r"```(?:\w+)?\n?(.*?)```", re.DOTALL)
 _INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
 _ERROR_TOKEN_RE = re.compile(r"\b(?:ERR_[A-Z0-9_]+|EXIT=\d+|HTTP\s+[45]\d{2}|E[A-Z]{4,})\b")
+_ENV_ASSIGN_RE = re.compile(r"(?<![A-Za-z0-9_])[A-Z][A-Z0-9_]*=(?:\"[^\"\n]*\"|'[^'\n]*'|[^\s`,;)]+)")
 _URL_RE = re.compile(r"https?://[^\s\"'<>`\)\]]+")
 _VERSION_RE = re.compile(r"(?<![A-Za-z0-9_])v?\d+\.\d+(?:\.\d+)*(?:-[A-Za-z0-9._-]+)?(?![A-Za-z0-9_])")
 _WIN_PATH_RE = re.compile(r"[A-Za-z]:\\(?:[A-Za-z0-9._-]+\\)+[A-Za-z0-9._-]+")
@@ -941,12 +942,13 @@ def _extract_regex_and_blank(pat: re.Pattern[str], text: str, out: list[str], *,
 
 
 def extract_implicit_payload_spans(text: str) -> list[str]:
-    """Extract fenced/inline code, error tokens, URLs, versions, paths, quoted values, and numbers/units."""
+    """Extract fenced/inline code, error tokens, env assignments, URLs, versions, paths, quoted values, and numbers/units."""
     found: list[str] = []
     rem = _extract_regex_and_blank(_FENCED_CODE_RE, text, found)
     rem = _extract_regex_and_blank(_INLINE_CODE_RE, rem, found)
     rem = _extract_regex_and_blank(_URL_RE, rem, found, strip_url_punct=True)
     rem = _extract_regex_and_blank(_ERROR_TOKEN_RE, rem, found)
+    rem = _extract_regex_and_blank(_ENV_ASSIGN_RE, rem, found, strip_url_punct=True)
     rem = _extract_regex_and_blank(_WIN_PATH_RE, rem, found)
     rem = _extract_regex_and_blank(_UNIX_ABS_REL_PATH_RE, rem, found)
     rem = _extract_regex_and_blank(_MULTI_SEG_PATH_RE, rem, found)
@@ -1395,8 +1397,9 @@ def evaluate_compression_fidelity_audit(
         src = norm["source_text"]
         cmp_txt = norm["compressed_text"]
 
-        # 1. Payload span verification (declared + implicit code/error/URL/version/path/quoted/number+unit spans).
+        # 1. Payload span verification (declared + implicit code/error/env/URL/version/path/quoted/number+unit spans).
         implicit_spans = extract_implicit_payload_spans(src)
+        cmp_implicit_spans = extract_implicit_payload_spans(cmp_txt)
         all_spans = sorted(set(norm["payload_spans"]) | set(implicit_spans))
         missing_spans = 0
         ungrounded_spans = 0
@@ -1414,6 +1417,15 @@ def evaluate_compression_fidelity_audit(
                 rec_refused = True
                 refusals.append("payload_span_dropped_refused")
                 contradictions.append(f"payload_span_dropped:{red_rid}")
+        # Reconcile compressed-side implicit payload shapes for newly invented or duplicated additions.
+        for sp in cmp_implicit_spans:
+            src_cnt = _count_span_occurrences(src, sp)
+            cmp_cnt = _count_span_occurrences(cmp_txt, sp)
+            if cmp_cnt > src_cnt:
+                ungrounded_spans += cmp_cnt - src_cnt
+                rec_refused = True
+                refusals.append("payload_span_added_refused")
+                contradictions.append(f"payload_span_added:{red_rid}")
 
         payload_span_total_count += len(all_spans)
         missing_payload_span_total_count += missing_spans

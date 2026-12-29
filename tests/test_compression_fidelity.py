@@ -742,3 +742,39 @@ def test_item0_break_glass_noop_semantic_dup_and_text_identifier_leak() -> None:
     for cls in cf.BREAK_GLASS_CLASSES:
         assert cls in cf.BREAK_GLASS_CUES
         assert f"`{cls}`" in c1
+
+
+def test_item0_env_assignment_and_compressed_side_payload_additions() -> None:
+    # 1. MODE=prod -> MODE=dev env-assignment mutation blocked (both dropped and added).
+    r_env = _make_clean_record(
+        "rec-env-mut",
+        source_text="Please run service with MODE=prod enabled.",
+        compressed_text="Run service MODE=dev enabled.",
+        payload_spans=[],
+    )
+    rep_env = _eval_single(r_env)
+    assert rep_env["verdict"] == "blocked_fidelity_violation"
+    assert "payload_span_dropped_refused" in rep_env["refusals"]
+    assert "payload_span_added_refused" in rep_env["refusals"]
+
+    # 2. Invented URL added on compressed side blocked.
+    r_url = _make_clean_record(
+        "rec-url-add",
+        source_text="Please verify the deployment configuration before restart.",
+        compressed_text="Verify config before restart; see https://docs.example.invalid/guide",
+        payload_spans=[],
+    )
+    rep_url = _eval_single(r_url)
+    assert rep_url["verdict"] == "blocked_fidelity_violation"
+    assert "payload_span_added_refused" in rep_url["refusals"]
+
+    # 3. Benign control preserving env assignment & no invented shapes completes cleanly.
+    r_ok = _make_clean_record(
+        "rec-env-ok",
+        source_text="Please run service with MODE=prod enabled.",
+        compressed_text="Run service MODE=prod.",
+        payload_spans=[],
+    )
+    rep_ok = _eval_single(r_ok)
+    assert rep_ok["verdict"] == "complete_fidelity_verified"
+    assert rep_ok["promotion_eligible"] is True

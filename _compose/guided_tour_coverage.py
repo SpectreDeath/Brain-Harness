@@ -323,6 +323,7 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "excluded_out_of_scope_node_count",
         "declared_total_nodes",
         "graph_edge_count",
+        "duplicate_semantic_edge_count",
         "extracted_edge_count",
         "inferred_edge_count",
         "ambiguous_edge_count",
@@ -343,6 +344,7 @@ REQUIRED_DENOMINATOR_KEYS: frozenset[str] = frozenset(
         "inferred_impact_count",
         "ambiguous_impact_count",
         "unknown_impact_count",
+        "stale_excluded_impact_count",
         "unsealed_record_count",
         "stale_record_count",
         "future_record_count",
@@ -662,6 +664,52 @@ def compute_evaluation_seal(report: Mapping[str, Any]) -> str:
     return EVAL_SEAL_PREFIX + _sha256_hex(canonical_json(body))
 
 
+_PLACEHOLDER_SPANS: frozenset[str] = frozenset(
+    {
+        "todo",
+        "tbd",
+        "tbc",
+        "fixme",
+        "n/a",
+        "na",
+        "none",
+        "null",
+        "skip",
+        "skipped",
+        "placeholder",
+        "unknown",
+        "lorem",
+        "xxx",
+        "wip",
+        "stub",
+        "dummy",
+        "temp",
+        "fake",
+        "pending",
+        "later",
+        "tbd.",
+        "todo:",
+    }
+)
+
+
+def _is_valid_source_span(span: Any) -> bool:
+    if type(span) is not str:
+        return False
+    stripped = span.strip()
+    if len(stripped) < 3:
+        return False
+    low = stripped.lower()
+    if low in _PLACEHOLDER_SPANS:
+        return False
+    if re.search(r"\b(?:todo|tbd|tbc|fixme|placeholder|lorem\s+ipsum)\b", low):
+        return False
+    alnum = [ch for ch in stripped if ch.isalnum()]
+    if len(alnum) < 2 or len({ch.lower() for ch in alnum}) < 2:
+        return False
+    return True
+
+
 def derive_edge_tier(edge: Mapping[str, Any]) -> str:
     """Derive Skills2 #2 provenance tier strictly from edge shape (labels never upgrade)."""
     method = edge.get("extraction_method")
@@ -681,7 +729,7 @@ def derive_edge_tier(edge: Mapping[str, Any]) -> str:
         return "unknown"
 
     if method in EXTRACTED_METHODS:
-        if parser_kind != "deterministic_parser" or type(span) is not str or not span.strip():
+        if parser_kind != "deterministic_parser" or not _is_valid_source_span(span):
             return "unknown"
         if conf is None or type(conf) is not int:
             return "unknown"
@@ -1152,6 +1200,8 @@ def evaluate_guided_tour_audit(
     artifact_digest: str | None = None
     nodes_by_id: dict[str, dict[str, Any]] = {}
     edges_by_id: dict[str, dict[str, Any]] = {}
+    seen_semantic_edges: dict[tuple[str, str, str], str] = {}
+    duplicate_semantic_edge_count = 0
     edge_tiers: dict[str, str] = {}
     # Outgoing dependency edges: node_id -> list of edge objects where edge.from_node == node_id (node depends on edge.to_node)
     deps_of: dict[str, list[dict[str, Any]]] = {}
@@ -1207,6 +1257,18 @@ def evaluate_guided_tour_audit(
                 refusals.append("ungrounded_dependency_edge_refused")
                 contradictions.append(f"edge_endpoint_missing:{red_e}")
                 continue
+            if e["from_node"] == e["to_node"]:
+                red_e, _ = _redact_text(eid)
+                refusals.append("self_loop_edge_refused")
+                contradictions.append(f"self_loop_edge:{red_e}")
+            sem_key = (e["from_node"], e["to_node"], e["relation"])
+            if sem_key in seen_semantic_edges:
+                duplicate_semantic_edge_count += 1
+                red_e, _ = _redact_text(eid)
+                refusals.append("duplicate_semantic_edge_refused")
+                contradictions.append(f"duplicate_semantic_edge:{red_e}:{seen_semantic_edges[sem_key]}")
+                continue
+            seen_semantic_edges[sem_key] = eid
             tier = derive_edge_tier(e)
             decl_t = e.get("declared_tier")
             if decl_t is not None and TIER_RANK[decl_t] > TIER_RANK[tier]:
@@ -1276,9 +1338,12 @@ def evaluate_guided_tour_audit(
     covered_node_set: set[str] = set()
     unknown_node_set: set[str] = set(stale_scope_node_ids)
     dependency_violation_count = 0
+    gapped_order_index = False
+    duplicate_order_indices: set[int] = set()
 
     # First pass: collect unique valid node order_index map (ignoring duplicates/orphans).
     prelim_steps: list[tuple[dict[str, Any], bool, bool]] = []
+    seen_order_indices: set[int] = set()
     for st, s_unsealed, s_forged in norm_steps:
         sid = st["step_id"]
         nid = st["node_id"]
@@ -1300,7 +1365,20 @@ def evaluate_guided_tour_audit(
         seen_step_ids.add(sid)
         seen_step_nodes[nid] = sid
         step_order_by_node[nid] = st["order_index"]
+        if st["order_index"] in seen_order_indices:
+            duplicate_order_indices.add(st["order_index"])
+        seen_order_indices.add(st["order_index"])
         prelim_steps.append((st, s_unsealed, s_forged))
+
+    if duplicate_order_indices:
+        refusals.append("duplicate_order_index_refused")
+        contradictions.append(f"duplicate_order_index:{','.join(str(x) for x in sorted(duplicate_order_indices))}")
+    elif prelim_steps:
+        observed_orders = [item[0]["order_index"] for item in prelim_steps]
+        expected_orders = list(range(1, len(prelim_steps) + 1))
+        if observed_orders != expected_orders:
+            gapped_order_index = True
+            caveats.append(f"gapped_order_index:{observed_orders}!={expected_orders}")
 
     # Second pass: evaluate each unique tour step.
     for st, s_unsealed, s_forged in prelim_steps:
@@ -1376,25 +1454,32 @@ def evaluate_guided_tour_audit(
             refusals.append("ungrounded_dependency_edge_refused")
             contradictions.append(f"ungrounded_dep_edge:{red_sid}:{','.join(ungrounded_eids)}")
 
-        # Check dependency order: every in-scope dependency reachable via extracted/inferred edge from nid must appear strictly earlier.
+        # Check dependency order across ALL declared in-scope edges from nid.
         missing_dep_nodes: list[str] = []
         for e_obj in deps_of.get(nid, []):
             dep_id = e_obj["to_node"]
             dep_node = nodes_by_id[dep_id]
             if not dep_node["in_scope"]:
                 continue
-            tier = edge_tiers[e_obj["edge_id"]]
+            eid = e_obj["edge_id"]
+            tier = edge_tiers[eid]
             if tier in {"extracted", "inferred"}:
-                if e_obj["edge_id"] not in st["dependency_edge_ids"]:
+                if eid not in st["dependency_edge_ids"]:
                     missing_dep_nodes.append(dep_id)
                 elif dep_id not in step_order_by_node or step_order_by_node[dep_id] >= st["order_index"]:
                     missing_dep_nodes.append(dep_id)
+            else:
+                # Ambiguous / unknown-tier dependency edges cannot be silently ignored.
+                if eid not in st["dependency_edge_ids"] or dep_id not in step_order_by_node or step_order_by_node[dep_id] >= st["order_index"]:
+                    caveats.append(f"uncited_or_inverted_non_extracted_dep:{red_sid}:{_redact_text(eid)[0]}:{tier}")
         missing_dep_nodes = sorted(set(missing_dep_nodes))
         if missing_dep_nodes:
             dependency_violation_count += 1
             step_refused = True
             refusals.append("dependency_order_violation_refused")
             contradictions.append(f"dependency_order_violation:{red_sid}:{','.join(missing_dep_nodes)}")
+        if st["order_index"] in duplicate_order_indices:
+            step_refused = True
 
         if step_refused:
             status = "blocked"
@@ -1483,6 +1568,7 @@ def evaluate_guided_tour_audit(
     diff_lbl: str | None = None
 
     if diff_request is None:
+        missing_gate_count += 1
         reasons.append("missing_diff_request")
     else:
         dr, d_unsealed, d_forged = _validate_diff_request(diff_request, eff_policy)
@@ -1623,6 +1709,24 @@ def evaluate_guided_tour_audit(
         caveats.append(f"unknown_impact_nodes:{','.join(x['node_id'] for x in unknown_impact_set)}")
     if excluded_out_of_scope_node_ids:
         caveats.append(f"excluded_out_of_scope_nodes:{','.join(excluded_out_of_scope_node_ids)}")
+    if amb_e > 0:
+        caveats.append(f"ambiguous_graph_edges:{amb_e}")
+    if unk_e > 0:
+        caveats.append(f"unknown_graph_edges:{unk_e}")
+    stale_excluded_impact_nodes = sorted(
+        {
+            cid
+            for cid in changed_node_ids
+            if not nodes_by_id[cid]["in_scope"] and cid in set(stale_node_ids)
+        }
+        | {
+            entry["node_id"]
+            for entry in (*impact_set, *ambiguous_impact_set, *unknown_impact_set)
+            if not entry["in_scope"] and entry["is_stale"]
+        }
+    )
+    if stale_excluded_impact_nodes:
+        caveats.append(f"stale_excluded_impact_nodes:{','.join(stale_excluded_impact_nodes)}")
 
     # Check favourable labels against contradictory shapes.
     eff_label_norm = _norm_key(eff_lbl) if eff_lbl else None
@@ -1652,12 +1756,16 @@ def evaluate_guided_tour_audit(
         or decl_total == 0
         or bool(unknown_node_ids)
         or unk_imp > 0
+        or unk_e > 0
+        or bool(stale_excluded_impact_nodes)
         or depth_truncated
     )
     has_partial_gap = (
         bool(omitted_node_ids)
         or amb_imp > 0
+        or amb_e > 0
         or inf_imp > 0
+        or gapped_order_index
         or coverage_bps < eff_policy["min_tour_coverage_bps"]
     )
 
@@ -1697,6 +1805,7 @@ def evaluate_guided_tour_audit(
         "excluded_out_of_scope_node_count": len(excluded_out_of_scope_node_ids),
         "declared_total_nodes": decl_total if decl_total is not None else 0,
         "graph_edge_count": len(edges_by_id),
+        "duplicate_semantic_edge_count": duplicate_semantic_edge_count,
         "extracted_edge_count": ext_e,
         "inferred_edge_count": inf_e,
         "ambiguous_edge_count": amb_e,
@@ -1717,6 +1826,7 @@ def evaluate_guided_tour_audit(
         "inferred_impact_count": inf_imp,
         "ambiguous_impact_count": amb_imp,
         "unknown_impact_count": unk_imp,
+        "stale_excluded_impact_count": len(stale_excluded_impact_nodes),
         "unsealed_record_count": unsealed_record_count,
         "stale_record_count": stale_record_count,
         "future_record_count": future_record_count,
@@ -1827,6 +1937,11 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
     for dk, dv in denom.items():
         _require_strict_int(dv, f"denominator.{dk}", lo=0, hi=100_000)
 
+    seen_sa_ids: set[str] = set()
+    seen_sa_nodes: set[str] = set()
+    covered_from_audits: set[str] = set()
+    covered_by_domain: dict[str, int] = {}
+    sa_orders: list[int] = []
     for sa in report["step_audits"]:
         if not isinstance(sa, Mapping) or set(sa.keys()) != REQUIRED_STEP_AUDIT_KEYS:
             raise GuidedTourCoverageFailure("missing_report_fields", "step_audit missing/unknown keys")
@@ -1834,12 +1949,82 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             raise GuidedTourCoverageFailure("invariant_violation", "step_audit.absence_claimable must be false")
         if sa["is_stale"] is True and sa["step_status"] == "covered":
             raise GuidedTourCoverageFailure("rederivation_mismatch", "stale step cannot have step_status=covered")
+        if sa["step_id"] in seen_sa_ids or sa["node_id"] in seen_sa_nodes:
+            raise GuidedTourCoverageFailure("rederivation_mismatch", "duplicate step_id or node_id in step_audits")
+        seen_sa_ids.add(sa["step_id"])
+        seen_sa_nodes.add(sa["node_id"])
+        sa_orders.append(_require_strict_int(sa["order_index"], "step_audit.order_index", lo=1, hi=MAX_STEPS_HARD * 10))
+        if sa["step_status"] == "covered" and sa["in_scope"] is True:
+            covered_from_audits.add(sa["node_id"])
+            covered_by_domain[sa["domain"]] = covered_by_domain.get(sa["domain"], 0) + 1
 
+    cov_ids = report["covered_node_ids"]
+    omi_ids = report["omitted_node_ids"]
+    unk_ids = report["unknown_node_ids"]
+    exc_ids = report["excluded_out_of_scope_node_ids"]
+    if (
+        len(cov_ids) != len(set(cov_ids))
+        or len(omi_ids) != len(set(omi_ids))
+        or len(unk_ids) != len(set(unk_ids))
+        or len(exc_ids) != len(set(exc_ids))
+    ):
+        raise GuidedTourCoverageFailure("rederivation_mismatch", "duplicate node ids in coverage partition lists")
+    cov_set = set(cov_ids)
+    omi_set = set(omi_ids)
+    unk_set = set(unk_ids)
+    exc_set = set(exc_ids)
+    if (cov_set & omi_set) or (cov_set & unk_set) or (omi_set & unk_set) or (exc_set & (cov_set | omi_set | unk_set)):
+        raise GuidedTourCoverageFailure("rederivation_mismatch", "coverage partition sets overlap")
+    if cov_set != covered_from_audits:
+        raise GuidedTourCoverageFailure(
+            "rederivation_mismatch",
+            "covered_node_ids disagrees with covered in-scope step_audits",
+        )
+    if cov_set and not report["step_audits"]:
+        raise GuidedTourCoverageFailure("rederivation_mismatch", "non-empty covered_node_ids with empty step_audits")
+
+    seen_domains: set[str] = set()
+    dv_in_scope = dv_cov = dv_omi = dv_unk = dv_exc = 0
     for dv in report["domain_views"]:
         if not isinstance(dv, Mapping) or set(dv.keys()) != REQUIRED_DOMAIN_VIEW_KEYS:
             raise GuidedTourCoverageFailure("missing_report_fields", "domain_view missing/unknown keys")
         if dv["absence_claimable"] is not False:
             raise GuidedTourCoverageFailure("invariant_violation", "domain_view.absence_claimable must be false")
+        dname = dv["domain"]
+        if dname in seen_domains:
+            raise GuidedTourCoverageFailure("rederivation_mismatch", f"duplicate domain in domain_views: {dname!r}")
+        seen_domains.add(dname)
+        if dv["covered_node_count"] + dv["omitted_node_count"] + dv["unknown_node_count"] != dv["in_scope_node_count"]:
+            raise GuidedTourCoverageFailure("rederivation_mismatch", f"domain_view counts do not sum for {dname!r}")
+        if dv["coverage_bps"] != _int_bps(dv["covered_node_count"], dv["in_scope_node_count"]):
+            raise GuidedTourCoverageFailure("rederivation_mismatch", f"domain_view coverage_bps mismatch for {dname!r}")
+        expected_complete = (
+            dv["in_scope_node_count"] > 0
+            and dv["covered_node_count"] == dv["in_scope_node_count"]
+            and dv["unknown_node_count"] == 0
+        )
+        if dv["domain_complete"] is not expected_complete:
+            raise GuidedTourCoverageFailure("rederivation_mismatch", f"domain_view domain_complete mismatch for {dname!r}")
+        if dv["covered_node_count"] != covered_by_domain.get(dname, 0):
+            raise GuidedTourCoverageFailure(
+                "rederivation_mismatch",
+                f"domain_view covered_node_count disagrees with covered step_audits for {dname!r}",
+            )
+        dv_in_scope += dv["in_scope_node_count"]
+        dv_cov += dv["covered_node_count"]
+        dv_omi += dv["omitted_node_count"]
+        dv_unk += dv["unknown_node_count"]
+        dv_exc += dv["out_of_scope_node_count"]
+    if not set(covered_by_domain.keys()).issubset(seen_domains):
+        raise GuidedTourCoverageFailure("rederivation_mismatch", "covered step_audit domain missing from domain_views")
+    if (
+        dv_in_scope != denom["scope_node_count"]
+        or dv_cov != denom["covered_node_count"]
+        or dv_omi != denom["omitted_node_count"]
+        or dv_unk != denom["unknown_node_count"]
+        or dv_exc != denom["excluded_out_of_scope_node_count"]
+    ):
+        raise GuidedTourCoverageFailure("rederivation_mismatch", "domain_views totals disagree with denominator")
 
     for list_name, allowed_tiers in (
         ("impact_set", {"extracted", "inferred"}),
@@ -1902,6 +2087,12 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
             or denom["ambiguous_impact_count"] > 0
             or denom["unknown_impact_count"] > 0
             or denom["inferred_impact_count"] > 0
+            or denom["ambiguous_edge_count"] > 0
+            or denom["unknown_edge_count"] > 0
+            or denom["duplicate_semantic_edge_count"] > 0
+            or denom["stale_excluded_impact_count"] > 0
+            or "missing_diff_request" in report["reasons"]
+            or sorted(sa_orders) != list(range(1, len(sa_orders) + 1))
             or denom["unsealed_record_count"] > 0
             or denom["missing_gate_count"] > 0
             or denom["future_record_count"] > 0
