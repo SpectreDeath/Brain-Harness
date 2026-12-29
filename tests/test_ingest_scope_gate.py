@@ -451,8 +451,26 @@ def test_inventory_completeness_and_metamorphic_surface_form_probes() -> None:
     assert rep_lbl["verdict"] == "unknown_incomplete"
     assert "label_only_inventory_unverified" in rep_lbl["reasons"]
 
-    # Out-of-inventory decision / source_kind / skip reason / conflict class aliases refused!
-    for bad_dec in ("CREATE", "create-page", "add", "merge"):
+    # Meaning-preserving case/punctuation variants normalize to the same verdict;
+    # out-of-inventory aliases/unknown tokens still refuse!
+    b_case = _complete_bundle()
+    b_case["decisions"][0]["decision"] = "CREATE"
+    b_case["decisions"][0]["decision_seal"] = isg.compute_decision_seal(b_case["decisions"][0])
+    b_case["sources"][0]["source_kind"] = "DOCUMENT"
+    b_case["sources"][0]["source_seal"] = isg.compute_source_seal(b_case["sources"][0])
+    rep_case = isg.evaluate_ingest_scope_gate(**b_case)
+    assert rep_case["verdict"] == "ingest_scope_complete_verified"
+    assert rep_case["decision_counts"] == {"skip": 0, "create": 1, "update": 1, "flag": 0}
+
+    b_case_fl = _flagged_and_skipped_bundle()
+    b_case_fl["decisions"][0]["reason_class"] = "OFF-DOMAIN"
+    b_case_fl["decisions"][0]["decision_seal"] = isg.compute_decision_seal(b_case_fl["decisions"][0])
+    b_case_fl["decisions"][1]["conflict_class"] = "REVIEWED-CONTENT-CONFLICT"
+    b_case_fl["decisions"][1]["target_new_state"] = "CONTRADICTED"
+    b_case_fl["decisions"][1]["decision_seal"] = isg.compute_decision_seal(b_case_fl["decisions"][1])
+    assert isg.evaluate_ingest_scope_gate(**b_case_fl)["verdict"] == "ingest_scope_flagged_verified"
+
+    for bad_dec in ("create-page", "add", "merge"):
         b_d = _complete_bundle()
         b_d["decisions"][0]["decision"] = bad_dec
         b_d["decisions"][0]["decision_seal"] = isg.compute_decision_seal(b_d["decisions"][0])
@@ -551,3 +569,125 @@ def test_inventory_completeness_and_metamorphic_surface_form_probes() -> None:
     b_odp["derived_pages"][0]["domain_tag"] = "cooking"
     b_odp["derived_pages"][0]["derived_page_seal"] = isg.compute_derived_page_seal(b_odp["derived_pages"][0])
     assert "off_domain_create_refused" in isg.evaluate_ingest_scope_gate(**b_odp)["refusals"]
+
+
+def test_item0_synthadoc6_residuals_and_benign_controls() -> None:
+    # 1. Derived-claim lineage binding: ghost page, existing non-derived page,
+    # source outside page lineage, and empty source_ids NEVER complete-verified.
+    b_ghost_pg = _complete_bundle()
+    b_ghost_pg["derived_claims"][0]["page_id"] = "page-ghost-missing"
+    b_ghost_pg["derived_claims"][0]["derived_claim_seal"] = isg.compute_derived_claim_seal(b_ghost_pg["derived_claims"][0])
+    rep_gp = isg.evaluate_ingest_scope_gate(**b_ghost_pg)
+    assert rep_gp["verdict"] != "ingest_scope_complete_verified"
+    assert "derived_claim_page_not_in_derived_inventory" in rep_gp["reasons"]
+
+    b_exist_pg = _complete_bundle()
+    b_exist_pg["derived_claims"][0]["page_id"] = "page-existing"
+    b_exist_pg["derived_claims"][0]["derived_claim_seal"] = isg.compute_derived_claim_seal(b_exist_pg["derived_claims"][0])
+    rep_ep = isg.evaluate_ingest_scope_gate(**b_exist_pg)
+    assert rep_ep["verdict"] == "blocked_ingest_scope_violation"
+    assert "derived_claim_lineage_mismatch_refused" in rep_ep["refusals"]
+
+    b_bad_src = _complete_bundle()
+    b_bad_src["derived_claims"][0]["source_ids"] = ["src-2"]  # src-2 is NOT in page-new-1's lineage
+    b_bad_src["derived_claims"][0]["derived_claim_seal"] = isg.compute_derived_claim_seal(b_bad_src["derived_claims"][0])
+    rep_bs = isg.evaluate_ingest_scope_gate(**b_bad_src)
+    assert rep_bs["verdict"] == "blocked_ingest_scope_violation"
+    assert "derived_claim_lineage_mismatch_refused" in rep_bs["refusals"]
+
+    b_empty_src = _complete_bundle()
+    b_empty_src["derived_claims"][0]["source_ids"] = []
+    b_empty_src["derived_claims"][0]["derived_claim_seal"] = isg.compute_derived_claim_seal(b_empty_src["derived_claims"][0])
+    rep_es = isg.evaluate_ingest_scope_gate(**b_empty_src)
+    assert rep_es["verdict"] != "ingest_scope_complete_verified"
+    assert "derived_claim_empty_source_lineage" in rep_es["reasons"]
+
+    # Benign control: claim on derived page citing only lineage sources still completes.
+    assert isg.evaluate_ingest_scope_gate(**_complete_bundle())["verdict"] == "ingest_scope_complete_verified"
+
+    # 2. Degenerate & secret-shaped source content under in-scope tag never complete.
+    for degen in ("TODO", "lorem ipsum dolor sit amet", "asdf asdf asdf asdf", "ok ok ok"):
+        b_deg = _complete_bundle()
+        b_deg["sources"][0] = isg.build_source_record(
+            source_id="src-1", run_id="run-isg-complete", source_kind="document",
+            domain_tag="architecture", content=degen, ingested_at_utc=T_1,
+        )
+        rep_deg = isg.evaluate_ingest_scope_gate(**b_deg)
+        assert rep_deg["verdict"] != "ingest_scope_complete_verified", degen
+        assert "degenerate_source_content" in rep_deg["reasons"], degen
+
+    secret_val = "sk-AbCdEf1234567890"
+    b64_secret = base64.b64encode(b"password=SuperSecretValue99").decode("ascii")
+    for sec in (
+        f"Architecture note referencing {secret_val} in config.",
+        "Contact owner@example.invalid for module access.",
+        f"Encoded note payload {b64_secret} stored inline.",
+        "Connection string postgres://svc:pass1234@db.invalid:5432/app noted.",
+    ):
+        b_sec = _complete_bundle()
+        b_sec["sources"][0] = isg.build_source_record(
+            source_id="src-1", run_id="run-isg-complete", source_kind="document",
+            domain_tag="architecture", content=sec, ingested_at_utc=T_1,
+        )
+        rep_sec = isg.evaluate_ingest_scope_gate(**b_sec)
+        assert rep_sec["verdict"] == "blocked_ingest_scope_violation", sec
+        assert "secret_shaped_content_refused" in rep_sec["refusals"], sec
+        kg_sec = isg.export_ingest_scope_kg_triples(rep_sec, verify_source=b_sec)
+        proj_sec = isg.project_to_portal_hub(rep_sec, verify_source=b_sec)
+        for blob in (repr(rep_sec), repr(kg_sec), repr(proj_sec)):
+            assert secret_val not in blob
+            assert "owner@example.invalid" not in blob
+            assert "SuperSecretValue99" not in blob
+            assert "pass1234" not in blob
+
+    # 3. Closed-set polarity mechanism: hedged, minimized, negated, or obfuscated rationale never reads affirmed.
+    for hedged in (
+        "Source ostensibly matches declared architecture scope.",
+        "Source nominally matches declared architecture scope.",
+        "Source arguably matches declared architecture scope.",
+        "Source barely matches declared architecture scope.",
+        "Source tentatively matches declared architecture scope.",
+        "Source might match declared architecture scope.",
+        "Source declines to match declared architecture scope.",
+        "Source matches declared architecture scope?",
+        "Source matches declared architecture scope ~ maybe.",
+    ):
+        b_h = _complete_bundle()
+        b_h["decisions"][0]["rationale_text"] = hedged
+        b_h["decisions"][0]["decision_seal"] = isg.compute_decision_seal(b_h["decisions"][0])
+        rep_h = isg.evaluate_ingest_scope_gate(**b_h)
+        assert rep_h["verdict"] != "ingest_scope_complete_verified", hedged
+        assert "ambiguous_decision_polarity" in rep_h["reasons"], hedged
+
+    # Encoded/non-ASCII obfuscated content fails closed (unknown/blocked, never complete).
+    b_obf = _complete_bundle()
+    b_obf["sources"][0] = isg.build_source_record(
+        source_id="src-1", run_id="run-isg-complete", source_kind="document",
+        domain_tag="architecture", content="Module boundary uses \u2603 opaque marker.", ingested_at_utc=T_1,
+    )
+    rep_obf = isg.evaluate_ingest_scope_gate(**b_obf)
+    assert rep_obf["verdict"] != "ingest_scope_complete_verified"
+    assert "encoded_or_obfuscated_source_unknown" in rep_obf["reasons"]
+
+    # 4. Whole-scope synonyms on a shrunk-inventory subset block/partial.
+    b_sub = _complete_bundle()
+    ref_inv = copy.deepcopy(b_sub["inventory"])
+    b_sub["inventory"]["expected_source_ids"] = ["src-1"]
+    b_sub["inventory"]["declared_total_sources"] = 1
+    b_sub["inventory"]["inventory_seal"] = isg.compute_inventory_seal(b_sub["inventory"])
+    b_sub["sources"] = [b_sub["sources"][0]]
+    b_sub["decisions"] = [b_sub["decisions"][0]]
+    for scope_syn in ("entire_corpus", "full_dataset", "everything", "comprehensive", "exhaustive", "fleetwide"):
+        rep_sub = isg.evaluate_ingest_scope_gate(**b_sub, reference_inventory=ref_inv, declared_scope=scope_syn)
+        assert rep_sub["verdict"] == "blocked_ingest_scope_violation", scope_syn
+        assert "subset_presented_whole_refused" in rep_sub["refusals"], scope_syn
+
+    # 5. No-source re-sealed inflated declared_total_sources rejected by export & projections.
+    rep_ok = isg.evaluate_ingest_scope_gate(**_complete_bundle())
+    infl_decl = copy.deepcopy(rep_ok)
+    infl_decl["denominator"]["declared_total_sources"] = 500
+    infl_decl["evaluation_seal"] = isg.compute_evaluation_seal(infl_decl)
+    with pytest.raises(isg.IngestScopeGateFailure, match="rederivation_mismatch"):
+        isg.export_ingest_scope_kg_triples(infl_decl)
+    with pytest.raises(isg.IngestScopeGateFailure, match="rederivation_mismatch"):
+        isg.project_to_portal_hub(infl_decl)

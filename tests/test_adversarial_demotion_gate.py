@@ -700,3 +700,50 @@ def test_item0_synthadoc5_residuals_and_benign_controls() -> None:
         rep_pil = adg.evaluate_demotion_gate(**b_pil)
         assert "identifier_label_refused" in rep_pil["refusals"], id_lbl
         assert id_lbl not in repr(rep_pil), id_lbl
+
+
+def test_closed_set_polarity_mechanism_on_demotion_surface() -> None:
+    # Hedged / minimized / unseen-modifier warnings neither manufacture demotion nor read clean.
+    for hedged_w in (
+        "Claim ostensibly uses unsupported superlative wording.",
+        "Claim nominally uses unsupported superlative wording.",
+        "Claim arguably uses unsupported superlative wording.",
+        "Claim barely uses unsupported superlative wording.",
+        "Statement tentatively overstated relative to cited evidence.",
+        "Statement might be overstated relative to cited evidence.",
+    ):
+        b_hw = _demoted_bundle(threshold=1, with_demotion=False)
+        b_hw["warnings"] = [
+            adg.build_warning_record(
+                warning_id="w-hedge", run_id="run-adg-dem", page_id="page-1",
+                warning_class="overstated_claim", claim_text="Subject-1 claim.",
+                warning_text=hedged_w, reviewer_id="reviewer-1", recorded_at_utc=T_2,
+            )
+        ]
+        rep_hw = adg.evaluate_demotion_gate(**b_hw)
+        assert rep_hw["demoted_page_ids"] == [], hedged_w
+        assert rep_hw["denominator"]["valid_warning_count"] == 0, hedged_w
+        assert "ambiguous_warning_polarity" in rep_hw["reasons"], hedged_w
+
+    # Hedged / minimized repromotion evidence never re-promotes.
+    b_hrp = _demoted_bundle()
+    b_hrp["pages"][0]["page_state"] = "contradicted"
+    b_hrp["pages"][0]["prior_demotion_id"] = "dm-1"
+    b_hrp["pages"][0]["prior_warning_ids"] = ["w-1", "w-2"]
+    b_hrp["pages"][0]["page_seal"] = adg.compute_page_seal(b_hrp["pages"][0])
+    b_hrp["repromotions"] = [
+        adg.build_repromotion_record(
+            repromotion_id="rp-hedge", run_id="run-adg-dem", page_id="page-1", demotion_id="dm-1",
+            reviewer_id="reviewer-2", recorded_at_utc=T_4,
+            addressed_claim_digests=[w["claim_digest"] for w in b_hrp["warnings"]],
+            addressed_warning_ids=["w-1", "w-2"],
+            evidence_digest=adg.compute_content_digest("Ostensibly addressed both warnings."),
+            evidence_text="Both warnings ostensibly addressed with primary evidence attached.",
+        )
+    ]
+    rep_hrp = adg.evaluate_demotion_gate(**b_hrp)
+    assert rep_hrp["repromoted_page_ids"] == []
+    assert "ambiguous_repromotion_polarity" in rep_hrp["reasons"]
+
+    # Benign plain affirmed warnings still demote honestly.
+    assert adg.evaluate_demotion_gate(**_demoted_bundle(threshold=2))["demoted_page_ids"] == ["page-1"]

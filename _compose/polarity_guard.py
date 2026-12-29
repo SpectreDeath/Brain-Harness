@@ -1,0 +1,752 @@
+"""Pure-stdlib closed-set polarity & obfuscated-shape guard shared across Synthadoc gates.
+
+Why closed-set instead of a negation/hedge word list:
+Word-list denylists leak whenever a probe substitutes an unseen hedge, minimizer,
+modal, or negation synonym. This module inverts the check:
+
+- ``"affirmed"`` is a **closed set**. A text reads ``"affirmed"`` only when:
+  1. It is not degenerate (empty, placeholder, low-entropy, repeated token).
+  2. It contains no unknown/undecodable obfuscated or encoded payload.
+  3. Every encoded variant that *does* decode (percent-encoding, ``\\xNN``,
+     ``\\uNNNN``, HTML entities, base64) is itself ``"affirmed"``.
+  4. It contains no negation marker, conditional/question/hedge punctuation,
+     or double/mixed negation.
+  5. **Every** word token in every clause belongs to the declared closed
+     affirmed vocabulary for the role (plus optional caller-supplied domain
+     tokens and strict generic identifier shapes like ``Case-A`` / ``Subject-1``).
+
+- ``"negated"`` requires a single plain explicit negation marker in a clause
+  with no hedging/minimizing/unknown modifier alongside it (so plain negated
+  text continues to block/exclude cleanly, while hedged/minimized/double-negated
+  or unseen-word phrasing stays ``"ambiguous"`` / unknown).
+
+- Anything else — hedged, minimized, double-negated, mixed, encoded-unknown,
+  or unrecognized polarity shape — returns ``"ambiguous"`` with a non-leaking
+  shape tag (never echoing raw secret-bearing text).
+
+Zero third-party dependencies. Never executes input text.
+"""
+
+from __future__ import annotations
+
+import base64
+from collections.abc import Sequence
+from dataclasses import dataclass
+import html
+import re
+from urllib.parse import unquote
+
+_QUOTE_TRANS = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201a": "'",
+        "\u201b": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u201e": '"',
+        "\u201f": '"',
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u200b": "",
+        "\u200c": "",
+        "\u200d": "",
+        "\u2060": "",
+        "\ufeff": "",
+    }
+)
+
+_WORD_RE = re.compile(r"[a-z0-9'\-]+")
+_CLAUSE_SPLIT_RE = re.compile(r"(?:;|\r?\n|(?<!\d)\.(?!\d)\s+|\.(?:\s*$)|!\s*)")
+_PCT_ENCODE_RE = re.compile(r"(?:%[0-9a-fA-F]{2}){2,}")
+_HEX_ESCAPE_RE = re.compile(r"(?:\\x[0-9a-fA-F]{2}){2,}")
+_UNI_ESCAPE_RE = re.compile(r"(?:\\u[0-9a-fA-F]{4}){2,}")
+_HTML_ENTITY_RE = re.compile(r"(?:&#(?:x[0-9a-fA-F]+|\d+);|&[a-zA-Z]{2,8};){1,}")
+_BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])[A-Za-z0-9+/_\-]{12,}={0,2}(?![A-Za-z0-9+/=_\-])")
+_HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_:\-])[0-9a-fA-F]{16,}(?![A-Za-z0-9_:\-])")
+_REPEATED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
+_GENERIC_ID_TOKEN_RE = re.compile(
+    r"^(?:case|subject|page|src|source|claim|subq|sq|peer|item|doc|node|run|inv|purp|dec|warn|rep|gap|ev)-[a-z0-9][a-z0-9\-]*$"
+)
+
+# Canonical plain negation markers (single occurrence = 'negated'; >=2 = 'ambiguous').
+_PLAIN_NEG_RE = re.compile(
+    r"(?<![a-z0-9])(?:"
+    r"no\s+longer|fails?\s+to|failed\s+to|refrains?\s+from|refrained\s+from|"
+    r"do\s+not|does\s+not|did\s+not|is\s+not|are\s+not|was\s+not|were\s+not|"
+    r"will\s+not|would\s+not|should\s+not|must\s+not|can\s+not|cannot|could\s+not|"
+    r"don't|doesn't|didn't|isn't|aren't|wasn't|weren't|won't|wouldn't|"
+    r"shouldn't|mustn't|couldn't|can't|haven't|hasn't|hadn't|"
+    r"not|never|none|neither|nor|no|without|"
+    r"unable\s+to|refuse[sd]?\s+to|avoid(?:s|ed|ing)?|"
+    r"forbid(?:s|den)?|prohibit(?:s|ed|ing)?|disallow(?:s|ed)?|"
+    r"outside\s+scope|out\s+of\s+scope|off[\s\-]domain|"
+    r"exclude[sd]?|excluding|skip(?:s|ped|ping)?|omit(?:s|ted|ting)?|"
+    r"unapproved|unauthorized|lacks?|lacking"
+    r")(?![a-z0-9])",
+    re.IGNORECASE,
+)
+
+# Structural hedge / uncertainty / conditional characters inside a clause.
+_HEDGE_PUNCT_RE = re.compile(r"[?~±]")
+
+_DEGENERATE_TOKENS: frozenset[str] = frozenset(
+    {
+        "todo",
+        "tbd",
+        "na",
+        "n",
+        "a",
+        "none",
+        "null",
+        "nil",
+        "ok",
+        "okay",
+        "x",
+        "xx",
+        "xxx",
+        "yyy",
+        "zzz",
+        "placeholder",
+        "lorem",
+        "ipsum",
+        "dolor",
+        "sit",
+        "amet",
+        "consectetur",
+        "adipiscing",
+        "elit",
+        "sed",
+        "do",
+        "eiusmod",
+        "tempor",
+        "incididunt",
+        "ut",
+        "labore",
+        "et",
+        "dolore",
+        "magna",
+        "aliqua",
+        "asdf",
+        "asdasd",
+        "asdfg",
+        "asdfgh",
+        "asdfghj",
+        "asdfghjkl",
+        "qwerty",
+        "qwertyui",
+        "zxcv",
+        "zxcvbn",
+        "jkl",
+        "foo",
+        "bar",
+        "baz",
+        "foobar",
+        "blah",
+        "dummy",
+        "stub",
+        "sample",
+        "test",
+        "testing",
+    }
+)
+
+# Closed factual vocabulary — intentionally contains NO hedges, minimizers,
+# modals (may/might/could/would/should/can), epistemic adverbs (allegedly,
+# ostensibly, supposedly, arguably, roughly, barely, marginally, etc.), or
+# negation-synonyms. Any unlisted word fails closed to 'ambiguous'.
+_CORE_FUNCTION_WORDS: frozenset[str] = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "this",
+        "that",
+        "these",
+        "those",
+        "and",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "by",
+        "for",
+        "from",
+        "with",
+        "into",
+        "as",
+        "is",
+        "are",
+        "was",
+        "were",
+        "has",
+        "have",
+        "had",
+        "be",
+        "been",
+        "both",
+        "all",
+        "each",
+        "every",
+        "its",
+        "their",
+        "so",
+        "after",
+        "before",
+        "above",
+        "below",
+        "across",
+        "per",
+        "over",
+        "under",
+        "within",
+        "relative",
+    }
+)
+
+_ROLE_VOCAB: dict[str, frozenset[str]] = {
+    "generic": _CORE_FUNCTION_WORDS
+    | frozenset(
+        {
+            "source",
+            "sources",
+            "page",
+            "pages",
+            "claim",
+            "claims",
+            "record",
+            "records",
+            "evidence",
+            "declared",
+            "scope",
+            "domain",
+            "purpose",
+            "review",
+            "reviewed",
+            "verified",
+            "covered",
+            "confirmed",
+            "bound",
+            "matched",
+            "matches",
+            "matching",
+            "explicit",
+            "explicitly",
+            "count",
+            "counts",
+            "floor",
+            "digest",
+            "digests",
+            "status",
+            "verdict",
+            "complete",
+            "present",
+            "derived",
+            "cited",
+            "item",
+            "items",
+            "note",
+            "notes",
+            "spec",
+            "specs",
+            "baseline",
+            "contract",
+            "boundary",
+            "boundaries",
+            "module",
+            "system",
+            "architecture",
+            "interface",
+            "document",
+            "documents",
+            "documentation",
+            "primary",
+            "revised",
+            "attached",
+            "recorded",
+            "preserved",
+            "intact",
+            "stays",
+            "noted",
+            "carried",
+            "provenance",
+            "cap",
+            "capped",
+            "truncation",
+            "truncated",
+            "conflict",
+            "flagged",
+            "contradicted",
+            "prior",
+            "new",
+            "created",
+            "updated",
+            "update",
+            "create",
+            "extends",
+            "extended",
+            "ingest",
+            "ingested",
+            "outside",
+            "addressed",
+            "warning",
+            "warnings",
+            "overstated",
+            "unsupported",
+            "unverified",
+            "unqualified",
+            "unsubstantiated",
+            "unfounded",
+            "exaggerated",
+            "superlative",
+            "wording",
+            "statement",
+            "fact",
+            "contestable",
+            "disputed",
+            "debatable",
+            "missing",
+            "qualifier",
+            "numeric",
+            "fabricated",
+            "citation",
+            "demote",
+            "demoted",
+            "demotion",
+            "independently",
+            "independent",
+            "threshold",
+            "uses",
+            "lacked",
+            "sub-question",
+            "sub-questions",
+            "subquestion",
+            "subquestions",
+            "question",
+            "questions",
+            "query",
+            "queries",
+            "compound",
+            "decomposed",
+            "decomposition",
+            "result",
+            "results",
+            "answer",
+            "answers",
+            "sufficient",
+            "meets",
+            "meeting",
+            "clears",
+            "cleared",
+            "exceeds",
+            "exceeded",
+            "reached",
+            "gap",
+            "gaps",
+            "thin",
+            "peer",
+            "peers",
+            "reachable",
+            "unreachable",
+            "offline",
+            "available",
+            "unavailable",
+            "confidence",
+            "score",
+            "scores",
+            "search",
+            "searches",
+            "suggested",
+            "proposal",
+            "proposals",
+            "unique",
+            "deduped",
+            "lineage",
+            "inventory",
+            "denominator",
+            "reported",
+            "honest",
+            "partial",
+            "open",
+            "closed",
+            "resolved",
+            "unresolved",
+            "none",
+        }
+    ),
+}
+
+# Words allowed specifically inside a plain single-negation clause so e.g.
+# "Do not create this page." or "Source is outside scope." stays 'negated'.
+_NEG_CLAUSE_EXTRA_VOCAB: frozenset[str] = frozenset(
+    {
+        "not",
+        "no",
+        "never",
+        "none",
+        "neither",
+        "nor",
+        "without",
+        "cannot",
+        "can",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "should",
+        "must",
+        "could",
+        "don't",
+        "doesn't",
+        "didn't",
+        "isn't",
+        "aren't",
+        "wasn't",
+        "weren't",
+        "won't",
+        "wouldn't",
+        "shouldn't",
+        "mustn't",
+        "couldn't",
+        "can't",
+        "haven't",
+        "hasn't",
+        "hadn't",
+        "longer",
+        "fail",
+        "fails",
+        "failed",
+        "refrain",
+        "refrains",
+        "refrained",
+        "unable",
+        "refuse",
+        "refuses",
+        "refused",
+        "avoid",
+        "avoids",
+        "avoided",
+        "avoiding",
+        "forbid",
+        "forbids",
+        "forbidden",
+        "prohibit",
+        "prohibits",
+        "prohibited",
+        "disallow",
+        "disallows",
+        "disallowed",
+        "outside",
+        "out",
+        "off",
+        "off-domain",
+        "exclude",
+        "excludes",
+        "excluded",
+        "excluding",
+        "skip",
+        "skips",
+        "skipped",
+        "skipping",
+        "omit",
+        "omits",
+        "omitted",
+        "omitting",
+        "unapproved",
+        "unauthorized",
+        "lack",
+        "lacks",
+        "lacking",
+        "ingesting",
+        "creating",
+        "updating",
+        "merging",
+        "merge",
+        "overwrite",
+        "overwriting",
+        "address",
+        "fixing",
+        "fix",
+        "re-promoted",
+        "re-promote",
+        "repromoted",
+        "repromote",
+        "flagging",
+        "support",
+        "raised",
+        "raise",
+        "remains",
+        "remain",
+        "exists",
+        "exist",
+        "found",
+        "needed",
+        "required",
+        "valid",
+        "supported",
+        "covered",
+        "authorized",
+        "approved",
+        "accepted",
+        "allowed",
+        "eligible",
+    }
+)
+
+
+@dataclass(frozen=True)
+class PolarityResult:
+    polarity: str  # "affirmed" | "negated" | "ambiguous" | "degenerate"
+    shape: str  # non-leaking structural reason tag
+    encoded_detected: bool = False
+
+
+def normalize_surface(text: str) -> str:
+    s = text.translate(_QUOTE_TRANS).lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def is_degenerate_text(text: str) -> bool:
+    norm = normalize_surface(text)
+    words = [w.strip("'") for w in _WORD_RE.findall(norm) if w.strip("'")]
+    if not words:
+        return True
+    if all(w in _DEGENERATE_TOKENS or bool(_REPEATED_CHAR_RE.match(w)) for w in words):
+        return True
+    if len(words) >= 3 and len(set(words)) == 1:
+        return True
+    if len(words) >= 4:
+        counts: dict[str, int] = {}
+        for w in words:
+            counts[w] = counts.get(w, 0) + 1
+        if max(counts.values()) / len(words) >= 0.5:
+            return True
+    if len(words) >= 6 and (len(set(words)) / len(words)) < 0.45:
+        return True
+    return False
+
+
+def _looks_like_base64(token: str) -> bool:
+    if len(token) < 12:
+        return False
+    has_upper = any("A" <= ch <= "Z" for ch in token)
+    has_lower = any("a" <= ch <= "z" for ch in token)
+    has_digit = any("0" <= ch <= "9" for ch in token)
+    has_sym = any(ch in "+/=_" for ch in token)
+    if "=" in token and (has_upper or has_lower):
+        return True
+    if has_sym and (has_upper or has_lower or has_digit) and not _GENERIC_ID_TOKEN_RE.match(token.lower()):
+        return True
+    if has_upper and has_lower and has_digit:
+        return True
+    return False
+
+
+def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
+    """Decode percent, ``\\xNN``, ``\\uNNNN``, HTML-entity, and base64 chunks.
+
+    Returns ``(decoded_texts, encoded_detected, unknown_encoding)``.
+    Any encoded/obfuscated chunk that cannot decode to clean printable ASCII
+    sets ``unknown_encoding=True`` so callers fail closed to ``unknown``.
+    """
+    base = text.translate(_QUOTE_TRANS)
+    decoded_parts: list[str] = []
+    encoded_detected = False
+    unknown_encoding = False
+
+    if any(ord(ch) > 127 for ch in base):
+        encoded_detected = True
+        unknown_encoding = True
+
+    if _PCT_ENCODE_RE.search(base):
+        encoded_detected = True
+        try:
+            d = unquote(base)
+            if d != base and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+                decoded_parts.append(d)
+            else:
+                unknown_encoding = True
+        except Exception:
+            unknown_encoding = True
+
+    if _HEX_ESCAPE_RE.search(base):
+        encoded_detected = True
+
+        def _hex_sub(m: re.Match[str]) -> str:
+            raw = m.group(0).replace("\\x", "")
+            return bytes.fromhex(raw).decode("utf-8", errors="strict")
+
+        try:
+            d = _HEX_ESCAPE_RE.sub(_hex_sub, base)
+            if all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+                decoded_parts.append(d)
+            else:
+                unknown_encoding = True
+        except Exception:
+            unknown_encoding = True
+
+    if _UNI_ESCAPE_RE.search(base):
+        encoded_detected = True
+
+        def _uni_sub(m: re.Match[str]) -> str:
+            return m.group(0).encode("ascii").decode("unicode_escape")
+
+        try:
+            d = _UNI_ESCAPE_RE.sub(_uni_sub, base)
+            if all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+                decoded_parts.append(d)
+            else:
+                unknown_encoding = True
+        except Exception:
+            unknown_encoding = True
+
+    if _HTML_ENTITY_RE.search(base):
+        encoded_detected = True
+        d = html.unescape(base)
+        if d != base and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+            decoded_parts.append(d)
+        elif d == base:
+            unknown_encoding = True
+
+    for m in _BASE64_CANDIDATE_RE.finditer(base):
+        blob = m.group(0)
+        if not _looks_like_base64(blob):
+            continue
+        encoded_detected = True
+        padded = blob + ("=" * ((4 - len(blob) % 4) % 4))
+        ok = False
+        for decoder in (base64.b64decode, base64.urlsafe_b64decode):
+            try:
+                raw_b = decoder(padded.encode("ascii"))
+                dec_s = raw_b.decode("utf-8", errors="strict")
+                if dec_s and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in dec_s):
+                    decoded_parts.append(dec_s)
+                    ok = True
+                    break
+            except Exception:
+                continue
+        if not ok:
+            unknown_encoding = True
+
+    for m in _HEX_BLOB_RE.finditer(base):
+        blob = m.group(0)
+        if not (any("0" <= c <= "9" for c in blob) and any(c in "abcdefABCDEF" for c in blob)):
+            continue
+        encoded_detected = True
+        try:
+            dec_s = bytes.fromhex(blob).decode("utf-8", errors="strict")
+            if dec_s and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in dec_s):
+                decoded_parts.append(dec_s)
+            else:
+                unknown_encoding = True
+        except Exception:
+            unknown_encoding = True
+
+    return decoded_parts, encoded_detected, unknown_encoding
+
+
+def _token_allowed(tok: str, allowed: frozenset[str]) -> bool:
+    if tok in allowed:
+        return True
+    if tok.isdigit():
+        return True
+    if _GENERIC_ID_TOKEN_RE.match(tok):
+        return True
+    return False
+
+
+def _analyze_plain_text(norm: str, *, role: str, extra_tokens: frozenset[str]) -> PolarityResult:
+    if is_degenerate_text(norm):
+        return PolarityResult("degenerate", "degenerate_text")
+    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm) if c.strip()]
+    if not clauses:
+        return PolarityResult("degenerate", "empty_clauses")
+
+    allowed = _ROLE_VOCAB.get(role, _ROLE_VOCAB["generic"]) | extra_tokens
+    allowed_neg = allowed | _NEG_CLAUSE_EXTRA_VOCAB
+
+    pols: set[str] = set()
+    shapes: list[str] = []
+    for cl in clauses:
+        if _HEDGE_PUNCT_RE.search(cl):
+            return PolarityResult("ambiguous", "hedge_punctuation")
+        tokens = [t.strip("'-") for t in _WORD_RE.findall(cl) if t.strip("'-")]
+        if not tokens:
+            return PolarityResult("ambiguous", "empty_clause_tokens")
+        neg_hits = list(_PLAIN_NEG_RE.finditer(cl))
+        if len(neg_hits) >= 2:
+            pols.add("ambiguous")
+            shapes.append("double_negation")
+        elif len(neg_hits) == 1:
+            # Plain single negation: reject if hedged/unrecognized words sit alongside it.
+            if all(_token_allowed(t, allowed_neg) for t in tokens):
+                pols.add("negated")
+                shapes.append("plain_negation")
+            else:
+                pols.add("ambiguous")
+                shapes.append("negation_with_unrecognized_modifier")
+        else:
+            # Closed-set affirmed check: EVERY token must be in the closed vocabulary.
+            # Notice 'outside' without 'scope' (e.g. 'outside declared purpose') is allowed
+            # only in the closed set, while any hedge/minimizer/modal/negation-synonym fails closed.
+            if all(_token_allowed(t, allowed) for t in tokens):
+                pols.add("affirmed")
+                shapes.append("closed_set_affirmed")
+            else:
+                pols.add("ambiguous")
+                shapes.append("unrecognized_polarity_shape")
+
+    if "ambiguous" in pols:
+        return PolarityResult("ambiguous", shapes[0] if len(set(shapes)) == 1 else "mixed_ambiguous_polarity")
+    if "negated" in pols and "affirmed" in pols:
+        return PolarityResult("ambiguous", "mixed_affirmed_and_negated")
+    if "negated" in pols:
+        return PolarityResult("negated", "plain_negation")
+    return PolarityResult("affirmed", "closed_set_affirmed")
+
+
+def analyze_closed_polarity(
+    text: str,
+    *,
+    role: str = "generic",
+    extra_allowed_terms: Sequence[str] = (),
+) -> PolarityResult:
+    """Evaluate text polarity under the closed-set affirmed rule."""
+    if type(text) is not str:
+        return PolarityResult("ambiguous", "non_string_polarity_input")
+    extra_tokens = frozenset(
+        tok
+        for term in extra_allowed_terms
+        if type(term) is str
+        for tok in _WORD_RE.findall(normalize_surface(term))
+        if tok
+    )
+    decoded_parts, enc_detected, unk_enc = decode_obfuscated_variants(text)
+    if unk_enc:
+        return PolarityResult("ambiguous", "encoded_or_obfuscated_unknown", encoded_detected=True)
+
+    base_res = _analyze_plain_text(normalize_surface(text), role=role, extra_tokens=extra_tokens)
+    if enc_detected and decoded_parts:
+        for dp in decoded_parts:
+            dp_res = _analyze_plain_text(normalize_surface(dp), role=role, extra_tokens=extra_tokens)
+            if dp_res.polarity == "negated":
+                return PolarityResult("negated", "encoded_negation", encoded_detected=True)
+            if dp_res.polarity != "affirmed":
+                return PolarityResult("ambiguous", f"encoded_{dp_res.shape}", encoded_detected=True)
+        return PolarityResult(base_res.polarity, base_res.shape, encoded_detected=True)
+    return base_res
+
+
+def analyze_text_polarity(
+    text: str,
+    *,
+    role: str = "generic",
+    extra_allowed_terms: Sequence[str] = (),
+) -> str:
+    """Backward-compatible wrapper returning 'affirmed'|'negated'|'ambiguous'|'degenerate'."""
+    return analyze_closed_polarity(text, role=role, extra_allowed_terms=extra_allowed_terms).polarity

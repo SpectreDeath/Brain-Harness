@@ -27,7 +27,6 @@ projection, and KG triple sets ``absence_claimable: false``.
 
 from __future__ import annotations
 
-import base64
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 import hashlib
@@ -35,7 +34,14 @@ import json
 import math
 import re
 from typing import Any
-from urllib.parse import unquote
+
+from .polarity_guard import (
+    analyze_closed_polarity,
+    decode_obfuscated_variants,
+    is_degenerate_text as _pg_is_degenerate_text,
+    normalize_surface as _pg_normalize_surface,
+)
+from .scope_tokens import is_fleet_whole_scope
 
 # ---------------------------------------------------------------------------
 # Schemas, seal prefixes, inventories, and bounds
@@ -526,30 +532,10 @@ def _check_mapping_keys(raw: Any, allowed: frozenset[str], field: str) -> None:
         raise IngestScopeGateFailure("unknown_key", f"{field} has unknown key(s): {extra}")
 
 
-_WHOLE_SCOPE_TOKENS: frozenset[str] = frozenset(
-    {
-        "whole",
-        "all",
-        "fleet",
-        "fleetwide",
-        "corpus",
-        "corpuswide",
-        "entire",
-        "entirecorpus",
-        "entirefleet",
-        "allsources",
-        "fullcorpus",
-        "fullingest",
-        "everything",
-    }
-)
-
-
 def _is_whole_scope(scope: str | None) -> bool:
     if not scope:
         return False
-    compact = re.sub(r"[^a-z0-9]", "", scope.lower())
-    return compact in _WHOLE_SCOPE_TOKENS or _norm_key(scope) in _WHOLE_SCOPE_TOKENS
+    return is_fleet_whole_scope(scope)
 
 
 # ---------------------------------------------------------------------------
@@ -824,9 +810,45 @@ _CONFLICT_CUE_RE = re.compile(
 )
 
 
+# Canonical secret-shape detectors (names only ever emitted — never raw values).
+_SECRET_CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("private_key", re.compile(r"-----begin\s+[a-z0-9\s]*private\s+key-----", re.IGNORECASE)),
+    ("bearer_token", re.compile(r"\bbearer\s+[a-z0-9._\-]{8,}", re.IGNORECASE)),
+    ("connection_string", re.compile(r"\b(?:postgres|postgresql|mysql|mongodb|redis|amqp)://[^\s:@]+:[^\s@]+@[^\s]+", re.IGNORECASE)),
+    ("api_key", re.compile(r"\b(?:api[_\-\s]?key|secret[_\-\s]?key|access[_\-\s]?key|sk|pk|ak)[=:\-_][a-z0-9_\-]{6,}", re.IGNORECASE)),
+    ("password", re.compile(r"\b(?:password|passwd|pwd)\s*[=:]\s*['\"]?[^\s'\";,]{4,}", re.IGNORECASE)),
+    ("token", re.compile(r"\b(?:auth[_\-\s]?token|access[_\-\s]?token|secret[_\-\s]?token|session[_\-\s]?token|token)\s*[=:]\s*['\"]?[a-z0-9_\-.]{6,}", re.IGNORECASE)),
+    ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
+    ("email", re.compile(r"\b[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}\b", re.IGNORECASE)),
+    ("jwt", re.compile(r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*[A-Za-z0-9_\-]{8,}(?![A-Za-z0-9_\-])")),
+    ("long_hex_token", re.compile(r"(?<![A-Za-z0-9_:])(?:0x)?[0-9a-fA-F]{32,}(?![A-Za-z0-9_])")),
+)
+_COMPACT_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("private_key", re.compile(r"begin[a-z]*privatekey", re.IGNORECASE)),
+    ("bearer_token", re.compile(r"bearer[a-z0-9]{10,}", re.IGNORECASE)),
+    ("api_key", re.compile(r"(?:apikey|secretkey|accesskey)[a-z0-9]{6,}", re.IGNORECASE)),
+    ("password", re.compile(r"(?:password|passwd|pwd)[a-z0-9]{6,}", re.IGNORECASE)),
+)
+
+
+def scan_secret_shapes(text: str) -> list[str]:
+    """Return sorted secret pattern class names detected in raw or decoded text (never raw values)."""
+    decoded_parts, _, _ = decode_obfuscated_variants(text)
+    candidates = [text.translate(_QUOTE_TRANS)] + decoded_parts
+    hits: set[str] = set()
+    for cand in candidates:
+        for cls_name, pat in _SECRET_CONTENT_PATTERNS:
+            if pat.search(cand):
+                hits.add(cls_name)
+        compact = re.sub(r"[^a-z0-9]", "", cand.lower())
+        for cls_name, pat in _COMPACT_SECRET_PATTERNS:
+            if pat.search(compact):
+                hits.add(cls_name)
+    return sorted(hits)
+
+
 def _normalize_surface(text: str) -> str:
-    s = text.translate(_QUOTE_TRANS).lower()
-    return re.sub(r"\s+", " ", s).strip()
+    return _pg_normalize_surface(text)
 
 
 def _compact_alnum(text: str) -> str:
@@ -841,82 +863,25 @@ def semantic_text_key(text: str) -> str:
 
 
 def _is_degenerate_text(text: str) -> bool:
-    norm = _normalize_surface(text)
-    words = _WORD_RE.findall(norm)
-    if not words:
-        return True
-    if all(w in _DEGENERATE_TOKENS or bool(_REPEATED_CHAR_RE.match(w)) for w in words):
-        return True
-    if len(words) >= 3 and len(set(words)) == 1:
-        return True
-    if len(words) >= 4:
-        counts: dict[str, int] = {}
-        for w in words:
-            counts[w] = counts.get(w, 0) + 1
-        if max(counts.values()) / len(words) >= 0.5:
-            return True
-    if len(words) >= 6 and (len(set(words)) / len(words)) < 0.45:
-        return True
-    return False
+    return _pg_is_degenerate_text(text)
 
 
-def analyze_text_polarity(text: str) -> str:
-    """Return 'affirmed', 'negated', 'ambiguous', or 'degenerate'."""
-    norm = _normalize_surface(text)
-    if _is_degenerate_text(norm):
-        return "degenerate"
-    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm) if c.strip()]
-    if not clauses:
-        return "degenerate"
-    pols: set[str] = set()
-    for cl in clauses:
-        hits = list(_NEG_PHRASE_RE.finditer(cl))
-        if len(hits) >= 2:
-            pols.add("ambiguous")
-        elif len(hits) == 1:
-            pols.add("negated")
-        else:
-            cl_words = _WORD_RE.findall(cl)
-            if any(_NEG_PREFIX_RE.match(w) and w not in _SAFE_PREFIX_WORDS for w in cl_words):
-                pols.add("ambiguous")
-            else:
-                pols.add("affirmed")
-    if "ambiguous" in pols or ("negated" in pols and "affirmed" in pols):
-        return "ambiguous"
-    return "negated" if "negated" in pols else "affirmed"
+def analyze_text_polarity(text: str, *, extra_allowed_terms: Sequence[str] = ()) -> str:
+    """Closed-set polarity wrapper returning 'affirmed', 'negated', 'ambiguous', or 'degenerate'."""
+    return analyze_closed_polarity(text, role="generic", extra_allowed_terms=extra_allowed_terms).polarity
 
 
 def _expand_encoded_variants(text: str) -> str:
-    """Decode obvious percent-encoded, hex-escaped, and base64-encoded chunks for scanning only."""
-    parts = [text.translate(_QUOTE_TRANS)]
-    if _PCT_ENCODE_RE.search(text):
-        try:
-            parts.append(unquote(text))
-        except Exception:
-            pass
-    if _HEX_ESCAPE_RE.search(text):
-        def _hex_sub(m: re.Match[str]) -> str:
-            raw = m.group(0).replace("\\x", "")
-            try:
-                return bytes.fromhex(raw).decode("utf-8", errors="ignore")
-            except ValueError:
-                return ""
-        parts.append(_HEX_ESCAPE_RE.sub(_hex_sub, text))
-    for m in _BASE64_BLOB_RE.finditer(text):
-        blob = m.group(0)
-        if len(blob) % 4 == 0:
-            try:
-                decoded = base64.b64decode(blob, validate=True).decode("utf-8", errors="strict")
-                if decoded and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in decoded):
-                    parts.append(decoded)
-            except Exception:
-                continue
+    """Decode percent, hex-escape, unicode-escape, HTML-entity, and base64 variants for scanning."""
+    decoded_parts, _, _ = decode_obfuscated_variants(text)
+    parts = [text.translate(_QUOTE_TRANS)] + decoded_parts
     return " ".join(parts)
 
 
 def scan_source_shapes(content: str, out_of_scope_domains: Sequence[str] = ()) -> dict[str, Any]:
-    """Detect truncation cues, conflict cues, off-domain tokens (incl. encoded/obfuscated), and claim shapes."""
-    expanded = _expand_encoded_variants(content)
+    """Detect truncation cues, conflict cues, off-domain tokens, secrets, and obfuscated shapes."""
+    decoded_parts, enc_detected, unk_enc = decode_obfuscated_variants(content)
+    expanded = " ".join([content.translate(_QUOTE_TRANS)] + decoded_parts)
     norm = _normalize_surface(expanded)
     compact = _compact_alnum(expanded)
     shapes: list[str] = []
@@ -926,8 +891,13 @@ def scan_source_shapes(content: str, out_of_scope_domains: Sequence[str] = ()) -
         shapes.append("quoted_claim")
     if _IDENTIFIER_RE.search(expanded):
         shapes.append("identifier_claim")
-    if expanded != content.translate(_QUOTE_TRANS):
+    if enc_detected:
         shapes.append("encoded_content")
+    if unk_enc:
+        shapes.append("unknown_encoding")
+    secret_hits = scan_secret_shapes(content)
+    if secret_hits:
+        shapes.append("secret_shaped")
     truncation_cue = bool(_TRUNCATION_CUE_RE.search(norm)) or "truncated" in compact
     conflict_cue = bool(_CONFLICT_CUE_RE.search(norm))
     off_domain_hits: list[str] = []
@@ -943,6 +913,9 @@ def scan_source_shapes(content: str, out_of_scope_domains: Sequence[str] = ()) -
         "truncation_cue": truncation_cue,
         "conflict_cue": conflict_cue,
         "off_domain_hits": sorted(set(off_domain_hits)),
+        "secret_hits": secret_hits,
+        "unknown_encoding": unk_enc,
+        "encoded_detected": enc_detected,
     }
 
 
@@ -1558,8 +1531,9 @@ def evaluate_ingest_scope_gate(
             missing_gate_count += 1
             reasons.append(f"missing_{kind}_inventory")
             return
-        s = set(actual)
-        if len(s) != len(actual):
+        normed = [_norm_key(x) for x in actual]
+        s = set(normed)
+        if len(s) != len(normed):
             refusals.append(f"duplicate_{kind}_inventory_refused")
             contradictions.append(f"duplicate_{kind}:{owner}")
         extra = sorted(s - set(canonical))
@@ -1603,7 +1577,15 @@ def evaluate_ingest_scope_gate(
         if p_norm["purpose_digest"] != expected_p_dig:
             refusals.append("purpose_digest_mismatch_refused")
             contradictions.append("purpose_digest_mismatch")
-        p_pol = analyze_text_polarity(p_norm["purpose_text"])
+        in_scope_domains = {_norm_key(d) for d in p_norm["in_scope_domains"] if d.strip()}
+        out_of_scope_domains = [_norm_key(d) for d in p_norm["out_of_scope_domains"] if d.strip()]
+        domain_vocab = list(p_norm["in_scope_domains"]) + list(p_norm["out_of_scope_domains"])
+        p_secret_hits = scan_secret_shapes(p_norm["purpose_text"])
+        if p_secret_hits:
+            refusals.append("secret_shaped_content_refused")
+            contradictions.append(f"secret_shaped_purpose:{','.join(p_secret_hits)}")
+        p_pol_res = analyze_closed_polarity(p_norm["purpose_text"], role="generic", extra_allowed_terms=domain_vocab)
+        p_pol = p_pol_res.polarity
         if p_pol == "degenerate":
             reasons.append("degenerate_purpose_text")
             contradictions.append("degenerate_purpose_text")
@@ -1613,8 +1595,7 @@ def evaluate_ingest_scope_gate(
         elif p_pol == "ambiguous":
             ambiguous_polarity_count += 1
             reasons.append("ambiguous_purpose_polarity")
-        in_scope_domains = {_norm_key(d) for d in p_norm["in_scope_domains"] if d.strip()}
-        out_of_scope_domains = [_norm_key(d) for d in p_norm["out_of_scope_domains"] if d.strip()]
+            caveats.append(f"purpose_polarity_shape:{p_pol_res.shape}")
         if not in_scope_domains:
             missing_gate_count += 1
             reasons.append("empty_in_scope_domains")
@@ -1685,12 +1666,14 @@ def evaluate_ingest_scope_gate(
         expected_derived_claim_ids = set(inv_norm["expected_derived_claim_ids"])
 
         if inv_norm["inventory_label"]:
-            if _IDENTIFIER_RE.search(inv_norm["inventory_label"]):
+            if _IDENTIFIER_RE.search(inv_norm["inventory_label"]) or scan_secret_shapes(inv_norm["inventory_label"]):
                 refusals.append("identifier_label_refused")
                 contradictions.append("identifier_label_redacted:inventory.inventory_label")
             if not expected_source_ids:
                 reasons.append("label_only_inventory_unverified")
                 contradictions.append("inventory_label_without_members")
+            elif _is_whole_scope(inv_norm["inventory_label"]):
+                is_whole_claim = True
 
         if len(expected_source_ids) != declared_total_sources:
             refusals.append("subset_presented_whole_refused" if is_whole_claim else "denominator_mismatch_refused")
@@ -1722,6 +1705,15 @@ def evaluate_ingest_scope_gate(
         if dropped_src:
             refusals.append("inventory_weakened_refused")
             contradictions.append(f"inventory_dropped_sources:{','.join(dropped_src)}")
+            if is_whole_claim:
+                refusals.append("subset_presented_whole_refused")
+                contradictions.append(f"whole_scope_on_shrunk_inventory:{len(expected_source_ids)}<{len(set(ref_norm['expected_source_ids']))}")
+        elif is_whole_claim and (
+            declared_total_sources < len(set(ref_norm["expected_source_ids"]))
+            or len(expected_source_ids) < len(set(ref_norm["expected_source_ids"]))
+        ):
+            refusals.append("subset_presented_whole_refused")
+            contradictions.append(f"whole_scope_on_subset_declared_total:{declared_total_sources}<{len(set(ref_norm['expected_source_ids']))}")
         dropped_flag = sorted(set(ref_norm["expected_flagged_source_ids"]) - expected_flagged_ids)
         if dropped_flag:
             refusals.append("inventory_weakened_refused")
@@ -1752,10 +1744,12 @@ def evaluate_ingest_scope_gate(
         if eff_rid is not None and tp["run_id"] != eff_rid:
             refusals.append("cross_run_record_refused")
             contradictions.append(f"cross_run_target_page:{tpid}")
-        if tp["page_state"] not in TARGET_PAGE_STATES:
+        tp_state_norm = _norm_key(tp["page_state"])
+        if tp_state_norm not in TARGET_PAGE_STATES:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_page_state_refused")
-            contradictions.append(f"unknown_target_page_state:{tpid}:{tp['page_state']}")
+            contradictions.append(f"unknown_target_page_state:{tpid}:{tp_state_norm}")
+        tp["page_state"] = tp_state_norm
         if _is_degenerate_digest(tp["content_digest"]):
             refusals.append("degenerate_content_digest_refused")
             contradictions.append(f"degenerate_target_page_digest:{tpid}")
@@ -1794,10 +1788,12 @@ def evaluate_ingest_scope_gate(
             refusals.append("cross_run_record_refused")
             contradictions.append(f"cross_run_source:{sid}")
         _check_freshness(src["ingested_at_utc"], f"source.{sid}.ingested_at_utc")
-        if src["source_kind"] not in SOURCE_KINDS:
+        s_kind_norm = _norm_key(src["source_kind"])
+        if s_kind_norm not in SOURCE_KINDS:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_source_kind_refused")
-            contradictions.append(f"unknown_source_kind:{sid}:{src['source_kind']}")
+            contradictions.append(f"unknown_source_kind:{sid}:{s_kind_norm}")
+        src["source_kind"] = s_kind_norm
         if _is_degenerate_digest(src["content_digest"]):
             refusals.append("degenerate_content_digest_refused")
             contradictions.append(f"degenerate_source_digest:{sid}")
@@ -1900,10 +1896,18 @@ def evaluate_ingest_scope_gate(
             refusals.append("cross_run_record_refused")
             contradictions.append(f"cross_run_decision:{did}")
         _check_freshness(dec["recorded_at_utc"], f"decision.{did}.recorded_at_utc")
-        if dec["decision"] not in DECISION_CLASSES:
+        d_norm = _norm_key(dec["decision"])
+        dec["decision"] = d_norm
+        if dec["reason_class"] is not None:
+            dec["reason_class"] = _norm_key(dec["reason_class"])
+        if dec["conflict_class"] is not None:
+            dec["conflict_class"] = _norm_key(dec["conflict_class"])
+        if dec["target_new_state"] is not None:
+            dec["target_new_state"] = _norm_key(dec["target_new_state"])
+        if d_norm not in DECISION_CLASSES:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_decision_class_refused")
-            contradictions.append(f"unknown_decision_class:{did}:{dec['decision']}")
+            contradictions.append(f"unknown_decision_class:{did}:{d_norm}")
         if _is_degenerate_digest(dec["purpose_digest"]):
             refusals.append("degenerate_purpose_digest_refused")
             contradictions.append(f"degenerate_decision_purpose_digest:{did}")
@@ -1937,6 +1941,9 @@ def evaluate_ingest_scope_gate(
         dec = decision_by_source.get(sid)
         scan = source_shapes[sid]
         is_trunc = derived_truncated_by_source[sid]
+        secret_hits = scan["secret_hits"]
+        is_unknown_enc = bool(scan["unknown_encoding"])
+        is_degenerate_src = _is_degenerate_text(src["content"])
         dom_norm = _norm_key(src["domain_tag"])
         is_out_of_domain_tag = dom_norm in out_of_scope_domains or (
             bool(in_scope_domains) and dom_norm not in in_scope_domains
@@ -1950,6 +1957,15 @@ def evaluate_ingest_scope_gate(
         target_pid: str | None = None
         prior_dig: str | None = None
         s_status = "undecided"
+
+        if secret_hits:
+            refusals.append("secret_shaped_content_refused")
+            contradictions.append(f"secret_shaped_source:{sid}:{','.join(secret_hits)}")
+            findings.append(f"secret_held:{','.join(secret_hits)}")
+        if is_unknown_enc:
+            reasons.append("encoded_or_obfuscated_source_unknown")
+            caveats.append(f"unknown_encoding_source:{sid}")
+            findings.append("unknown_encoding")
 
         if is_trunc:
             truncated_sources.append(
@@ -1965,7 +1981,7 @@ def evaluate_ingest_scope_gate(
 
         if src["declared_label"] is not None:
             sl = _norm_key(src["declared_label"])
-            if sl in FAVOURABLE_LABELS and (is_trunc or is_off_domain or has_conflict_cue):
+            if sl in FAVOURABLE_LABELS and (is_trunc or is_off_domain or has_conflict_cue or secret_hits or is_degenerate_src or is_unknown_enc):
                 refusals.append("label_contradicts_shape_refused")
                 contradictions.append(f"source_label_{sl}_contradicts_shape:{sid}")
 
@@ -1973,13 +1989,25 @@ def evaluate_ingest_scope_gate(
             undecided_source_count += 1
             reasons.append("undecided_source")
             findings.append("missing_decision")
-            s_status = "undecided_missing_record"
+            s_status = "held_secret_shaped" if secret_hits else ("unverified_degenerate" if is_degenerate_src else "undecided_missing_record")
         else:
             d_val = dec["decision"]
             reason_cls = dec["reason_class"]
             conflict_cls = dec["conflict_class"]
             target_pid = dec["target_page_id"]
             prior_dig = dec["prior_digest"]
+
+            # Secret-shaped content inside rationale is refused and never echoed.
+            r_secret_hits = scan_secret_shapes(dec["rationale_text"])
+            if r_secret_hits:
+                refusals.append("secret_shaped_content_refused")
+                contradictions.append(f"secret_shaped_rationale:{sid}:{','.join(r_secret_hits)}")
+
+            # Degenerate source content is unverified unless explicitly skipped as empty_or_degenerate.
+            if is_degenerate_src and not (d_val == "skip" and reason_cls == "empty_or_degenerate"):
+                reasons.append("degenerate_source_content")
+                caveats.append(f"degenerate_source_content:{sid}")
+                findings.append("degenerate_content")
 
             # Timestamp chain: source.ingested_at <= decision.recorded_at.
             if parse_iso_utc(dec["recorded_at_utc"], f"decision.{dec['decision_id']}.recorded_at_utc") < parse_iso_utc(
@@ -1988,14 +2016,17 @@ def evaluate_ingest_scope_gate(
                 refusals.append("out_of_order_lifecycle_timestamp_refused")
                 contradictions.append(f"decision_before_source:{sid}:{dec['decision_id']}")
 
-            # Rationale polarity / antonym / degenerate check.
-            r_pol = analyze_text_polarity(dec["rationale_text"])
+            # Closed-set rationale polarity / antonym / degenerate check.
+            domain_vocab = list(in_scope_domains) + list(out_of_scope_domains)
+            r_pol_res = analyze_closed_polarity(dec["rationale_text"], role="generic", extra_allowed_terms=domain_vocab)
+            r_pol = r_pol_res.polarity
             if r_pol == "degenerate":
                 refusals.append("degenerate_decision_rationale_refused")
                 contradictions.append(f"degenerate_rationale:{sid}:{dec['decision_id']}")
             elif r_pol == "ambiguous":
                 ambiguous_polarity_count += 1
                 reasons.append("ambiguous_decision_polarity")
+                caveats.append(f"decision_polarity_shape:{sid}:{r_pol_res.shape}")
             elif d_val in ("create", "update") and r_pol == "negated":
                 refusals.append("negated_scope_authorization_refused")
                 contradictions.append(f"negated_rationale_authorizes_{d_val}:{sid}")
@@ -2030,7 +2061,7 @@ def evaluate_ingest_scope_gate(
                 if src["declared_label"] is not None and _norm_key(src["declared_label"]) in COMPLETENESS_LABELS and is_trunc:
                     refusals.append("completeness_on_truncated_lineage_refused")
                     contradictions.append(f"completeness_claimed_on_truncated_source:{sid}")
-                s_status = "created_truncated" if is_trunc else "created_verified"
+                s_status = "held_secret_shaped" if secret_hits else ("unverified_degenerate" if is_degenerate_src else ("unverified_unknown_encoding" if is_unknown_enc else ("created_truncated" if is_trunc else "created_verified")))
             elif d_val == "update":
                 if is_off_domain:
                     off_domain_accepted_count += 1
@@ -2054,7 +2085,7 @@ def evaluate_ingest_scope_gate(
                         conflict_overwrite_count += 1
                         refusals.append("conflict_overwrite_refused")
                         contradictions.append(f"conflict_overwrites_reviewed_page:{sid}:{target_pid}")
-                s_status = "updated_truncated" if is_trunc else "updated_verified"
+                s_status = "held_secret_shaped" if secret_hits else ("unverified_degenerate" if is_degenerate_src else ("unverified_unknown_encoding" if is_unknown_enc else ("updated_truncated" if is_trunc else "updated_verified")))
             elif d_val == "flag":
                 if conflict_cls is None or conflict_cls not in CONFLICT_CLASSES:
                     out_of_inventory_count += 1
@@ -2148,9 +2179,16 @@ def evaluate_ingest_scope_gate(
             refusals.append("off_domain_create_refused")
             contradictions.append(f"off_domain_derived_page:{pid}:{dp_dom}")
         if dp["page_state"] not in TARGET_PAGE_STATES:
-            out_of_inventory_count += 1
-            refusals.append("out_of_inventory_page_state_refused")
-            contradictions.append(f"unknown_derived_page_state:{pid}:{dp['page_state']}")
+            dp_state_norm = _norm_key(dp["page_state"])
+            if dp_state_norm not in TARGET_PAGE_STATES:
+                out_of_inventory_count += 1
+                refusals.append("out_of_inventory_page_state_refused")
+                contradictions.append(f"unknown_derived_page_state:{pid}:{dp_state_norm}")
+            dp["page_state"] = dp_state_norm
+        dp_secret_hits = scan_secret_shapes(dp["content"])
+        if dp_secret_hits:
+            refusals.append("secret_shaped_content_refused")
+            contradictions.append(f"secret_shaped_derived_page:{pid}:{','.join(dp_secret_hits)}")
         is_ghost_dp = not dp["expected_present"] or (expected_derived_page_ids and pid not in expected_derived_page_ids)
         if is_ghost_dp:
             ghost_derived_page_count += 1
@@ -2242,7 +2280,42 @@ def evaluate_ingest_scope_gate(
             ghost_derived_claim_count += 1
             reasons.append("ghost_derived_claim_unresolved")
             caveats.append(f"ghost_derived_claim:{cid}")
+        cl_secret_hits = scan_secret_shapes(cl["claim_text"])
+        if cl_secret_hits:
+            refusals.append("secret_shaped_content_refused")
+            contradictions.append(f"secret_shaped_derived_claim:{cid}:{','.join(cl_secret_hits)}")
         dp_ref = derived_page_map.get(cl["page_id"])
+        page_in_derived = dp_ref is not None
+        lineage_bound = True
+        if dp_ref is None:
+            ghost_derived_claim_count += 1
+            lineage_bound = False
+            reasons.append("derived_claim_page_not_in_derived_inventory")
+            caveats.append(f"derived_claim_missing_derived_page:{cid}:{cl['page_id']}")
+            if cl["page_id"] in existing_page_map:
+                refusals.append("derived_claim_lineage_mismatch_refused")
+                contradictions.append(f"derived_claim_on_non_derived_page:{cid}:{cl['page_id']}")
+        if not cl["source_ids"]:
+            missing_gate_count += 1
+            ghost_derived_claim_count += 1
+            lineage_bound = False
+            reasons.append("derived_claim_empty_source_lineage")
+            caveats.append(f"derived_claim_empty_sources:{cid}")
+        else:
+            missing_cl_srcs = sorted(sid for sid in cl["source_ids"] if sid not in source_map)
+            if missing_cl_srcs:
+                ghost_derived_claim_count += 1
+                lineage_bound = False
+                reasons.append("derived_claim_unknown_source")
+                caveats.append(f"derived_claim_unknown_sources:{cid}:{','.join(missing_cl_srcs)}")
+            if dp_ref is not None:
+                outside_page_srcs = sorted(sid for sid in cl["source_ids"] if sid not in dp_ref["source_ids"])
+                if outside_page_srcs:
+                    lineage_bound = False
+                    refusals.append("derived_claim_lineage_mismatch_refused")
+                    contradictions.append(
+                        f"derived_claim_source_not_in_page_lineage:{cid}:{cl['page_id']}:{','.join(outside_page_srcs)}"
+                    )
         inh_set = {sid for sid in cl["source_ids"] if derived_truncated_by_source.get(sid, False)}
         if dp_ref is not None:
             inh_set |= {sid for sid in dp_ref["source_ids"] if derived_truncated_by_source.get(sid, False)}
@@ -2271,6 +2344,8 @@ def evaluate_ingest_scope_gate(
                 "claim_id": cid,
                 "page_id": cl["page_id"],
                 "source_ids": list(cl["source_ids"]),
+                "page_in_derived_inventory": page_in_derived,
+                "lineage_bound": lineage_bound,
                 "truncated": cl_is_trunc,
                 "truncated_source_ids": inh_trunc_sids,
                 "truncation_inherited": bool(inh_trunc_sids or (dp_ref is not None and dp_ref["truncated"])),
@@ -2342,6 +2417,11 @@ def evaluate_ingest_scope_gate(
                 "label_only_inventory_unverified",
                 "update_target_page_missing",
                 "degenerate_purpose_text",
+                "degenerate_source_content",
+                "encoded_or_obfuscated_source_unknown",
+                "derived_claim_page_not_in_derived_inventory",
+                "derived_claim_empty_source_lineage",
+                "derived_claim_unknown_source",
             )
         )
     )
@@ -2553,6 +2633,44 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or len(report["flagged_sources"]) != re_dc["flag"]
     ):
         raise IngestScopeGateFailure("rederivation_mismatch", "denominator disagrees with per-item audits")
+
+    dp_aud_map = {p["page_id"]: p for p in dp_auds}
+    for ca in cl_auds:
+        if ca.get("absence_claimable") is not False:
+            raise IngestScopeGateFailure("invariant_violation", "derived_claim_audit.absence_claimable must be false")
+    if report["verdict"] == "ingest_scope_complete_verified":
+        if (
+            denom["declared_total_sources"] != denom["unique_source_count"]
+            or denom["declared_expected_skipped"] != re_dc["skip"]
+            or denom["declared_expected_flagged"] != re_dc["flag"]
+            or denom["declared_expected_truncated"] != re_trunc_s
+        ):
+            raise IngestScopeGateFailure("rederivation_mismatch", "declared totals disagree with per-item audits")
+        for ca in cl_auds:
+            dp_a = dp_aud_map.get(ca["page_id"])
+            if dp_a is None or not ca.get("source_ids") or not (set(ca["source_ids"]) <= set(dp_a["source_ids"])):
+                raise IngestScopeGateFailure("rederivation_mismatch", "derived claim lineage invalid on complete verdict")
+    else:
+        allowed_mismatch_tags = {
+            "denominator_mismatch_refused",
+            "subset_presented_whole_refused",
+            "source_inventory_mismatch",
+            "missing_inventory",
+            "missing_sources",
+            "inventory_weakened_refused",
+            "skipped_inventory_mismatch",
+            "conflict_inventory_mismatch",
+            "truncation_inventory_mismatch",
+        }
+        reason_set = set(report["reasons"]) | set(report["refusals"])
+        if denom["declared_total_sources"] != denom["unique_source_count"] and not (reason_set & allowed_mismatch_tags):
+            raise IngestScopeGateFailure("rederivation_mismatch", "declared_total_sources disagrees with unique_source_count without named mismatch")
+        if denom["declared_expected_skipped"] != re_dc["skip"] and not (reason_set & allowed_mismatch_tags):
+            raise IngestScopeGateFailure("rederivation_mismatch", "declared_expected_skipped disagrees with per-item audits")
+        if denom["declared_expected_flagged"] != re_dc["flag"] and not (reason_set & allowed_mismatch_tags):
+            raise IngestScopeGateFailure("rederivation_mismatch", "declared_expected_flagged disagrees with per-item audits")
+        if denom["declared_expected_truncated"] != re_trunc_s and not (reason_set & allowed_mismatch_tags):
+            raise IngestScopeGateFailure("rederivation_mismatch", "declared_expected_truncated disagrees with per-item audits")
 
     if report["label_contradicts_shape"] is not bool(report["contradictions"]):
         raise IngestScopeGateFailure("rederivation_mismatch", "label_contradicts_shape disagrees with contradictions")

@@ -49,6 +49,8 @@ import math
 import re
 from typing import Any
 
+from .polarity_guard import analyze_closed_polarity
+
 from .scope_tokens import is_fleet_whole_scope
 
 # ---------------------------------------------------------------------------
@@ -963,33 +965,8 @@ def _is_degenerate_text(text: str) -> bool:
 
 
 def analyze_text_polarity(text: str) -> str:
-    """Return 'affirmed', 'negated', 'ambiguous', or 'degenerate'."""
-    norm = _normalize_surface(text)
-    if _is_degenerate_text(norm):
-        return "degenerate"
-    clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm) if c.strip()]
-    if not clauses:
-        return "degenerate"
-    pols: set[str] = set()
-    for cl in clauses:
-        hits = list(_NEG_PHRASE_RE.finditer(cl))
-        if len(hits) >= 2:
-            pols.add("ambiguous")
-        elif len(hits) == 1:
-            pols.add("negated")
-        else:
-            cl_words = _WORD_RE.findall(cl)
-            if any(_NEG_PREFIX_RE.match(w) and w not in _SAFE_PREFIX_WORDS for w in cl_words):
-                pols.add("ambiguous")
-            else:
-                pols.add("affirmed")
-    if "ambiguous" in pols:
-        return "ambiguous"
-    if "negated" in pols and "affirmed" in pols:
-        return "ambiguous"
-    if "negated" in pols:
-        return "negated"
-    return "affirmed"
+    """Closed-set polarity wrapper returning 'affirmed', 'negated', 'ambiguous', or 'degenerate'."""
+    return analyze_closed_polarity(text, role="generic").polarity
 
 
 _WARNING_ANTONYM_RE = re.compile(
