@@ -69,7 +69,7 @@ _BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])[A-Za-z0-9+/_\-]{12,}=
 _HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_:\-])[0-9a-fA-F]{16,}(?![A-Za-z0-9_:\-])")
 _REPEATED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
 _GENERIC_ID_TOKEN_RE = re.compile(
-    r"^(?:case|subject|page|src|source|claim|subq|sq|peer|item|doc|node|run|inv|purp|dec|warn|rep|gap|ev|bundle|export|dest|fmt|span|concept|vocab|cand|term|ambig|pick|desc|onto|rule|rel|borrow|coin|drift|fork|ovlp|spec|reach|model|local|syn|prop|con|inst|chk|rung|guard)-[a-z0-9][a-z0-9\-]*$"
+    r"^(?:case|subject|page|src|source|claim|subq|sq|peer|item|doc|node|run|inv|purp|dec|warn|rep|gap|ev|bundle|export|dest|fmt|span|concept|vocab|cand|term|ambig|pick|desc|onto|rule|rel|borrow|coin|drift|fork|ovlp|spec|reach|model|local|syn|prop|con|inst|chk|rung|guard|cq|ans|sess|elem|bud|qcls)-[a-z0-9][a-z0-9\-]*$"
 )
 
 # Canonical plain negation markers (single occurrence = 'negated'; >=2 = 'ambiguous').
@@ -629,6 +629,48 @@ _ROLE_VOCAB: dict[str, frozenset[str]] = {
             "bound",
             "facts",
             "attached",
+            "competency",
+            "session",
+            "sessions",
+            "resume",
+            "resumed",
+            "resumable",
+            "checkpoint",
+            "checkpointed",
+            "budget",
+            "remaining",
+            "exhausted",
+            "consumed",
+            "consumption",
+            "authorized",
+            "authorization",
+            "temporal",
+            "element",
+            "elements",
+            "binding",
+            "bindings",
+            "unanswered",
+            "answered",
+            "positive",
+            "negative",
+            "ledger",
+            "ledgered",
+            "coverage",
+            "reconciled",
+            "reconciles",
+            "reconciliation",
+            "named",
+            "timestamp",
+            "order",
+            "ordering",
+            "active",
+            "paused",
+            "sequence",
+            "parent",
+            "asked",
+            "verified",
+            "valid",
+            "declared",
         }
     ),
 }
