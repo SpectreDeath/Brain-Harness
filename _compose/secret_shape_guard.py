@@ -1,9 +1,11 @@
 """Pure-stdlib shared secret-shape scanner for Synthadoc gates.
 
-Centralizes credential/secret-shape detection across Synthadoc modules so
-per-module pattern lists cannot drift (Item 0 fix for Synthadoc #7 residual:
-GitHub PAT ``ghp_...`` / ``github_pat_...`` and AWS access-key ``AKIA...`` /
-``ASIA...`` shapes missed by drifted local lists).
+Centralizes credential/secret-shape detection across Synthadoc/Onto modules so
+per-module pattern lists cannot drift (Item 0 fixes: GitHub PAT ``ghp_...`` /
+``github_pat_...``, AWS access-key ``AKIA...`` / ``ASIA...`` and lowercase
+``akia...``, GitLab ``glpat-...``, PyPI ``pypi-...``, SendGrid ``SG....``,
+npm ``npm_...``, HuggingFace ``hf_...``, DigitalOcean ``dop_v1_...``, and
+Shopify ``shpat_...`` shapes).
 
 Zero third-party dependencies. Never executes input text and never echoes
 raw matched values — callers receive only sorted pattern class names.
@@ -23,10 +25,20 @@ SECRET_CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "connection_string",
         re.compile(r"\b(?:postgres|postgresql|mysql|mongodb|redis|amqp)://[^\s:@]+:[^\s@]+@[^\s]+", re.IGNORECASE),
     ),
-    # Provider credential prefixes (case-sensitive to avoid English-prose false positives).
+    # Provider credential prefixes (carefully bounded to avoid English-prose false positives).
     (
         "aws_access_key",
         re.compile(r"(?<![A-Za-z0-9])(?:AKIA|ASIA|ABIA|ACCA)(?:[\s\-_.]?[0-9A-Z]){16}(?![A-Za-z0-9])"),
+    ),
+    (
+        "aws_access_key",
+        re.compile(r"(?<![A-Za-z0-9])(?i:akia)(?:[\-_.]?[0-9A-Za-z]){16}(?![A-Za-z0-9])"),
+    ),
+    (
+        "aws_access_key",
+        re.compile(
+            r"(?<![A-Za-z0-9])(?i:asia|abia|acca)(?=(?:[\-_.]?[0-9A-Za-z]){0,15}[\-_.]?[0-9])(?:[\-_.]?[0-9A-Za-z]){16}(?![A-Za-z0-9])"
+        ),
     ),
     (
         "github_token",
@@ -36,6 +48,22 @@ SECRET_CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
         "github_token",
         re.compile(r"(?<![A-Za-z0-9])gh[pousr][\-_.][A-Za-z0-9](?:[\-_.]?[A-Za-z0-9]){11,}(?![A-Za-z0-9])"),
     ),
+    (
+        "gitlab_token",
+        re.compile(r"(?<![A-Za-z0-9])glpat[\-_.][A-Za-z0-9_\-]{12,}(?![A-Za-z0-9_\-])"),
+    ),
+    (
+        "pypi_token",
+        re.compile(r"(?<![A-Za-z0-9])pypi-(?=[A-Za-z0-9_\-]*[0-9A-Z])[A-Za-z0-9_\-]{16,}(?![A-Za-z0-9_\-])"),
+    ),
+    (
+        "sendgrid_key",
+        re.compile(r"(?<![A-Za-z0-9])SG\.[A-Za-z0-9_\-]{12,}(?:\.[A-Za-z0-9_\-]{12,})?(?![A-Za-z0-9_\-.])"),
+    ),
+    ("npm_token", re.compile(r"(?<![A-Za-z0-9])npm_[A-Za-z0-9]{16,}(?![A-Za-z0-9])")),
+    ("huggingface_token", re.compile(r"(?<![A-Za-z0-9])hf_[A-Za-z0-9]{16,}(?![A-Za-z0-9])")),
+    ("digitalocean_token", re.compile(r"(?<![A-Za-z0-9])dop_v1_[a-fA-F0-9]{32,}(?![A-Za-z0-9])")),
+    ("shopify_token", re.compile(r"(?<![A-Za-z0-9])shpat_[a-fA-F0-9]{24,}(?![A-Za-z0-9])")),
     ("slack_token", re.compile(r"(?<![A-Za-z0-9])xox[baprs]-[A-Za-z0-9\-]{10,}(?![A-Za-z0-9\-])")),
     ("google_api_key", re.compile(r"(?<![A-Za-z0-9])AIza[0-9A-Za-z_\-]{30,}(?![A-Za-z0-9_\-])")),
     ("openai_like_key", re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_\-]{12,}(?![A-Za-z0-9_\-])")),

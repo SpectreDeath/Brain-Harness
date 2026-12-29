@@ -1730,6 +1730,8 @@ def evaluate_export_eligibility_guard(
     active_export_digest = ""
     active_dest_path: str | None = None
     exported_dt: datetime | None = None
+    bundle_rationale_negated = False
+    bundle_favourable_label = False
 
     if bundle is None:
         missing_gate_count += 1
@@ -1798,12 +1800,15 @@ def evaluate_export_eligibility_guard(
             ambiguous_polarity_count += 1
             reasons.append("ambiguous_bundle_polarity")
             caveats.append(f"bundle_polarity_shape:{b_pol_res.shape}")
-        elif b_pol_res.polarity == "negated" and (
-            (br["declared_verdict"] and _norm_key(br["declared_verdict"]) in FAVOURABLE_LABELS)
-            or (eff_label_norm in FAVOURABLE_LABELS)
-        ):
-            refusals.append("negated_bundle_confirmation_refused")
-            contradictions.append("negated_rationale_on_favourable_bundle")
+        elif b_pol_res.polarity == "negated":
+            bundle_rationale_negated = True
+            bundle_favourable_label = bool(
+                (br["declared_verdict"] and _norm_key(br["declared_verdict"]) in FAVOURABLE_LABELS)
+                or (eff_label_norm in FAVOURABLE_LABELS)
+            )
+            if bundle_favourable_label:
+                refusals.append("negated_bundle_confirmation_refused")
+                contradictions.append("negated_rationale_on_favourable_bundle")
         exported_dt = parse_iso_utc(br["exported_at_utc"], "bundle.exported_at_utc")
         is_br_stale = _check_freshness(br["exported_at_utc"], "bundle.exported_at_utc", is_export_ts=True)
         if is_br_stale and (
@@ -2002,8 +2007,16 @@ def evaluate_export_eligibility_guard(
     if expected_exported_ids and set(exported_page_ids) != expected_exported_ids:
         reasons.append("exported_page_inventory_mismatch")
 
-    # 7. Self-ingest event detection (marker, digest, bundle_id, or path).
-    raw_events_seq = [] if ingest_events is None else list(ingest_events)
+    # 7. Self-ingest event detection (marker, marker_in_path, digest, bundle_id, or destination path).
+    if ingest_events is None:
+        missing_gate_count += 1
+        reasons.append("missing_ingest_events")
+        raw_events_seq = []
+    else:
+        raw_events_seq = list(ingest_events)
+        if not raw_events_seq:
+            missing_gate_count += 1
+            reasons.append("missing_ingest_events")
     if len(raw_events_seq) > eff_policy["max_ingest_events"]:
         raise ExportEligibilityFailure("bound_error", f"ingest_events exceeds max_ingest_events={eff_policy['max_ingest_events']}")
     ingest_event_audits: list[dict[str, Any]] = []
@@ -2054,6 +2067,21 @@ def evaluate_export_eligibility_guard(
         matched_by: list[str] = []
         if ev["bundle_marker"] is not None and ev["bundle_marker"] in known_markers:
             matched_by.append("marker")
+        norm_ing_low = norm_ing.lower()
+        path_marker_hit = any(
+            len(km) >= 6 and re.search(rf"(?<![a-z0-9]){re.escape(km.lower())}(?![a-z0-9])", norm_ing_low)
+            for km in known_markers
+        )
+        if not path_marker_hit and active_bundle_id and len(active_bundle_id) >= 6:
+            if re.search(rf"(?<![a-z0-9]){re.escape(active_bundle_id.lower())}(?![a-z0-9])", norm_ing_low):
+                path_marker_hit = True
+        if not path_marker_hit and re.search(
+            r"(?<![a-z0-9])(?:marker[\-_.]?export[\-_.]?bundle|export[\-_.]?bundle[\-_.]?\d+)(?![a-z0-9])",
+            norm_ing_low,
+        ):
+            path_marker_hit = True
+        if path_marker_hit:
+            matched_by.append("marker_in_path")
         if active_export_digest and ev["content_digest"] == active_export_digest:
             matched_by.append("digest")
         if active_bundle_id and ev["export_bundle_id"] == active_bundle_id:
@@ -2087,8 +2115,16 @@ def evaluate_export_eligibility_guard(
             }
         )
 
+    # Whole-scope claims require a reference_inventory denominator (never self-certified).
+    if is_whole_claim and reference_inventory is None:
+        missing_gate_count += 1
+        reasons.append("whole_scope_missing_reference_inventory")
+
     # 8. Empty eligible set & label-vs-shape contradiction checks.
     empty_export = (len(eligible_page_ids) == 0) or (len(exported_page_ids) == 0)
+    if bundle_rationale_negated and not bundle_favourable_label and not empty_export:
+        refusals.append("negated_bundle_rationale_refused")
+        contradictions.append("negated_bundle_rationale")
     if empty_export and eff_label_norm in FAVOURABLE_LABELS:
         refusals.append("empty_export_claimed_complete_refused")
         contradictions.append("empty_export_claimed_favourable")
@@ -2279,13 +2315,80 @@ def _verify_report_internal_consistency(report: Mapping[str, Any]) -> None:
         or denom.get("reingested_event_count") != actual_reing
     ):
         raise ExportEligibilityFailure("rederivation_mismatch", "report denominator disagrees with per-item audits")
-    if denom.get("declared_total_pages") is not None and denom["declared_total_pages"] != actual_total and report.get("verdict") == "export_complete_verified":
+    verdict = report.get("verdict")
+    complete_eligible = report.get("complete_eligible")
+    partial = report.get("partial")
+    claim_blocked = report.get("claim_blocked")
+    refusals = report.get("refusals")
+    reasons = report.get("reasons")
+    contradictions = report.get("contradictions")
+    if not (isinstance(refusals, list) and isinstance(reasons, list) and isinstance(contradictions, list)):
+        raise ExportEligibilityFailure("type_error", "refusals, reasons, and contradictions must be lists")
+
+    if verdict == "export_complete_verified":
+        if (
+            complete_eligible is not True
+            or partial is not False
+            or claim_blocked is not False
+            or report.get("empty_export") is not False
+            or report.get("loop_detected") is not False
+            or report.get("reingest_detected") is not False
+            or report.get("provenance_incomplete") is not False
+            or report.get("contradicted_included") is not False
+            or report.get("stale_export") is not False
+            or bool(refusals)
+            or bool(reasons)
+            or bool(contradictions)
+            or any(
+                denom.get(k, 0) != 0
+                for k in (
+                    "secret_hit_count",
+                    "unsealed_record_count",
+                    "ghost_count",
+                    "out_of_inventory_count",
+                    "ambiguous_polarity_count",
+                    "duplicate_page_count",
+                    "duplicate_marker_count",
+                    "named_dropped_provenance_count",
+                )
+            )
+            or denom.get("ingest_event_count", 0) == 0
+            or any(a.get("secret_shaped") is True for a in page_audits)
+            or any(a.get("status") != "exported_eligible" or bool(a.get("provenance_dropped")) for a in entry_audits)
+            or any(a.get("is_reingest") is True or a.get("status") != "clean_external_source" for a in ev_audits)
+        ):
+            raise ExportEligibilityFailure(
+                "rederivation_mismatch",
+                "export_complete_verified contradicts summary flags, counts, or per-item audit records",
+            )
+    elif verdict == "export_partial":
+        if complete_eligible is not False or partial is not True or claim_blocked is not False or bool(refusals):
+            raise ExportEligibilityFailure(
+                "rederivation_mismatch",
+                "export_partial must set complete_eligible=false, partial=true, claim_blocked=false, and no refusals",
+            )
+    elif verdict == "blocked_export_eligibility_violation":
+        if complete_eligible is not False or partial is not False or claim_blocked is not True or not refusals:
+            raise ExportEligibilityFailure(
+                "rederivation_mismatch",
+                "blocked_export_eligibility_violation must set complete_eligible=false, partial=false, claim_blocked=true, and non-empty refusals",
+            )
+    elif verdict in ("unknown_empty_export", "unknown_incomplete"):
+        if complete_eligible is not False or partial is not False or claim_blocked is not False or bool(refusals):
+            raise ExportEligibilityFailure(
+                "rederivation_mismatch",
+                f"{verdict!r} must set complete_eligible=false, partial=false, claim_blocked=false, and no refusals",
+            )
+    else:
+        raise ExportEligibilityFailure("rederivation_mismatch", f"unknown report verdict: {verdict!r}")
+
+    if denom.get("declared_total_pages") is not None and denom["declared_total_pages"] != actual_total and verdict == "export_complete_verified":
         raise ExportEligibilityFailure("rederivation_mismatch", "declared_total_pages disagrees with observed page_audits on complete verdict")
-    if denom.get("eligible_page_count") == 0 and report.get("verdict") == "export_complete_verified":
+    if denom.get("eligible_page_count") == 0 and verdict == "export_complete_verified":
         raise ExportEligibilityFailure("rederivation_mismatch", "empty eligible set cannot carry export_complete_verified verdict")
-    if report.get("loop_detected") is True and report.get("verdict") == "export_complete_verified":
+    if report.get("loop_detected") is True and verdict == "export_complete_verified":
         raise ExportEligibilityFailure("rederivation_mismatch", "loop_detected=true cannot carry export_complete_verified verdict")
-    if report.get("refusals") and report.get("verdict") != "blocked_export_eligibility_violation":
+    if refusals and verdict != "blocked_export_eligibility_violation":
         raise ExportEligibilityFailure("rederivation_mismatch", "non-empty refusals require blocked_export_eligibility_violation")
 
 
@@ -2404,7 +2507,7 @@ def export_export_eligibility_kg_triples(
     _add(subj, "eeg_stale_export", str(report["stale_export"]).lower())
     _add(subj, "eeg_contradicted_included", str(report["contradicted_included"]).lower())
     _add(subj, "eeg_empty_export", str(report["empty_export"]).lower())
-    _add(subj, "eeg_complete_eligible", str(report["complete_eligible"]).lower())
+    _add(subj, "eeg_complete_eligible", str(bool(report["complete_eligible"]) and export_verification == "source_rederived").lower())
     _add(subj, "eeg_claim_blocked", str(report["claim_blocked"]).lower())
     _add(subj, "eeg_absence_claimable", "false")
     _add(subj, "eeg_evaluation_seal", str(report["evaluation_seal"]))
@@ -2448,13 +2551,15 @@ def _project_common(
     verify_source: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     mode = _verify_for_export(report, verify_source=verify_source)
+    source_verified = mode == "source_rederived"
     return {
         "surface": surface,
         "run_id": report["run_id"],
         "verdict": report["verdict"],
         "claim_blocked": report["claim_blocked"],
         "partial": report["partial"],
-        "complete_eligible": report["complete_eligible"],
+        # Seal-only / no-source projections never emit a favourable promotion flag.
+        "complete_eligible": bool(report["complete_eligible"]) if source_verified else False,
         "empty_export": report["empty_export"],
         "loop_detected": report["loop_detected"],
         "reingest_detected": report["reingest_detected"],
@@ -2465,7 +2570,7 @@ def _project_common(
         "format_declared_drops": list(report["format_declared_drops"]),
         "evaluation_seal": report["evaluation_seal"],
         "verification_mode": mode,
-        "source_binding_verified": mode == "source_rederived",
+        "source_binding_verified": source_verified,
         "seals_are_unkeyed_tamper_evidence": True,
         "absence_claimable": False,
     }
@@ -2478,7 +2583,8 @@ def project_to_portal_hub(
 ) -> dict[str, Any]:
     base = _project_common(report, surface="portal_hub", verify_source=verify_source)
     base["complete_export_gate_passed"] = (
-        bool(report["complete_eligible"])
+        bool(base["source_binding_verified"])
+        and bool(base["complete_eligible"])
         and not report["loop_detected"]
         and not report["reingest_detected"]
         and not report["empty_export"]

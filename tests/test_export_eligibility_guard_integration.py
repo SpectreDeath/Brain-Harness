@@ -156,7 +156,14 @@ def test_cli_summary_complete_secret_block_and_failure_exit_code(tmp_path: Path)
     assert err["failure_kind"] == "policy_error"
 
     # CLI secret-shape check (Item-0 shapes never echoed).
-    for tok in ("ghp_" + "A1b2C3d4E5f6G7h8I9j0", "AKIA" + "IOSFODNN7TESTKEY"):
+    for tok in (
+        "ghp_" + "A1b2C3d4E5f6G7h8I9j0",
+        "AKIA" + "IOSFODNN7TESTKEY",
+        "glpat-" + "AbCdEf1234567890",
+        "pypi-" + "AgEIcHlwaS5vcmc123456",
+        "SG." + "AbCdEf123456" + "." + "ZyXwVu987654",
+        "akia" + "iosfodnn7testkey",
+    ):
         sec_m = json.loads(FIXTURE.read_text(encoding="utf-8"))
         c0 = sec_m["cases"][0]
         p0 = eeg.build_page_record(

@@ -783,3 +783,27 @@ def test_item0_shared_secret_shape_scan_ghp_akia_and_benign_controls() -> None:
         rep_ok = isg.evaluate_ingest_scope_gate(**b_ok)
         assert rep_ok["verdict"] == "ingest_scope_complete_verified", benign
         assert isg.export_ingest_scope_kg_triples(rep_ok, verify_source=b_ok)["export_verification"] == "source_rederived"
+
+
+def test_item0_synthadoc8_secret_shapes_and_benign_lookalikes() -> None:
+    from _compose import secret_shape_guard as ssg
+
+    for tok, expected_cls in (
+        ("glpat-" + "AbCdEf1234567890", "gitlab_token"),
+        ("pypi-" + "AgEIcHlwaS5vcmc123456", "pypi_token"),
+        ("SG." + "AbCdEf123456" + "." + "ZyXwVu987654", "sendgrid_key"),
+        ("akia" + "iosfodnn7testkey", "aws_access_key"),
+    ):
+        assert expected_cls in ssg.scan_secret_shapes(tok), tok
+        b = _complete_bundle()
+        b["sources"][0] = isg.build_source_record(
+            source_id="src-1", run_id="run-isg-complete", source_kind="document",
+            domain_tag="architecture", content=f"Note carrying {tok} inline.", ingested_at_utc=T_1,
+        )
+        rep = isg.evaluate_ingest_scope_gate(**b)
+        assert rep["verdict"] == "blocked_ingest_scope_violation", tok
+        assert "secret_shaped_content_refused" in rep["refusals"], tok
+        assert tok not in repr(rep)
+        assert tok not in repr(isg.export_ingest_scope_kg_triples(rep, verify_source=b))
+
+    assert ssg.scan_secret_shapes("glpat-doc pypi-index SG.short akia-note") == []

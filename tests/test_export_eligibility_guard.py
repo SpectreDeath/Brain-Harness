@@ -658,3 +658,184 @@ def test_inventory_metamorphic_secret_and_held_out_polarity_probes() -> None:
         p_pc = eeg.project_to_policy_compile(rep_sec, verify_source=b_sec)
         for blob in (repr(rep_sec), repr(kg_sec), repr(p_hub), repr(p_gw), repr(p_pc)):
             assert tok not in blob
+
+
+def test_item0_synthadoc8_residuals_secrets_polarity_projection_and_minors() -> None:
+    from _compose import secret_shape_guard as ssg
+
+    # 1. Undeclared secret shapes (glpat-, pypi-, SG., lowercase akia, plus npm_/hf_/dop_v1_/shpat_).
+    tokens = [
+        ("glpat-" + "AbCdEf1234567890", "gitlab_token"),
+        ("pypi-" + "AgEIcHlwaS5vcmc123456", "pypi_token"),
+        ("SG." + "AbCdEf123456" + "." + "ZyXwVu987654", "sendgrid_key"),
+        ("akia" + "iosfodnn7testkey", "aws_access_key"),
+        ("asia" + "0123456789abcdef", "aws_access_key"),
+        ("npm_" + "AbCdEf0123456789XyZ", "npm_token"),
+        ("hf_" + "AbCdEf0123456789XyZ", "huggingface_token"),
+        ("dop_v1_" + "a1b2c3d4" * 4, "digitalocean_token"),
+        ("shpat_" + "a1b2c3d4" * 3, "shopify_token"),
+    ]
+    for tok, expected_cls in tokens:
+        assert expected_cls in ssg.scan_secret_shapes(tok), tok
+        b_sec = _complete_bundle()
+        b_sec["pages"][0] = eeg.build_page_record(
+            page_id="page-1", run_id=b_sec["run_id"], lifecycle_state="active",
+            content=f"Primary architecture document referencing {tok} inline.",
+            citations=["src-1:line-10"], cost_record=COST_ZERO, recorded_at_utc=T_1,
+        )
+        b_sec["bundle_entries"][0] = eeg.build_bundle_entry_record(
+            entry_id="entry-1", run_id=b_sec["run_id"], page_id="page-1",
+            source_page_digest=b_sec["pages"][0]["content_digest"], exported_lifecycle_status="active",
+            citations_carried=b_sec["pages"][0]["citations"], lifecycle_carried="active",
+            cost_carried=b_sec["pages"][0]["cost_record"], recorded_at_utc=T_2,
+        )
+        b_sec["bundle"] = eeg.build_bundle_record(
+            bundle_id="bundle-1", run_id=b_sec["run_id"], format_name="json_bundle",
+            status_filter="default_eligible", bundle_marker="marker-export-bundle-1",
+            entries=b_sec["bundle_entries"], pages=b_sec["pages"], destination_id="dest-1",
+            exported_at_utc=T_3, rationale_text="Eligible pages exported with provenance footnotes preserved.",
+        )
+        rep_sec = eeg.evaluate_export_eligibility_guard(**b_sec)
+        assert rep_sec["verdict"] == "blocked_export_eligibility_violation", tok
+        assert "secret_shaped_content_refused" in rep_sec["refusals"], tok
+        kg_sec = eeg.export_export_eligibility_kg_triples(rep_sec, verify_source=b_sec)
+        p_hub = eeg.project_to_portal_hub(rep_sec, verify_source=b_sec)
+        p_gw = eeg.project_to_model_gateway(rep_sec, verify_source=b_sec)
+        p_pc = eeg.project_to_policy_compile(rep_sec, verify_source=b_sec)
+        for blob in (repr(rep_sec), repr(kg_sec), repr(p_hub), repr(p_gw), repr(p_pc)):
+            assert tok not in blob
+
+    # Benign lookalikes must still pass cleanly.
+    assert ssg.scan_secret_shapes("glpat-doc pypi-index SG.short SG.foo.bar akia-note npm_install hf_model_card dop_note shpat_label") == []
+    for benign in (
+        "Reference glpat-doc, pypi-index, SG.short, SG.foo.bar, akia-note, npm_ref, hf_ref, dop_ref, and shpat_ref.",
+        "Reports cover Asia and Africa regional documentation packages including pypi-guide.",
+    ):
+        assert ssg.scan_secret_shapes(benign) == [], benign
+        b_ok = _complete_bundle()
+        b_ok["pages"][0] = eeg.build_page_record(
+            page_id="page-1", run_id=b_ok["run_id"], lifecycle_state="active",
+            content=benign, citations=["src-1:line-10"], cost_record=COST_ZERO, recorded_at_utc=T_1,
+        )
+        b_ok["bundle_entries"][0] = eeg.build_bundle_entry_record(
+            entry_id="entry-1", run_id=b_ok["run_id"], page_id="page-1",
+            source_page_digest=b_ok["pages"][0]["content_digest"], exported_lifecycle_status="active",
+            citations_carried=b_ok["pages"][0]["citations"], lifecycle_carried="active",
+            cost_carried=b_ok["pages"][0]["cost_record"], recorded_at_utc=T_2,
+        )
+        b_ok["bundle"] = eeg.build_bundle_record(
+            bundle_id="bundle-1", run_id=b_ok["run_id"], format_name="json_bundle",
+            status_filter="default_eligible", bundle_marker="marker-export-bundle-1",
+            entries=b_ok["bundle_entries"], pages=b_ok["pages"], destination_id="dest-1",
+            exported_at_utc=T_3, rationale_text="Eligible pages exported with provenance footnotes preserved.",
+        )
+        assert eeg.evaluate_export_eligibility_guard(**b_ok)["verdict"] == "export_complete_verified", benign
+
+    # 2. Negated bundle rationale without explicit favourable label must NEVER complete.
+    for neg_rat in (
+        "Not eligible pages exported.",
+        "Eligible pages not exported with provenance preserved.",
+        "No eligible pages exported.",
+    ):
+        b_neg = _complete_bundle()
+        b_neg["bundle"]["rationale_text"] = neg_rat
+        b_neg["bundle"]["bundle_seal"] = eeg.compute_bundle_seal(b_neg["bundle"])
+        rep_neg = eeg.evaluate_export_eligibility_guard(**b_neg)
+        assert rep_neg["verdict"] == "blocked_export_eligibility_violation", neg_rat
+        assert "negated_bundle_rationale_refused" in rep_neg["refusals"], neg_rat
+
+    # 3. No-source projection promotion flag:
+    # (a) Re-sealed contradictory partial->complete flip raises on no-source KG & projections.
+    b_p = _complete_bundle()
+    b_p["bundle_entries"][0] = eeg.build_bundle_entry_record(
+        entry_id="entry-1", run_id=b_p["run_id"], page_id="page-1",
+        source_page_digest=b_p["pages"][0]["content_digest"], exported_lifecycle_status="active",
+        provenance_carried=["citations", "lifecycle"], provenance_dropped=["cost"], recorded_at_utc=T_2,
+    )
+    b_p["bundle"] = eeg.build_bundle_record(
+        bundle_id="bundle-1", run_id=b_p["run_id"], format_name="json_bundle",
+        status_filter="default_eligible", bundle_marker="marker-export-bundle-1",
+        entries=b_p["bundle_entries"], pages=b_p["pages"], destination_id="dest-1",
+        exported_at_utc=T_3, rationale_text="Eligible pages exported with cost provenance dropped.",
+    )
+    rep_partial = eeg.evaluate_export_eligibility_guard(**b_p)
+    assert rep_partial["verdict"] == "export_partial"
+    flipped = copy.deepcopy(rep_partial)
+    flipped["complete_eligible"] = True
+    flipped["claim_blocked"] = False
+    flipped["evaluation_seal"] = eeg.compute_evaluation_seal(flipped)
+    for fn in (
+        eeg.export_export_eligibility_kg_triples,
+        eeg.project_to_portal_hub,
+        eeg.project_to_model_gateway,
+        eeg.project_to_policy_compile,
+    ):
+        with pytest.raises(eeg.ExportEligibilityFailure, match="rederivation_mismatch"):
+            fn(flipped)
+
+    # Even flipping verdict string to export_complete_verified while per-item audits retain provenance_dropped fails.
+    flipped_v = copy.deepcopy(rep_partial)
+    flipped_v["verdict"] = "export_complete_verified"
+    flipped_v["complete_eligible"] = True
+    flipped_v["partial"] = False
+    flipped_v["claim_blocked"] = False
+    flipped_v["provenance_incomplete"] = False
+    flipped_v["reasons"] = []
+    flipped_v["denominator"]["named_dropped_provenance_count"] = 0
+    flipped_v["evaluation_seal"] = eeg.compute_evaluation_seal(flipped_v)
+    with pytest.raises(eeg.ExportEligibilityFailure, match="rederivation_mismatch"):
+        eeg.project_to_portal_hub(flipped_v)
+
+    # (b) Even an internally consistent complete report projected WITHOUT verify_source never emits promotion flags.
+    b_ok = _complete_bundle()
+    rep_ok = eeg.evaluate_export_eligibility_guard(**b_ok)
+    p_hub_ns = eeg.project_to_portal_hub(rep_ok)
+    assert p_hub_ns["verification_mode"] == "unverifiable_no_source_records"
+    assert p_hub_ns["source_binding_verified"] is False
+    assert p_hub_ns["complete_eligible"] is False
+    assert p_hub_ns["complete_export_gate_passed"] is False
+    p_gw_ns = eeg.project_to_model_gateway(rep_ok)
+    assert p_gw_ns["complete_eligible"] is False
+    kg_ns = eeg.export_export_eligibility_kg_triples(rep_ok)
+    assert kg_ns["export_verification"] == "unverifiable_no_source_records"
+    assert {"subject": f"export_eligibility:{rep_ok['run_id']}", "predicate": "eeg_complete_eligible", "object": "false"} in kg_ns["triples"]
+
+    # 4a. Shrunk inventory + fleetwide/corpuswide scope without reference_inventory -> unknown_incomplete.
+    b_ws = _complete_bundle()
+    b_ws["inventory"]["expected_page_ids"] = ["page-1", "page-2"]
+    b_ws["inventory"]["expected_excluded_page_ids"] = []
+    b_ws["inventory"]["declared_total_pages"] = 2
+    b_ws["inventory"]["inventory_seal"] = eeg.compute_inventory_seal(b_ws["inventory"])
+    for scope_syn in ("fleetwide", "corpuswide", "entire_corpus"):
+        rep_ws = eeg.evaluate_export_eligibility_guard(**b_ws, declared_scope=scope_syn)
+        assert rep_ws["verdict"] == "unknown_incomplete", scope_syn
+        assert "whole_scope_missing_reference_inventory" in rep_ws["reasons"], scope_syn
+
+    # 4b. ingest_events None or [] -> unknown_incomplete (never complete).
+    for empty_ev in (None, []):
+        b_ev = _complete_bundle()
+        b_ev["ingest_events"] = empty_ev
+        rep_ev = eeg.evaluate_export_eligibility_guard(**b_ev)
+        assert rep_ev["verdict"] == "unknown_incomplete", empty_ev
+        assert "missing_ingest_events" in rep_ev["reasons"], empty_ev
+
+    # 4c. Marker-in-path re-ingest (fresh digest, no bundle_marker field) -> detected & blocked/flagged.
+    for mp in ("/external/marker-export-bundle-1.md", "/external/copy_bundle-1_rev.json", "/external/export_bundle_99.md"):
+        b_mp = _complete_bundle()
+        b_mp["ingest_events"].append(
+            eeg.build_ingest_event_record(
+                event_id="ev-path-marker",
+                run_id=b_mp["run_id"],
+                ingest_path=mp,
+                content_digest=eeg.compute_content_digest(f"Fresh digest for {mp}"),
+                counted_as_new_evidence=True,
+                recorded_at_utc=T_3,
+            )
+        )
+        rep_mp = eeg.evaluate_export_eligibility_guard(**b_mp)
+        assert rep_mp["verdict"] == "blocked_export_eligibility_violation", mp
+        assert rep_mp["reingest_detected"] is True, mp
+        assert "self_ingest_independence_collapse_refused" in rep_mp["refusals"], mp
+        ev_audit = next(a for a in rep_mp["ingest_event_audits"] if a["event_id"] == "ev-path-marker")
+        assert "marker_in_path" in ev_audit["matched_by"], mp
+
