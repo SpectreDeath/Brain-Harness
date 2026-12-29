@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 110,
+  "connection_count": 111,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1168,6 +1168,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/ingest_scope_gate_manifest.json",
       "expected_sha256": "707c67f579fb7ce39e3e6da6a3cf50583d8c59eb50255c99f411c3f5aeb26064",
       "bound_at_utc": "2026-12-29T17:00:00Z"
+    },
+    {
+      "name": "portal-hub-query-gap-honesty-manifest-json",
+      "ref": "conn:portal-hub-query-gap-honesty-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/query_gap_honesty_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/query_gap_honesty_manifest.json",
+      "expected_sha256": "94b19450406f7b10a32f447c07830b5292e46d9faeffb88db3bbbf1d9378f3e4",
+      "bound_at_utc": "2026-12-29T18:00:00Z"
     }
   ]
 }

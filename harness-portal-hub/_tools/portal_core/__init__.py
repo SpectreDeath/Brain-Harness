@@ -190,6 +190,13 @@ from .ingest_scope_gate import (
     evaluate_ingest_scope_manifest,
     run_ingest_scope_manifest,
 )
+from .query_gap_honesty import (
+    QUERY_GAP_FACET_SCHEMA,
+    QUERY_GAP_MANIFEST_SCHEMA,
+    QUERY_GAP_REPORT_SCHEMA,
+    evaluate_query_gap_manifest,
+    run_query_gap_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -399,6 +406,11 @@ __all__ = [
     "INGEST_SCOPE_REPORT_SCHEMA",
     "evaluate_ingest_scope_manifest",
     "run_ingest_scope_manifest",
+    "QUERY_GAP_FACET_SCHEMA",
+    "QUERY_GAP_MANIFEST_SCHEMA",
+    "QUERY_GAP_REPORT_SCHEMA",
+    "evaluate_query_gap_manifest",
+    "run_query_gap_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

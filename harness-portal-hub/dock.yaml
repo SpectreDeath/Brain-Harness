@@ -316,3 +316,15 @@ entrypoints:
         ingest-scope-gate fixtures/ingest_scope_gate_manifest.json --detail summary
       workdir: .
       expected_output: Case-IngestScopeGate-1
+  query-gap-honesty-fixtures:
+    description: Evaluate offline query decomposition + knowledge-gap honesty
+      (thin-result floor, inseparable gap callouts, proposal-only suggested
+      searches, unreachable peers in denominator, confidence bounds, global
+      evidence dedupe, closed-set polarity) across portal_hub, model_gateway,
+      and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        query-gap-honesty fixtures/query_gap_honesty_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-QueryGapHonesty-1

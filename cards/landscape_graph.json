@@ -2454,7 +2454,8 @@
         "contradiction-resolver",
         "retraction-derived-copies",
         "adversarial-demotion-gate",
-        "ingest-scope-gate"
+        "ingest-scope-gate",
+        "query-gap-honesty"
       ],
       "domain_tags": [
         "portal",
@@ -9705,6 +9706,17 @@
       ]
     },
     {
+      "recipe_id": "query_gap_honesty_kg_chain",
+      "path": "recipes/query_gap_honesty_kg_chain.json",
+      "description": "Evaluate offline query decomposition + knowledge-gap honesty (thin-result floor, inseparable gap callouts, proposal-only suggested searches, unreachable peers in denominator, confidence bounds, global evidence dedupe, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "queue_scheduler_kg_chain",
       "path": "recipes/queue_scheduler_kg_chain.json",
       "description": "Evaluate constraint queue scheduling with infeasibility certificates (feasible conservative proposal, incomplete unknown cost, infeasible dependency cycle, infeasible deadline before window, unknown solver timeout, unknown empty queue) across step_budget, budget_ledger, and time_window surfaces and fuse source-rederived verdicts verbatim into the Knowledge Graph.",
@@ -16505,5 +16517,5 @@
       }
     }
   ],
-  "landscape_sha256": "ec8de95b1f15beb89a20b51ce8c4975cb97bb109064016b5ef4db7648ba937dd"
+  "landscape_sha256": "0acf33d6fa72abf8b131a86903322f2362ddf819eab3784ad75d0e1bce697f9d"
 }

@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "query_gap_honesty_kg_chain",
+  "description": "Evaluate offline query decomposition + knowledge-gap honesty (thin-result floor, inseparable gap callouts, proposal-only suggested searches, unreachable peers in denominator, confidence bounds, global evidence dedupe, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify compound queries decompose into sub-questions with honest coverage verdicts, thin results emit inseparable gap callouts and proposal-only suggested searches, unreachable peers remain in the denominator, unknown confidence is never assumed high, and verdicts/counts project verbatim into KG triples.",
+    "tags": [
+      "query-gap-honesty",
+      "query-decomposition",
+      "synthadoc",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T18:00:00Z",
+    "last_receipt_id": "compb:d388e1bdb626119c2482a0da5309ddf45754b260f5575e8082516268934c9295",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "query_gap_honesty",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "query-gap-honesty",
+        "conn:portal-hub-query-gap-honesty-manifest-json",
+        "--as-of",
+        "2026-12-29T18:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "query_gap_honesty_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "query-gap-honesty",
+        "conn:portal-hub-query-gap-honesty-manifest-json",
+        "--as-of",
+        "2026-12-29T18:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of query decomposition verdicts, gap counts, unreachable peer counts, and confidence status."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.query_gap_honesty.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "query_gap_triples": {
+          "from": "query_gap_honesty.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived query-gap honesty verdicts, gap sub-questions, unreachable sources, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

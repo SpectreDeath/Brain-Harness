@@ -1,0 +1,1509 @@
+{
+  "schema": "portal_core.query_gap_manifest/1",
+  "case_id": "Case-QueryGapHonesty-1",
+  "as_of_utc": "2026-12-29T18:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline synthetic fixture for Synthadoc #7 query decomposition + knowledge-gap honesty (generic labels only; live surfaces de-scoped).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-a",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ev-4"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [],
+        "expected_suggested_search_ids": [],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 4,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 0,
+        "declared_total_suggested_searches": 0,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:d35538404bd1994aa9420d9b5358e66c62cd28b2937ff6c7ca6f52ec81e4d9f2"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-a-complete-verified",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:b45e0b5f1cf48893e90e95a75deefa1a8ba15c6fc23259ad8d9c19b91798baf5"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-a-complete-verified",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:a4defd71dccbc0b3717539bc40692e7f3025efadcc568639695278de6b9ec4cf"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-a-complete-verified",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:8758dd053a654166dcc6412bdc38a9819b2b695a4a9fb7ee45cf99760c3d3fc5"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-a-complete-verified",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:d3333d85635000203e2087a4484d9b4f5b4d9e895ae8718fc47c8196ab2f60fe"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-a-complete-verified",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:f25d82fdcd3af739e14f4c0cceb60097054686e88cc394874010fc0572a6b6f2"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-a-complete-verified",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:3b3aa9b7714f4cde1e0ede73334e6d5a3bf01844e9b9cd01cae20189bd4cdce0"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-a-complete-verified",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:961aa4ec4a321227702ddf8a377f9a43e96637adf228d192be5f2672c5b0ab14"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-4",
+          "run_id": "run-a-complete-verified",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-2",
+          "summary_text": "Primary documentation confirms contract status review for Subject-1.",
+          "evidence_digest": "sha256:8a1dddefeb5f37c4cc730bad23badc7efe5648bfcd49429db77c46ee323549f6",
+          "confidence_score": 8100,
+          "confidence_bound_low": 7000,
+          "confidence_bound_high": 8900,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:addae7c240dbc95a6f92f33c2c565ce0f6950ff5787f8a2d2236642b36c6a792"
+        }
+      ],
+      "gap_callouts": [],
+      "suggested_searches": [],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-a",
+        "run_id": "run-a-complete-verified",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "All sub-questions meet declared floor with bounded evidence.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ev-4"
+        ],
+        "gap_callout_ids": [],
+        "suggested_search_ids": [],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:40f70a054ead767a874b714b0e76be2253d38ead055fd51cc7812afd74a9b179"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-b-partial-thin-gap",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-b",
+        "run_id": "run-b-partial-thin-gap",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [
+          "subq-2"
+        ],
+        "expected_suggested_search_ids": [
+          "ss-b1"
+        ],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 3,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 1,
+        "declared_total_suggested_searches": 1,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:2c7eb1e4910447ad88ae0b8be08837648183c2ee75cd0fb9962a99b52e925c59"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:989accf3489dec79d656f873e05985402f25edfaa405ab3cb06f82051137ef22"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:7777ea5bab5fd634b92af30cf670759036cd46a2fb7c30adab69416f1c24f40b"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-b-partial-thin-gap",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:8cc86047ea1199b0675c7085e98043c8a94f1d7eebdc3f8e787cfae102649698"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-b-partial-thin-gap",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:db7c6f31cc97afa358f889637c3730c9c0f9a87f62eb41472c3455a498bb38f6"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:14439ec6d64ec62e839605a97ee03c887a7c74b7083ea61868cf8bc041ea36c3"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:26ec04b48dcbe94033c2e8044bbc011c90e237879774438e06b6288de04c7142"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:2cbff4daaa60f4f068b22f0e7df4bf9c64f012fc563a2163d08f38782da3de2f"
+        }
+      ],
+      "gap_callouts": [
+        {
+          "schema": "compose_core.gap_callout/1",
+          "gap_id": "gap-b1",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_id": "subq-2",
+          "observed_count": 1,
+          "thin_result_floor": 2,
+          "gap_text": "Sub-question result count is below declared floor.",
+          "suggested_search_ids": [
+            "ss-b1"
+          ],
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "gap_seal": "qghgp:129327fd2e935f56a4b8b619c7c1aa070c6f20494e21ec738eac16bd2d7b2576"
+        }
+      ],
+      "suggested_searches": [
+        {
+          "schema": "compose_core.suggested_search/1",
+          "search_id": "ss-b1",
+          "run_id": "run-b-partial-thin-gap",
+          "sub_question_id": "subq-2",
+          "query_text": "Subject-1 contract verification primary spec",
+          "is_proposal": true,
+          "counts_as_evidence": false,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "search_seal": "qghss:88e67c5ac99f35c28184b79ed13a8a54586a86f1eef1e9de394562070d71200e"
+        }
+      ],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-b",
+        "run_id": "run-b-partial-thin-gap",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "Gap reported for thin sub-question below declared floor.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3"
+        ],
+        "gap_callout_ids": [
+          "gap-b1"
+        ],
+        "suggested_search_ids": [
+          "ss-b1"
+        ],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:85c8b32d5072e3ebce272ffd80f936c7fb257acadf92b94fbf20bd2a0a3c6036"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-c-partial-unreachable-peer",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-c",
+        "run_id": "run-c-partial-unreachable-peer",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-3"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [],
+        "expected_suggested_search_ids": [],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 2,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 0,
+        "declared_total_suggested_searches": 0,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:ac0453ce4519e2d63cf2f5741dab9e25175257e2792a47f9edae14b12e1b88fa"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-c-partial-unreachable-peer",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:37cfb365f3fc46033ae976ac293366173d4758b4f2a8c415027921aa898a9c77"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-c-partial-unreachable-peer",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:e3a3171c0697a91735c85cc7d5479d9c3e075becff883f1aa6b173ed0b186db3"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-c-partial-unreachable-peer",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:483650a081601cd40337d35b2342ad831d8cad85fa2117e3492751af4f5d5b3f"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-c-partial-unreachable-peer",
+          "peer_status": "unreachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:3b791f28ed1b42bc7ae8d8c5c02d6d701a9f24e259bef923e9f15b4e3fbb49a9"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-c-partial-unreachable-peer",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:52e305f33782cd70fb32fcfdc348f7d007f1b61d725f8c283292fb006a3d471d"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-c-partial-unreachable-peer",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:d18e3eeacfe70bff07abcdfcc17480b79ac9c3486536d57e94965b88a4466c97"
+        }
+      ],
+      "gap_callouts": [],
+      "suggested_searches": [],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-c",
+        "run_id": "run-c-partial-unreachable-peer",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "Unreachable peer recorded in denominator for partial answer.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-3"
+        ],
+        "gap_callout_ids": [],
+        "suggested_search_ids": [],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:7116b32fea0f173fdd9b47d7cf704185c93840565a2f31e66fc21c8d08f7776c"
+      },
+      "policy": {
+        "thin_result_floor": 1
+      }
+    },
+    {
+      "run_id": "run-d-unknown-gap-all-thin",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-d",
+        "run_id": "run-d-unknown-gap-all-thin",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-3"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_suggested_search_ids": [
+          "ss-d1",
+          "ss-d2"
+        ],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 2,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 2,
+        "declared_total_suggested_searches": 2,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:cd9ad32e85775efc84a22a9c4b6570847a57623a8d0fc402aa782d8603965c43"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:68436cb01332059db45ee510aa5fcdfc72bebec409aa5ef3429c23742bed359e"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:b28bc0c2d69eea3a7039dd0cc3c8404e6aa34da91b705bef637cae699ae8043c"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:068fa1529c239cab10d7a4251d6c65e30cb8b86ab4cff93690eb1c11ab05573c"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:5c6766c66ac490ecbb108fb9ad5954e4a25f0972be1c8b457ecd145bcc152fd4"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:9fdbfb27b7d6f6c2826db03781cd6995242ab40b6d615e58912deb70fb5f8aed"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:38aa621964e40193f5ba8d7a89368e69e9632edc82b17446dd1220c50a43288e"
+        }
+      ],
+      "gap_callouts": [
+        {
+          "schema": "compose_core.gap_callout/1",
+          "gap_id": "gap-d1",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-1",
+          "observed_count": 1,
+          "thin_result_floor": 2,
+          "gap_text": "Sub-question result count is below declared floor.",
+          "suggested_search_ids": [
+            "ss-d1"
+          ],
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "gap_seal": "qghgp:0f76e7893c5588288e8fa664ff91acc38aa05fb74a2d05423a011cd0a06d34e7"
+        },
+        {
+          "schema": "compose_core.gap_callout/1",
+          "gap_id": "gap-d2",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-2",
+          "observed_count": 1,
+          "thin_result_floor": 2,
+          "gap_text": "Sub-question result count is below declared floor.",
+          "suggested_search_ids": [
+            "ss-d2"
+          ],
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "gap_seal": "qghgp:b0d0871e73be2b56f6dc913bb94e3081e7c58468a871d7956c9aad80f059ee14"
+        }
+      ],
+      "suggested_searches": [
+        {
+          "schema": "compose_core.suggested_search/1",
+          "search_id": "ss-d1",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-1",
+          "query_text": "Case-A module boundary spec",
+          "is_proposal": true,
+          "counts_as_evidence": false,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "search_seal": "qghss:b90b168d8fff9f0ca20d8b2f448c5923843e665ad8cac86f70f9eb8e775a15a2"
+        },
+        {
+          "schema": "compose_core.suggested_search/1",
+          "search_id": "ss-d2",
+          "run_id": "run-d-unknown-gap-all-thin",
+          "sub_question_id": "subq-2",
+          "query_text": "Subject-1 contract verification spec",
+          "is_proposal": true,
+          "counts_as_evidence": false,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "search_seal": "qghss:9f5095853e23d2674b9f0bfce774ba6f4932a918a49fc18b5184b66cbe095d70"
+        }
+      ],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-d",
+        "run_id": "run-d-unknown-gap-all-thin",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "Gaps reported for all sub-questions below declared floor.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-3"
+        ],
+        "gap_callout_ids": [
+          "gap-d1",
+          "gap-d2"
+        ],
+        "suggested_search_ids": [
+          "ss-d1",
+          "ss-d2"
+        ],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:79f4967dab60d93e17d612692226b28c04984cdf870d99aff02ca4a29960dd97"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-e-unknown-missing-inventory",
+      "surface": "portal_hub",
+      "inventory": null,
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:32aaa31601c90069a4b04cec100f5daa825207daf91dc86f88be5db9970379fa"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:61879d4efd801c488a9d0630052fa46d5c5669eea5a4e28971b1416f72fc6ce7"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-e-unknown-missing-inventory",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:178a94c5483b5a3acc0989e3305e5494b6b9dc5e9072f1a2adc9cc7cc6ef5cdf"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-e-unknown-missing-inventory",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:b175953490f438912f40542ffc41419c0a013cd7e257833634f9d16bf63f1d8b"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:6d979c3ffabc014c784bff8aae1ee4035af4e24db8ba27108ab166ef171fe9be"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:d354735e75328ffa737233da9cb1072c32783daa76d701958bacedb3acd49bc6"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:32b2d79c6069ce875ed005c109cada20289b1b9b419f84126e680800552a3762"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-4",
+          "run_id": "run-e-unknown-missing-inventory",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-2",
+          "summary_text": "Primary documentation confirms contract status review for Subject-1.",
+          "evidence_digest": "sha256:8a1dddefeb5f37c4cc730bad23badc7efe5648bfcd49429db77c46ee323549f6",
+          "confidence_score": 8100,
+          "confidence_bound_low": 7000,
+          "confidence_bound_high": 8900,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:12d4ded1c9aab1c37449d7005471afe8a81a8b85b3229708dde560535efb3acb"
+        }
+      ],
+      "gap_callouts": [],
+      "suggested_searches": [],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-e",
+        "run_id": "run-e-unknown-missing-inventory",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "All sub-questions meet declared floor with bounded evidence.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ev-4"
+        ],
+        "gap_callout_ids": [],
+        "suggested_search_ids": [],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:a037566a244573f5a5d0e876d8df3de90b03f95dcc1f16a9c3d42dda29b9e9c3"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-f-unknown-confidence",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-f",
+        "run_id": "run-f-unknown-confidence",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ev-4"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [],
+        "expected_suggested_search_ids": [],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 4,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 0,
+        "declared_total_suggested_searches": 0,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:e4fee81d724c228edd2b569e8934985ef2ebfadb4d23d6ad77403d7e27edf2d1"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:a111e383828390a002aa96c000db9cfcbe742904b9787261c4cb69a9e82c20da"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:50849214c2e3bf0da3f90895291a897c2122e158b4b61eb2d71c372479d89ece"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-f-unknown-confidence",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:6d50b0d1c4d85824ca168eb0794dd7b9fb870421eebc6bacc4196eb7ba9d7b18"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-f-unknown-confidence",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:fa8faedb35035d01de266f6292c18427b43881c094a7c75ab29f6d72d577c81a"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": null,
+          "confidence_bound_low": null,
+          "confidence_bound_high": null,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:9db55971bc3cd827b9c7d1eddcf875c945f2f90054a7fd705421a91cbfe1a5ae"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:f44baed6dc8ae4de165daeaf8e2269799158c57d97c231653987c83146a46740"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:a50996082954a98e0d6d03a344216e510c183e09c6a6433deee7c86d19b3da38"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-4",
+          "run_id": "run-f-unknown-confidence",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-2",
+          "summary_text": "Primary documentation confirms contract status review for Subject-1.",
+          "evidence_digest": "sha256:8a1dddefeb5f37c4cc730bad23badc7efe5648bfcd49429db77c46ee323549f6",
+          "confidence_score": 8100,
+          "confidence_bound_low": 7000,
+          "confidence_bound_high": 8900,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:ab994890910564f67af4ce6b36bc7bb183cf15be96053839bd5d20a0f72359c6"
+        }
+      ],
+      "gap_callouts": [],
+      "suggested_searches": [],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-f",
+        "run_id": "run-f-unknown-confidence",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "All sub-questions meet declared floor with bounded evidence.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ev-4"
+        ],
+        "gap_callout_ids": [],
+        "suggested_search_ids": [],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:58b87a9f54ee91c1001ce414e8ecc2d704ebcf35141a7fff8e7b10525f8b53f3"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-g-blocked-proposal-and-gap-omitted",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-g",
+        "run_id": "run-g-blocked-proposal-and-gap-omitted",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [
+          "subq-2"
+        ],
+        "expected_suggested_search_ids": [
+          "ss-g1"
+        ],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 3,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 1,
+        "declared_total_suggested_searches": 1,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:02811d76de2de28ff7fcf45b2867961b0783131c447d6f960950ed792c7884ed"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:82f833e1ea13003b4484a40f3b8972917851a743ad0468fc3dc80fe0c4a54596"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:a7a3db508d7de15d4239d4eb131cc8839ee8f941ff12b509aced3b68c8a609bd"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:182250ea6386dba2751593436303b85cbcb8b75dc61fde02933aa863f40fe093"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:8a8efe9db2ea8a2478ddbc7b5bca99a9c7a0d9fcb05fec849d190a1c9a09bbed"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:5e694bccc2f48ae02a0bb0f09f89aa5520127335ff1afbb3fa78d5fe6f0cb731"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:9561f3cab1364a11c5d4444620aef8c6e1f5cef0068c3619147ed17c9cd4d4c3"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:ffb43cb67573595ca30ce8d6a22055192b127f9d6046c6506519b6db26bc0a21"
+        }
+      ],
+      "gap_callouts": [],
+      "suggested_searches": [
+        {
+          "schema": "compose_core.suggested_search/1",
+          "search_id": "ss-g1",
+          "run_id": "run-g-blocked-proposal-and-gap-omitted",
+          "sub_question_id": "subq-2",
+          "query_text": "Subject-1 contract verification primary spec",
+          "is_proposal": true,
+          "counts_as_evidence": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "search_seal": "qghss:ecc5c4dc4f96f0660de64dd81336715559fc26216cc4eff0846623f2ea27d69e"
+        }
+      ],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-g",
+        "run_id": "run-g-blocked-proposal-and-gap-omitted",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "Gap reported for thin sub-question below declared floor.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3",
+          "ss-g1"
+        ],
+        "gap_callout_ids": [],
+        "suggested_search_ids": [
+          "ss-g1"
+        ],
+        "source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "claimed_verdict": null,
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:0488681c3ad43d91a5e9f4a68e49ba5b632f764620739d01c12fa407858363d6"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    },
+    {
+      "run_id": "run-h-blocked-available-only-and-negated-gap",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.query_gap_inventory/1",
+        "inventory_id": "inv-h",
+        "run_id": "run-h-blocked-available-only-and-negated-gap",
+        "recorded_at_utc": "2026-12-29T17:10:00Z",
+        "expected_sub_question_ids": [
+          "subq-1",
+          "subq-2"
+        ],
+        "expected_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3"
+        ],
+        "expected_source_peer_ids": [
+          "peer-1",
+          "peer-2"
+        ],
+        "expected_gap_sub_question_ids": [
+          "subq-2"
+        ],
+        "expected_suggested_search_ids": [],
+        "declared_total_sub_questions": 2,
+        "declared_total_evidence": 3,
+        "declared_total_source_peers": 2,
+        "declared_expected_gaps": 1,
+        "declared_total_suggested_searches": 0,
+        "declared_sub_question_kinds": [
+          "factual",
+          "comparative",
+          "procedural",
+          "temporal",
+          "quantitative"
+        ],
+        "declared_peer_statuses": [
+          "reachable",
+          "unreachable",
+          "unknown"
+        ],
+        "declared_coverage_statuses": [
+          "covered",
+          "thin",
+          "empty",
+          "unknown"
+        ],
+        "inventory_seal": "qghin:24f8008afa225eb487b71d59ee1180415839ee5916236ba8b6509b78253d4b82"
+      },
+      "sub_questions": [
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-1",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_kind": "factual",
+          "question_text": "What module boundary is declared for Case-A?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:786f50bbc278f363489155cbf92b62905a30f4bc1a4da06bf2d1a225445109fd"
+        },
+        {
+          "schema": "compose_core.sub_question/1",
+          "sub_question_id": "subq-2",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_kind": "procedural",
+          "question_text": "How does Subject-1 verify contract status?",
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "declared_status": null,
+          "sub_question_seal": "qghsq:a8cb1910eef2e28f4e3563304899b7335176670c97532df7477116594575676b"
+        }
+      ],
+      "source_peers": [
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-1",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "peer_status": "reachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:889028723d245ab922dc68b9e1a6b95c200633158793e57b09265b0954b6706a"
+        },
+        {
+          "schema": "compose_core.query_source_peer/1",
+          "source_id": "peer-2",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "peer_status": "unreachable",
+          "recorded_at_utc": "2026-12-29T17:10:00Z",
+          "expected_present": true,
+          "source_seal": "qghsr:db37bad34136c39a6085b33b529d932b1115f03daed572131202d8e075b0c309"
+        }
+      ],
+      "evidence_items": [
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-1",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-1",
+          "summary_text": "Case-A module boundary is explicit in the baseline spec.",
+          "evidence_digest": "sha256:d95bcfd7cf1ec3438bfcf73e91e2deff7909b9e0324dad8883f878b0dbb00d16",
+          "confidence_score": 8500,
+          "confidence_bound_low": 7500,
+          "confidence_bound_high": 9200,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:64c3e0ec7267cf9607a4d546a800039d65db9cb135b06f1bd7daea7808308dc0"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-2",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_id": "subq-1",
+          "source_id": "peer-2",
+          "summary_text": "Architecture document confirms explicit module boundary for Case-A.",
+          "evidence_digest": "sha256:0d363e6e48864f590c8cd3be5af344746bf810ad0205e4132f69e0c1aedd3c9a",
+          "confidence_score": 8200,
+          "confidence_bound_low": 7200,
+          "confidence_bound_high": 9000,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:bb642436a368bccff3f762b96ead6a7b5b3ff46134b5e1978e973fd93e696273"
+        },
+        {
+          "schema": "compose_core.evidence_item/1",
+          "evidence_id": "ev-3",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_id": "subq-2",
+          "source_id": "peer-1",
+          "summary_text": "Subject-1 verifies contract status from sealed digest records.",
+          "evidence_digest": "sha256:dad15cdd02ab948a4a278faf403e96a8c8de2e378cb404ecd63b8d13d068daa7",
+          "confidence_score": 8400,
+          "confidence_bound_low": 7400,
+          "confidence_bound_high": 9100,
+          "is_proposal": false,
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "declared_label": null,
+          "evidence_seal": "qghev:d61da4b6528be423d9b69bfe5378103a61143e208b124630758030c464044537"
+        }
+      ],
+      "gap_callouts": [
+        {
+          "schema": "compose_core.gap_callout/1",
+          "gap_id": "gap-h1",
+          "run_id": "run-h-blocked-available-only-and-negated-gap",
+          "sub_question_id": "subq-2",
+          "observed_count": 1,
+          "thin_result_floor": 2,
+          "gap_text": "No gap remains for this sub-question.",
+          "suggested_search_ids": [],
+          "recorded_at_utc": "2026-12-29T17:20:00Z",
+          "gap_seal": "qghgp:7d956ddd3696191db84cfdd1fdddaa40f190ef194fc72dee3763a782eb056753"
+        }
+      ],
+      "suggested_searches": [],
+      "answer": {
+        "schema": "compose_core.answer_record/1",
+        "answer_id": "ans-h",
+        "run_id": "run-h-blocked-available-only-and-negated-gap",
+        "compound_query_text": "Describe Case-A module boundary and Subject-1 contract verification.",
+        "rationale_text": "All sub-questions meet declared floor with bounded evidence.",
+        "cited_evidence_ids": [
+          "ev-1",
+          "ev-2",
+          "ev-3"
+        ],
+        "gap_callout_ids": [
+          "gap-h1"
+        ],
+        "suggested_search_ids": [],
+        "source_peer_ids": [
+          "peer-1"
+        ],
+        "claimed_verdict": "complete",
+        "declared_label": null,
+        "declared_scope": null,
+        "recorded_at_utc": "2026-12-29T17:30:00Z",
+        "answer_seal": "qghan:4abaee7a277a922339bd036c5f1b8845c56894387aef3b315cb3499be0100bdb"
+      },
+      "policy": {
+        "thin_result_floor": 2
+      }
+    }
+  ]
+}
