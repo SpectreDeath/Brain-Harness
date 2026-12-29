@@ -2452,7 +2452,8 @@
         "claim-citation-audit",
         "knowledge-lifecycle",
         "contradiction-resolver",
-        "retraction-derived-copies"
+        "retraction-derived-copies",
+        "adversarial-demotion-gate"
       ],
       "domain_tags": [
         "portal",
@@ -8956,6 +8957,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "adversarial_demotion_gate_kg_chain",
+      "path": "recipes/adversarial_demotion_gate_kg_chain.json",
+      "description": "Evaluate offline adversarial warning demotion gate (threshold-disabled trap declared, preservation/repromotion, reviewer independence, inventory completeness, metamorphic polarity & claim shapes) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16481,5 +16493,5 @@
       }
     }
   ],
-  "landscape_sha256": "321ab18558cfada201079d729fba477045dde20fe8a48480798a6f2d74d25154"
+  "landscape_sha256": "f97c1e2daf628b9a6c047d29661db44a83745e385ecb721249cc51077a636ba2"
 }

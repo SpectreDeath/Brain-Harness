@@ -33,6 +33,7 @@ from portal_core.claim_citation_audit import run_claim_citation_manifest  # noqa
 from portal_core.knowledge_lifecycle import run_knowledge_lifecycle_manifest  # noqa: E402
 from portal_core.contradiction_resolver import run_contradiction_resolver_manifest  # noqa: E402
 from portal_core.retraction_derived_copies import run_retraction_manifest  # noqa: E402
+from portal_core.adversarial_demotion_gate import run_demotion_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -199,6 +200,11 @@ def main(argv: list[str] | None = None) -> int:
     p_rdc.add_argument("--as-of", default=None)
     p_rdc.add_argument("--detail", default="summary")
 
+    p_adg = sub.add_parser("adversarial-demotion-gate")
+    p_adg.add_argument("manifest")
+    p_adg.add_argument("--as-of", default=None)
+    p_adg.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -272,6 +278,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_contradiction_resolver_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "retraction-derived-copies":
             out = run_retraction_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "adversarial-demotion-gate":
+            out = run_demotion_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

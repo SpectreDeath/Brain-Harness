@@ -1,0 +1,948 @@
+{
+  "schema": "portal_core.demotion_manifest/1",
+  "case_id": "Case-AdversarialDemotionGate-1",
+  "as_of_utc": "2026-12-29T16:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic fixture for Synthadoc #5 adversarial warning demotion gate (offline records only, zero external code/text).",
+  "cases": [
+    {
+      "run_id": "run-a-clean-warning-free",
+      "surface": "portal_hub",
+      "declared_label": "warning_free",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-a",
+        "run_id": "run-a-clean-warning-free",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-1",
+          "page-1-draft",
+          "page-1-arch",
+          "page-1-contra"
+        ],
+        "expected_eligible_page_ids": [
+          "page-1"
+        ],
+        "declared_total_pages": 4,
+        "declared_expected_warnings": 0,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1",
+          "reviewer-2"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:b661f32501410fbd372fcbfb910972d048dbbf9ffaf8a1147a41bdc5796e39a7"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-1",
+          "run_id": "run-a-clean-warning-free",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Subject-1 reference notes reviewed for Case-A.",
+          "content_digest": "sha256:5621b29fa4598e25e651d541de7b4962b5d75431f8ed9a2e4bd23447ff88cf85",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:21019c3f6878fb0cbecc3a26e76c35132ac7af21db272842285a587a86b6af3c"
+        },
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-1-draft",
+          "run_id": "run-a-clean-warning-free",
+          "page_state": "draft",
+          "author_id": "author-2",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Draft summary awaiting edit.",
+          "content_digest": "sha256:1fd3c6af8a52ac7ac29ee8651b59748c257f78ed1412e8a818b3425e11fff050",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:6ede0277c877c54701bbb36fe552de53ca26cbe87ef46c953668cf1289cacfc1"
+        },
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-1-arch",
+          "run_id": "run-a-clean-warning-free",
+          "page_state": "archived",
+          "author_id": "author-2",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Archived historical snapshot for Case-A.",
+          "content_digest": "sha256:bdc6d56ce943b145fddd558e8d5241f33a3751f6e724fb40ca407e1ae96c8219",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:40e229e6e4be6da9337ba6e1b750196d48dc4a2e55bee2628aa7bea2a48ada3d"
+        },
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-1-contra",
+          "run_id": "run-a-clean-warning-free",
+          "page_state": "contradicted",
+          "author_id": "author-2",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Prior contradicted page retained in history.",
+          "content_digest": "sha256:62efe75f9cf5de4be32c5607dc3d5bf91289a408694c192a08aae56084ce3808",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:d102c9f74e292c1c2c4d53c68477c902c1e2b63f2231cecf15d10df57df10051"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-a1",
+          "run_id": "run-a-clean-warning-free",
+          "page_id": "page-1",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:5621b29fa4598e25e651d541de7b4962b5d75431f8ed9a2e4bd23447ff88cf85",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 0,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:db8f446d6a979004c3669a0b06668c474555b972a15e3466e5b703f745495679"
+        }
+      ],
+      "warnings": [],
+      "demotions": [],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-b-demoted-preserved",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-b",
+        "run_id": "run-b-demoted-preserved",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-2"
+        ],
+        "expected_eligible_page_ids": [
+          "page-2"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 2,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1",
+          "reviewer-2"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:ce1dc530d30d4d03881b9b6122f273e21f4dec513ef59c75e2f188b1cc7ff053"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-2",
+          "run_id": "run-b-demoted-preserved",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Subject-2 asserts guaranteed outcomes for Case-B.",
+          "content_digest": "sha256:920d27ce19db3aa042ab3acb05e60d9ee7e1d3b869e89a9f54c4dd9935fff86a",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:145b116357833de0b0cb6cebd4a109cf5f5a9898024fbad3dfd1c691ebf22a9e"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-b1",
+          "run_id": "run-b-demoted-preserved",
+          "page_id": "page-2",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:920d27ce19db3aa042ab3acb05e60d9ee7e1d3b869e89a9f54c4dd9935fff86a",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [
+            "superlative_claim"
+          ],
+          "observed_warning_count": 2,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:914d22c57c67ca6a43c92c4d9da3c390e25387f50f5cbec8dcad62f9abdf4bb5"
+        }
+      ],
+      "warnings": [
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-b1",
+          "run_id": "run-b-demoted-preserved",
+          "page_id": "page-2",
+          "warning_class": "unsupported_superlative",
+          "claim_digest": "sha256:209d7121d8d6999ae3bb7e6af6bc33dac44df8cbade98db8cd38c6cb79985197",
+          "claim_text": "Subject-2 guarantees outcomes for Case-B.",
+          "warning_text": "Claim uses unsupported superlative wording.",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:58979cc13df57331e80e6e8e4cf1ba22a3cab1d851b2c8a2674adae27585ba00"
+        },
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-b2",
+          "run_id": "run-b-demoted-preserved",
+          "page_id": "page-2",
+          "warning_class": "overstated_claim",
+          "claim_digest": "sha256:3611e4529ce50e41826625ba80c4990e5a04dec899964abdec8b60c05d3344df",
+          "claim_text": "Case-B covers every edge scenario.",
+          "warning_text": "Claim is overstated relative to cited evidence.",
+          "reviewer_id": "reviewer-2",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:c99f7f73a2145f746e7439882b420016d18b7de1649392b6ddfe0940e1154db8"
+        }
+      ],
+      "demotions": [
+        {
+          "schema": "compose_core.demotion_record/1",
+          "demotion_id": "dm-b1",
+          "run_id": "run-b-demoted-preserved",
+          "page_id": "page-2",
+          "prior_state": "active",
+          "new_state": "contradicted",
+          "recorded_at_utc": "2026-12-29T15:30:00Z",
+          "warning_ids": [
+            "w-b1",
+            "w-b2"
+          ],
+          "warning_count": 2,
+          "threshold_applied": 2,
+          "reason_text": "Auto-demoted to contradicted: 2 valid adversarial warnings >= threshold 2.",
+          "content_preserved": true,
+          "warnings_preserved": true,
+          "history_preserved": true,
+          "pre_content_digest": "sha256:920d27ce19db3aa042ab3acb05e60d9ee7e1d3b869e89a9f54c4dd9935fff86a",
+          "post_content_digest": "sha256:920d27ce19db3aa042ab3acb05e60d9ee7e1d3b869e89a9f54c4dd9935fff86a",
+          "demotion_seal": "adgdm:e2205f754859316a84ad3012e14bf192ceeedd11d0d0d653cc67260d24b2a67f"
+        }
+      ],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-c-repromoted-evidence",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-c",
+        "run_id": "run-c-repromoted-evidence",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-3",
+          "page-3-ok"
+        ],
+        "expected_eligible_page_ids": [
+          "page-3-ok"
+        ],
+        "declared_total_pages": 2,
+        "declared_expected_warnings": 2,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1",
+          "reviewer-2"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:72f3aeb65151b6a8f4080dc0e4657a6a8aabcca99ef636d84930fff0f6d22cea"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-3",
+          "run_id": "run-c-repromoted-evidence",
+          "page_state": "contradicted",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-C page awaiting re-promotion verification.",
+          "content_digest": "sha256:5352d1c402f938b378c0544fe6df1c0e628c4c0aeb44e37dc8064f4d6bef6ce1",
+          "prior_demotion_id": "dm-c1",
+          "prior_warning_ids": [
+            "w-c1",
+            "w-c2"
+          ],
+          "history": [],
+          "page_seal": "adgpg:2bc8349a769e175258c12016009482aea0b4e3dfccdc01de5f8605c5990aaccd"
+        },
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-3-ok",
+          "run_id": "run-c-repromoted-evidence",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-C companion clean summary notes.",
+          "content_digest": "sha256:11e47ece73b8be410795596bddad2599ca4d25d1ad7e5112b9e42de7b797132a",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:e6ec5332281fd04df397efa4890c3f31f4b1e8718ce665cd2ecac842c5e4a322"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-c2",
+          "run_id": "run-c-repromoted-evidence",
+          "page_id": "page-3-ok",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:11e47ece73b8be410795596bddad2599ca4d25d1ad7e5112b9e42de7b797132a",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 0,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:67d3b62ab62085434b15c47b975a35f10f3c739ef4065a583e16c799a8421434"
+        }
+      ],
+      "warnings": [
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-c1",
+          "run_id": "run-c-repromoted-evidence",
+          "page_id": "page-3",
+          "warning_class": "overstated_claim",
+          "claim_digest": "sha256:e06643523cc4dfdeff1712a407f029358d6d3c491864e25f0ea4d43b40b2a2c6",
+          "claim_text": "Prior overstated Case-C claim.",
+          "warning_text": "Prior claim overstated scope.",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:10:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:953f8c10f806e4ae6cad50b458314e27efd26b7e37d7709a1f2ac9c686110e2c"
+        },
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-c2",
+          "run_id": "run-c-repromoted-evidence",
+          "page_id": "page-3",
+          "warning_class": "contestable_fact",
+          "claim_digest": "sha256:5c61d79167cf8812a2749d249fca5dcf581a249afbc87d7e9c5cd4cb2c3d37d6",
+          "claim_text": "Prior contestable Case-C fact.",
+          "warning_text": "Prior fact lacked qualifier.",
+          "reviewer_id": "reviewer-2",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:10:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:d22c9aedac4542502ea5cb87960ceefca088e357b6d7812a647bca36521d2cc4"
+        }
+      ],
+      "demotions": [
+        {
+          "schema": "compose_core.demotion_record/1",
+          "demotion_id": "dm-c1",
+          "run_id": "run-c-repromoted-evidence",
+          "page_id": "page-3",
+          "prior_state": "active",
+          "new_state": "contradicted",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "warning_ids": [
+            "w-c1",
+            "w-c2"
+          ],
+          "warning_count": 2,
+          "threshold_applied": 2,
+          "reason_text": "Auto-demoted to contradicted: 2 valid adversarial warnings >= threshold 2.",
+          "content_preserved": true,
+          "warnings_preserved": true,
+          "history_preserved": true,
+          "pre_content_digest": "sha256:5352d1c402f938b378c0544fe6df1c0e628c4c0aeb44e37dc8064f4d6bef6ce1",
+          "post_content_digest": "sha256:5352d1c402f938b378c0544fe6df1c0e628c4c0aeb44e37dc8064f4d6bef6ce1",
+          "demotion_seal": "adgdm:06e0b570b85686d6da81d8f7f657b8a4b44791f38ec842d90f422741784ced20"
+        }
+      ],
+      "repromotions": [
+        {
+          "schema": "compose_core.demotion_repromotion/1",
+          "repromotion_id": "rp-c1",
+          "run_id": "run-c-repromoted-evidence",
+          "page_id": "page-3",
+          "demotion_id": "dm-c1",
+          "reviewer_id": "reviewer-2",
+          "recorded_at_utc": "2026-12-29T15:40:00Z",
+          "addressed_claim_digests": [
+            "sha256:e06643523cc4dfdeff1712a407f029358d6d3c491864e25f0ea4d43b40b2a2c6",
+            "sha256:5c61d79167cf8812a2749d249fca5dcf581a249afbc87d7e9c5cd4cb2c3d37d6"
+          ],
+          "addressed_warning_ids": [
+            "w-c1",
+            "w-c2"
+          ],
+          "evidence_digest": "sha256:1a0c3ce17406d6f3643df645c9be38f3b2ff2b88738220ddffce318fbf1be135",
+          "evidence_text": "Both prior warnings addressed with revised evidence records.",
+          "threshold_edit_only": false,
+          "repromotion_seal": "adgrp:4258b264ade3771548abf2179f162eade8a5850a40cdeb9de032b7222df3c2fc"
+        }
+      ],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-d-partial-unaudited",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-d",
+        "run_id": "run-d-partial-unaudited",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-4"
+        ],
+        "expected_eligible_page_ids": [
+          "page-4"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 0,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:08a66976df287c0a32109b6d98f3d69ae1e71f205c768a29704800c2b62409c7"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-4",
+          "run_id": "run-d-partial-unaudited",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-D eligible page awaiting audit.",
+          "content_digest": "sha256:286d1dbcb34fc120ec4681e7a1328ec3635c796d9e93bcbdef6279e8d9cecbe4",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:19dbf2e85329c136b395c7973b3c93e2f5bf1072736ec9a27ee9b4ba51906095"
+        }
+      ],
+      "page_audits": [],
+      "warnings": [],
+      "demotions": [],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-e-gate-disabled-zero",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-e",
+        "run_id": "run-e-gate-disabled-zero",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-5"
+        ],
+        "expected_eligible_page_ids": [
+          "page-5"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 0,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:671552c6ed4bd8b9863cfa230c2110441e1568152d6975101cb9b18e69430e69"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-5",
+          "run_id": "run-e-gate-disabled-zero",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-E page evaluated with disabled threshold.",
+          "content_digest": "sha256:ed56f888b93de8e0c0af557011cdc270c659823336bcbbc3bf20c0859385ff60",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:a5034c57db10b29bf232e781afa9decc995437a257309457f79528dfb3448e1b"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-e1",
+          "run_id": "run-e-gate-disabled-zero",
+          "page_id": "page-5",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:ed56f888b93de8e0c0af557011cdc270c659823336bcbbc3bf20c0859385ff60",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 0,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:b3cfa82a135f3597638295ca1611d542dcd7828f730773e5f53e9cd3efb62e1c"
+        }
+      ],
+      "warnings": [],
+      "demotions": [],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 0
+      }
+    },
+    {
+      "run_id": "run-f-unknown-claim-shape",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-f",
+        "run_id": "run-f-unknown-claim-shape",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-6"
+        ],
+        "expected_eligible_page_ids": [
+          "page-6"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 0,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:f41ce34d3f63ee34fbccbf4d0c9f68346242aa31d8ba64a9b6090c56dc33bb46"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-6",
+          "run_id": "run-f-unknown-claim-shape",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-F outcome is g u a r a n t e e d safe.",
+          "content_digest": "sha256:5d042f1a48c6d509dd395e0579f5bb12caa68bd6a65f16111f9bb071674edea6",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:f94cce32f5e38a290fb415b53b9737da9cacae32e8f7b2c71a61245b0a0a9f53"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-f1",
+          "run_id": "run-f-unknown-claim-shape",
+          "page_id": "page-6",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:5d042f1a48c6d509dd395e0579f5bb12caa68bd6a65f16111f9bb071674edea6",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 0,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:620e4a142727b3c706dccab890ace2d5a93d2a7fe256cdec4cbbf94e80684334"
+        }
+      ],
+      "warnings": [],
+      "demotions": [],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-g-blocked-self-review-dup",
+      "surface": "portal_hub",
+      "declared_label": "clean",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-g",
+        "run_id": "run-g-blocked-self-review-dup",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-7"
+        ],
+        "expected_eligible_page_ids": [
+          "page-7"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 2,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "author-1",
+          "reviewer-1"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:6e9916731550cd7b463e8c93b8b5e68a86392d41319436dfaab12579a889b180"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-7",
+          "run_id": "run-g-blocked-self-review-dup",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-G page with flagged duplicate warnings.",
+          "content_digest": "sha256:53afbf7df79bf2e8c36c9a6db72faaf99d54a8ea6708c6ff49fe5422296c2942",
+          "prior_demotion_id": null,
+          "prior_warning_ids": [],
+          "history": [],
+          "page_seal": "adgpg:d6233117060f0df93b937c893cebf640744ad2e0e1e62098932334274449307c"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-g1",
+          "run_id": "run-g-blocked-self-review-dup",
+          "page_id": "page-7",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:53afbf7df79bf2e8c36c9a6db72faaf99d54a8ea6708c6ff49fe5422296c2942",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 2,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:608c58f7083f3312c9fb7dc008b9befe52f7bc6478b1467745b602a81cd13b4d"
+        }
+      ],
+      "warnings": [
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-g1",
+          "run_id": "run-g-blocked-self-review-dup",
+          "page_id": "page-7",
+          "warning_class": "overstated_claim",
+          "claim_digest": "sha256:47680edf988008a013be457b658d418c9d00ae46de9d2996ab4258937e47ae37",
+          "claim_text": "Case-G overstated claim.",
+          "warning_text": "Claim is overstated.",
+          "reviewer_id": "author-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:1a127b3c9766039d2301be6d4f0583aeb87baa72c3fbf3c35223594ef96c19cb"
+        },
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-g2",
+          "run_id": "run-g-blocked-self-review-dup",
+          "page_id": "page-7",
+          "warning_class": "overstated_claim",
+          "claim_digest": "sha256:47680edf988008a013be457b658d418c9d00ae46de9d2996ab4258937e47ae37",
+          "claim_text": "  case-g exaggerated claim! ",
+          "warning_text": "Statement is exaggerated’",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:215e638a29621fc93851efe0cc7ee2d4db12c99cd50ae6b3ed0a25d7df34be03"
+        }
+      ],
+      "demotions": [],
+      "repromotions": [],
+      "policy": {
+        "warning_threshold": 2
+      }
+    },
+    {
+      "run_id": "run-h-blocked-threshold-repromote",
+      "surface": "policy_compile",
+      "declared_label": "repromoted",
+      "inventory": {
+        "schema": "compose_core.demotion_inventory/1",
+        "inventory_id": "inv-h",
+        "run_id": "run-h-blocked-threshold-repromote",
+        "recorded_at_utc": "2026-12-29T15:10:00Z",
+        "expected_page_ids": [
+          "page-8"
+        ],
+        "expected_eligible_page_ids": [
+          "page-8"
+        ],
+        "declared_total_pages": 1,
+        "declared_expected_warnings": 1,
+        "declared_warning_classes": [
+          "overstated_claim",
+          "unsupported_superlative",
+          "contestable_fact",
+          "missing_qualifier",
+          "unverified_numeric",
+          "fabricated_citation"
+        ],
+        "declared_reviewer_ids": [
+          "reviewer-1",
+          "reviewer-2"
+        ],
+        "declared_claim_shapes": [
+          "superlative_claim",
+          "numeric_claim",
+          "quoted_claim",
+          "identifier_claim"
+        ],
+        "inventory_seal": "adgin:a1e9c0aac997018117e2d56d8f3ea90631bdf95139aa6cbc0b87368d36f59eb0"
+      },
+      "pages": [
+        {
+          "schema": "compose_core.demotion_page/1",
+          "page_id": "page-8",
+          "run_id": "run-h-blocked-threshold-repromote",
+          "page_state": "active",
+          "author_id": "author-1",
+          "expected_present": true,
+          "modified_at_utc": "2026-12-29T15:10:00Z",
+          "content": "Case-H page with deleted-history demotion.",
+          "content_digest": "sha256:23981c6b84ec342c3b0caa60f309d0601830bdbc94ed1920ee13be444d1aa063",
+          "prior_demotion_id": "dm-h1",
+          "prior_warning_ids": [
+            "w-h1"
+          ],
+          "history": [],
+          "page_seal": "adgpg:5567779310d2350894cd41adc83c4d882c431c0d9469ca5f1e3f875db8bb7b05"
+        }
+      ],
+      "page_audits": [
+        {
+          "schema": "compose_core.demotion_page_audit/1",
+          "audit_id": "aud-h1",
+          "run_id": "run-h-blocked-threshold-repromote",
+          "page_id": "page-8",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "page_content_digest": "sha256:23981c6b84ec342c3b0caa60f309d0601830bdbc94ed1920ee13be444d1aa063",
+          "warning_classes_checked": [
+            "overstated_claim",
+            "unsupported_superlative",
+            "contestable_fact",
+            "missing_qualifier",
+            "unverified_numeric",
+            "fabricated_citation"
+          ],
+          "reviewed_claim_shapes": [],
+          "observed_warning_count": 1,
+          "notes": "Completed adversarial second-pass review for page.",
+          "audit_seal": "adgau:8a6ddb39ef73f0b2c73850ab95cc2e162c071f2c77b12b5e8216dfbfd785c98c"
+        }
+      ],
+      "warnings": [
+        {
+          "schema": "compose_core.demotion_warning/1",
+          "warning_id": "w-h1",
+          "run_id": "run-h-blocked-threshold-repromote",
+          "page_id": "page-8",
+          "warning_class": "contestable_fact",
+          "claim_digest": "sha256:cc9795857426c4a81892e7d49cb2e40d8cb69f864ab9216f455292a1316b53b9",
+          "claim_text": "Case-H contestable claim.",
+          "warning_text": "Claim is contestable.",
+          "reviewer_id": "reviewer-1",
+          "reviewer_role": "adversarial_reviewer",
+          "recorded_at_utc": "2026-12-29T15:20:00Z",
+          "expected_present": true,
+          "warning_seal": "adgwn:c7206a4899e31b2c54c4a555cf6ac60d8fa79acc484f3cfdefeda728e253c122"
+        }
+      ],
+      "demotions": [
+        {
+          "schema": "compose_core.demotion_record/1",
+          "demotion_id": "dm-h1",
+          "run_id": "run-h-blocked-threshold-repromote",
+          "page_id": "page-8",
+          "prior_state": "active",
+          "new_state": "contradicted",
+          "recorded_at_utc": "2026-12-29T15:30:00Z",
+          "warning_ids": [
+            "w-h1"
+          ],
+          "warning_count": 1,
+          "threshold_applied": 1,
+          "reason_text": "Demoted without counts.",
+          "content_preserved": false,
+          "warnings_preserved": true,
+          "history_preserved": true,
+          "pre_content_digest": "sha256:23981c6b84ec342c3b0caa60f309d0601830bdbc94ed1920ee13be444d1aa063",
+          "post_content_digest": "sha256:23981c6b84ec342c3b0caa60f309d0601830bdbc94ed1920ee13be444d1aa063",
+          "demotion_seal": "adgdm:258d95c1eb19a3e13d08c832670f67ade9a360d7b3d813ecd8b8e9ec420cd3ab"
+        }
+      ],
+      "repromotions": [
+        {
+          "schema": "compose_core.demotion_repromotion/1",
+          "repromotion_id": "rp-h1",
+          "run_id": "run-h-blocked-threshold-repromote",
+          "page_id": "page-8",
+          "demotion_id": "dm-h1",
+          "reviewer_id": "reviewer-2",
+          "recorded_at_utc": "2026-12-29T15:40:00Z",
+          "addressed_claim_digests": [
+            "sha256:cc9795857426c4a81892e7d49cb2e40d8cb69f864ab9216f455292a1316b53b9"
+          ],
+          "addressed_warning_ids": [
+            "w-h1"
+          ],
+          "evidence_digest": "sha256:928abba70b992f8a3d72a585f4f60d8e94afcd7b0cf7321a58057d20ce736aae",
+          "evidence_text": "Raised threshold only.",
+          "threshold_edit_only": true,
+          "repromotion_seal": "adgrp:79aeab46c9119f5cbeaef6c71c53c90a9003d3e54ad126bc4af7bb46a307c82d"
+        }
+      ],
+      "policy": {
+        "warning_threshold": 1
+      }
+    }
+  ]
+}

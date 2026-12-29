@@ -176,6 +176,13 @@ from .retraction_derived_copies import (
     evaluate_retraction_manifest,
     run_retraction_manifest,
 )
+from .adversarial_demotion_gate import (
+    DEMOTION_FACET_SCHEMA,
+    DEMOTION_MANIFEST_SCHEMA,
+    DEMOTION_REPORT_SCHEMA,
+    evaluate_demotion_manifest,
+    run_demotion_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -375,6 +382,11 @@ __all__ = [
     "RETRACTION_REPORT_SCHEMA",
     "evaluate_retraction_manifest",
     "run_retraction_manifest",
+    "DEMOTION_FACET_SCHEMA",
+    "DEMOTION_MANIFEST_SCHEMA",
+    "DEMOTION_REPORT_SCHEMA",
+    "evaluate_demotion_manifest",
+    "run_demotion_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

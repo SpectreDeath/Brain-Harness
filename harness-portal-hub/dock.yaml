@@ -293,3 +293,15 @@ entrypoints:
         retraction-derived-copies fixtures/retraction_derived_copies_manifest.json --detail summary
       workdir: .
       expected_output: Case-RetractionDerivedCopies-1
+  adversarial-demotion-gate-fixtures:
+    description: Evaluate offline adversarial warning demotion gate
+      (threshold-disabled trap declared, preservation/repromotion, reviewer
+      independence, inventory completeness, metamorphic polarity & claim shapes)
+      across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        adversarial-demotion-gate fixtures/adversarial_demotion_gate_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-AdversarialDemotionGate-1
