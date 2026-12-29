@@ -659,3 +659,125 @@ def test_metamorphic_polarity_type_coercion_policy_tamper_and_hygiene() -> None:
     assert r_sec["verdict"] == "blocked_vom_violation"
     assert "secret_shaped_content_refused" in r_sec["refusals"]
     assert sec not in repr(r_sec)
+
+
+def test_onto7_item0_residuals_and_benign_controls() -> None:
+    # 1. Whole-record term binding: Quantum Banana label, negated def, TODO def, unrelated def, vocab term_ids mismatch.
+    b_ok = _complete_bundle()
+    assert vom.evaluate_vocab_overlap_mapping(**b_ok)["verdict"] == "vom_complete_verified"
+
+    b_qb = _complete_bundle()
+    b_qb["source_terms"][0]["term"] = "Quantum Banana"
+    b_qb["source_terms"][0]["term_seal"] = vom.compute_term_seal(b_qb["source_terms"][0])
+    r_qb = vom.evaluate_vocab_overlap_mapping(**b_qb)
+    assert r_qb["verdict"] == "blocked_vom_violation"
+    assert "term_label_iri_mismatch_refused" in r_qb["refusals"]
+
+    b_qb2 = _complete_bundle()
+    b_qb2["source_terms"][0]["term"] = "Quantum Banana"
+    b_qb2["source_terms"][0]["iri"] = "https://example.org/a/QuantumBanana"
+    b_qb2["source_terms"][0]["term_seal"] = vom.compute_term_seal(b_qb2["source_terms"][0])
+    r_qb2 = vom.evaluate_vocab_overlap_mapping(**b_qb2)
+    assert r_qb2["verdict"] == "blocked_vom_violation"
+    assert "term_id_label_mismatch_refused" in r_qb2["refusals"]
+
+    b_negd = _complete_bundle()
+    b_negd["source_terms"][0]["definition"] = "Not a person at all in domain records."
+    b_negd["source_terms"][0]["term_seal"] = vom.compute_term_seal(b_negd["source_terms"][0])
+    r_negd = vom.evaluate_vocab_overlap_mapping(**b_negd)
+    assert r_negd["verdict"] == "blocked_vom_violation"
+    assert "negated_term_definition_refused" in r_negd["refusals"]
+
+    b_todo = _complete_bundle()
+    b_todo["source_terms"][0]["definition"] = "TODO"
+    b_todo["source_terms"][0]["term_seal"] = vom.compute_term_seal(b_todo["source_terms"][0])
+    r_todo = vom.evaluate_vocab_overlap_mapping(**b_todo)
+    assert r_todo["verdict"] == "blocked_vom_violation"
+    assert "degenerate_term_definition_refused" in r_todo["refusals"]
+
+    b_unrel = _complete_bundle()
+    b_unrel["source_terms"][0]["definition"] = "Yellow tropical fruit snack."
+    b_unrel["source_terms"][0]["term_seal"] = vom.compute_term_seal(b_unrel["source_terms"][0])
+    r_unrel = vom.evaluate_vocab_overlap_mapping(**b_unrel)
+    assert r_unrel["verdict"] == "blocked_vom_violation"
+    assert "unrelated_term_definition_refused" in r_unrel["refusals"]
+
+    b_vm = _complete_bundle()
+    b_vm["source_vocabularies"][0]["term_ids"] = ["st-agent"]
+    b_vm["source_vocabularies"][0]["vocab_seal"] = vom.compute_vocab_seal(b_vm["source_vocabularies"][0])
+    r_vm = vom.evaluate_vocab_overlap_mapping(**b_vm)
+    assert r_vm["verdict"] == "blocked_vom_violation"
+    assert "term_missing_from_vocab_inventory_refused" in r_vm["refusals"]
+
+    # 2. Appended hedges & polarity synonyms never complete; plain affirmed completes; plain negated blocks.
+    for hedge_sfx in (
+        "Subject to review.",
+        "Draft.",
+        "Unverified.",
+        "to be confirmed",
+        "Term is unlinked.",
+        "Mapping is disconnected.",
+        "Link absent.",
+        "Link missing.",
+        "Barred from mapping.",
+    ):
+        b_h = _complete_bundle()
+        b_h["mappings"][0]["polarity_text"] = f"Vocabulary mapping verified. {hedge_sfx}"
+        b_h["mappings"][0]["mapping_seal"] = vom.compute_mapping_seal(b_h["mappings"][0])
+        r_h = vom.evaluate_vocab_overlap_mapping(**b_h)
+        assert r_h["verdict"] != "vom_complete_verified", hedge_sfx
+
+        b_hp = _complete_bundle()
+        b_hp["provenance_records"][0]["polarity_text"] = f"Mapping provenance verified. {hedge_sfx}"
+        b_hp["provenance_records"][0]["provenance_seal"] = vom.compute_provenance_seal(b_hp["provenance_records"][0])
+        r_hp = vom.evaluate_vocab_overlap_mapping(**b_hp)
+        assert r_hp["verdict"] != "vom_complete_verified", hedge_sfx
+
+    b_neg = _complete_bundle()
+    b_neg["mappings"][0]["polarity_text"] = "Do not verify this mapping."
+    b_neg["mappings"][0]["mapping_seal"] = vom.compute_mapping_seal(b_neg["mappings"][0])
+    assert vom.evaluate_vocab_overlap_mapping(**b_neg)["verdict"] == "blocked_vom_violation"
+
+    # 3. IPv6 and localhost:port redacted on every surface; generic label unchanged.
+    for ident_lbl in ("[::1]", "::1", "fe80::1", "2001:db8::1", "[::1]:8080", "::ffff:192.0.2.1", "localhost:8080"):
+        b_ip_src = {**_complete_bundle(), "declared_label": ident_lbl}
+        r_ip = vom.evaluate_vocab_overlap_mapping(**b_ip_src)
+        assert r_ip["declared_label"] == "[redacted]", ident_lbl
+        assert "declared_label" in r_ip["redacted_fields"], ident_lbl
+        for blob in (
+            repr(r_ip),
+            repr(vom.export_vom_kg_triples(r_ip, verify_source=b_ip_src)),
+            repr(vom.project_to_portal_hub(r_ip, verify_source=b_ip_src)),
+            repr(vom.project_to_model_gateway(r_ip, verify_source=b_ip_src)),
+            repr(vom.project_to_policy_compile(r_ip, verify_source=b_ip_src)),
+        ):
+            assert ident_lbl not in blob, ident_lbl
+
+    r_gen = vom.evaluate_vocab_overlap_mapping(**_complete_bundle(), declared_label="Case-A")
+    assert r_gen["verdict"] == "vom_complete_verified"
+    assert r_gen["declared_label"] == "Case-A"
+
+    # 4. Provenance actor reconciliation (declared & undeclared) + temporal order terms <= mapping.
+    b_act = _complete_bundle()
+    b_act["provenance_records"][0]["recorded_by"] = "Quantum Banana"
+    b_act["provenance_records"][0]["provenance_seal"] = vom.compute_provenance_seal(b_act["provenance_records"][0])
+    r_act = vom.evaluate_vocab_overlap_mapping(**b_act)
+    assert r_act["verdict"] != "vom_complete_verified"
+    assert "unbound_provenance_actor" in r_act["reasons"]
+
+    b_act_d = _complete_bundle()
+    b_act_d["inventory"]["expected_actors"] = ["Subject-1"]
+    b_act_d["inventory"]["inventory_seal"] = vom.compute_inventory_seal(b_act_d["inventory"])
+    assert vom.evaluate_vocab_overlap_mapping(**b_act_d)["verdict"] == "vom_complete_verified"
+    b_act_d["provenance_records"][0]["recorded_by"] = "Subject-99"
+    b_act_d["provenance_records"][0]["provenance_seal"] = vom.compute_provenance_seal(b_act_d["provenance_records"][0])
+    r_act_d = vom.evaluate_vocab_overlap_mapping(**b_act_d)
+    assert r_act_d["verdict"] == "blocked_vom_violation"
+    assert "unknown_provenance_actor_refused" in r_act_d["refusals"]
+
+    b_ts = _complete_bundle()
+    b_ts["mappings"][0]["recorded_at_utc"] = "2026-12-29T11:55:00Z"
+    b_ts["mappings"][0]["mapping_seal"] = vom.compute_mapping_seal(b_ts["mappings"][0])
+    r_ts = vom.evaluate_vocab_overlap_mapping(**b_ts)
+    assert r_ts["verdict"] == "blocked_vom_violation"
+    assert "timestamp_order_violation_refused" in r_ts["refusals"]

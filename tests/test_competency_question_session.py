@@ -805,3 +805,53 @@ def test_onto5_item0_residuals_and_benign_controls() -> None:
     assert rep_gen["verdict"] == "cqs_complete_verified"
     assert rep_gen["declared_label"] == "Case-A"
     assert "declared_label" not in rep_gen["redacted_fields"]
+
+
+def test_onto7_item0_hedges_and_ipv6_controls() -> None:
+    # Appended hedges & question-polarity synonyms must never complete; plain affirmed completes; plain negated blocks.
+    for hedge_sfx in (
+        "Subject to review.",
+        "Draft.",
+        "Unverified.",
+        "to be confirmed",
+        "Element unlinked.",
+        "Element disconnected.",
+        "Link absent.",
+        "Link missing.",
+        "Barred from access.",
+    ):
+        b_h = _complete_bundle()
+        b_h["answers"][0]["answer_text"] = f"Answer bound and verified. {hedge_sfx}"
+        b_h["answers"][0]["answer_seal"] = cqs.compute_answer_seal(b_h["answers"][0])
+        r_h = cqs.evaluate_competency_question_session(**b_h)
+        assert r_h["verdict"] != "cqs_complete_verified", hedge_sfx
+
+        b_qp = _complete_bundle()
+        b_qp["questions"][0]["polarity_text"] = f"Question polarity verified. {hedge_sfx}"
+        b_qp["questions"][0]["question_seal"] = cqs.compute_question_seal(b_qp["questions"][0])
+        r_qp = cqs.evaluate_competency_question_session(**b_qp)
+        assert r_qp["verdict"] != "cqs_complete_verified", hedge_sfx
+
+    b_neg = _complete_bundle()
+    b_neg["answers"][0]["answer_text"] = "Do not verify this answer."
+    b_neg["answers"][0]["answer_seal"] = cqs.compute_answer_seal(b_neg["answers"][0])
+    assert cqs.evaluate_competency_question_session(**b_neg)["verdict"] == "blocked_cqs_violation"
+
+    # IPv6 and localhost:port redacted across every surface.
+    for ident_lbl in ("[::1]", "::1", "fe80::1", "2001:db8::1", "[::1]:8080", "::ffff:192.0.2.1", "localhost:8080"):
+        b_ip_src = {**_complete_bundle(), "declared_label": ident_lbl}
+        r_ip = cqs.evaluate_competency_question_session(**b_ip_src)
+        assert r_ip["declared_label"] == "[redacted]", ident_lbl
+        assert "declared_label" in r_ip["redacted_fields"], ident_lbl
+        for blob in (
+            repr(r_ip),
+            repr(cqs.export_cqs_kg_triples(r_ip, verify_source=b_ip_src)),
+            repr(cqs.project_to_portal_hub(r_ip, verify_source=b_ip_src)),
+            repr(cqs.project_to_model_gateway(r_ip, verify_source=b_ip_src)),
+            repr(cqs.project_to_policy_compile(r_ip, verify_source=b_ip_src)),
+        ):
+            assert ident_lbl not in blob, ident_lbl
+
+    r_gen = cqs.evaluate_competency_question_session(**_complete_bundle(), declared_label="Case-A")
+    assert r_gen["verdict"] == "cqs_complete_verified"
+    assert r_gen["declared_label"] == "Case-A"

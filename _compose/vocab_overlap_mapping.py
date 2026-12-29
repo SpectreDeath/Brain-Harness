@@ -36,8 +36,10 @@ import re
 from typing import Any
 
 from .polarity_guard import (
+    _PLAIN_NEG_RE as _PG_PLAIN_NEG_RE,
     analyze_closed_polarity,
     decode_obfuscated_variants,
+    has_hedge_or_privative_modifier,
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
@@ -251,6 +253,41 @@ _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 _VERSION_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-]{0,31}$")
 _IRI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
 _BAD_IRI_CHAR_RE = re.compile(r"[\s\\<>\"{}|^`%@]|\x7f|[\x00-\x1f]")
+_HEDGE_PUNCT_RE = re.compile(r"[?~±]")
+_GENERIC_TERM_ID_PREFIXES: frozenset[str] = frozenset({"st", "tt", "src", "tgt", "term", "cls", "class", "concept", "node", "id", "voc"})
+_GENERIC_ACTOR_ID_RE = re.compile(r"^(?:subject|actor|reviewer|curator|editor|author|owner|agent|operator|steward|verifier|role|case)-[a-z0-9][a-z0-9_\-]*$", re.IGNORECASE)
+_ONTOLOGY_DEF_HEADWORDS: frozenset[str] = frozenset(
+    {
+        "entity", "individual", "human", "actor", "agent", "person", "event", "concept", "object",
+        "objects", "item", "resource", "process", "record", "records", "domain", "bounded", "represented",
+        "capable", "performing", "action", "actions", "class", "category", "collection", "structure",
+        "artifact", "system", "document", "role", "state", "attribute", "relation", "property",
+        "organization", "group", "place", "location", "time", "date", "period", "quantity",
+        "measure", "unit", "identifier", "code", "label", "term", "value", "entry", "member",
+        "participant", "subject", "source", "dataset", "component", "service", "policy", "rule",
+        "constraint", "provenance", "activity", "occurrence", "status", "type", "model", "definition",
+        "schema", "vocabulary", "mapping", "reference",
+    }
+)
+
+
+def _binding_tokens(raw: str) -> frozenset[str]:
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", raw)
+    s = _pg_normalize_surface(s)
+    return frozenset(t for t in re.findall(r"[a-z0-9]+", s) if len(t) >= 2 and not t.isdigit())
+
+
+def _iri_local_name(raw_iri: str) -> str:
+    norm = normalize_iri_or_term(raw_iri)
+    if "#" in norm:
+        return norm.rsplit("#", 1)[1]
+    if "/" in norm:
+        return norm.rsplit("/", 1)[1]
+    if ":" in norm:
+        return norm.rsplit(":", 1)[1]
+    return norm
+
+
 _IDENTIFIER_RE = re.compile(
     r"(?:\b(?:user|acct|account|cust|customer|client|patient|person|emp|employee)[_\-\s][A-Za-z0-9]{2,}\b"
     r"|\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
@@ -264,7 +301,9 @@ _IDENTIFIER_RE = re.compile(
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|jump|bastion|laptop|desktop|workstation|macbook|thinkpad|imac|win|ip|ec2|k8s|kube|devbox|wrk|pc)[_\-][A-Za-z0-9][A-Za-z0-9.\-]*\b"
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|laptop|desktop|workstation|macbook|wrk|pc)\d+\b"
     r"|\b(?:prod|staging|stage|dev|qa|uat|corp|edge|core)[_\-](?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|sql|redis|kafka|k8s|jump|bastion|laptop|desktop|workstation)[A-Za-z0-9.\-]*\b"
-    r"|\blocalhost\b"
+    r"|\blocalhost(?::\d{1,5})?\b"
+    r"|\[(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[A-Za-z0-9_.\-]+)?\](?::\d{1,5})?"
+    r"|(?<![A-Za-z0-9:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]{1,}|::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d)|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d))(?![A-Za-z0-9:])"
     r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
     r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example)\b)",
     re.IGNORECASE,
@@ -332,6 +371,7 @@ _ALLOWED_INVENTORY_KEYS: frozenset[str] = frozenset(
         "expected_unknown_ids",
         "expected_stale_ids",
         "expected_cycle_ids",
+        "expected_actors",
         "declared_source_term_count",
         "declared_target_term_count",
         "declared_source_vocab_count",
@@ -822,6 +862,7 @@ def build_inventory_record(
     expected_unknown_ids: Sequence[str] = (),
     expected_stale_ids: Sequence[str] = (),
     expected_cycle_ids: Sequence[str] = (),
+    expected_actors: Sequence[str] | None = None,
     expected_source_denominator: int | None = None,
     inventory_label: str | None = None,
 ) -> dict[str, Any]:
@@ -871,6 +912,8 @@ def build_inventory_record(
             else len(st_ids) if st_ids else None
         ),
     }
+    if expected_actors is not None:
+        rec["expected_actors"] = sorted(set(_require_clean_id_list(list(expected_actors), "expected_actors")))
     rec["inventory_seal"] = compute_inventory_seal(rec)
     return rec
 
@@ -1211,6 +1254,8 @@ def _validate_inventory(raw: Mapping[str, Any], label: str) -> tuple[dict[str, A
     rec["expected_source_denominator"] = (
         _require_strict_int(sd, f"{label}.expected_source_denominator", lo=1, hi=_MAX_COUNT_CEILING) if sd is not None else None
     )
+    if "expected_actors" in m:
+        rec["expected_actors"] = _require_clean_id_list(m.get("expected_actors"), f"{label}.expected_actors")
     unsealed, forged = _check_seal(m, "inventory_seal", compute_inventory_seal)
     return rec, unsealed, forged
 
@@ -1736,6 +1781,7 @@ def evaluate_vocab_overlap_mapping(
     exp_uk = set(inv_rec["expected_unknown_ids"]) if inv_rec else set()
     exp_sl = set(inv_rec["expected_stale_ids"]) if inv_rec else set()
     exp_cy = set(inv_rec["expected_cycle_ids"]) if inv_rec else set()
+    exp_actors = set(inv_rec["expected_actors"]) if (inv_rec is not None and "expected_actors" in inv_rec) else None
 
     if inv_rec is not None and not exp_st and _is_favourable_label(inv_rec["inventory_label"]):
         reasons.append("label_only_inventory_unverified")
@@ -1851,6 +1897,51 @@ def evaluate_vocab_overlap_mapping(
                 ghost_count += 1
                 reasons.append(f"ghost_{side}_term_unresolved")
                 caveats.append(f"ghost_{side}_term:{tid}")
+            # Whole-record binding on term label, definition, IRI, term_id, and vocab membership.
+            lbl_raw = trec["term"]
+            def_raw = trec["definition"]
+            lbl_cands = [lbl_raw] + decode_obfuscated_variants(lbl_raw)[0]
+            def_cands = [def_raw] + decode_obfuscated_variants(def_raw)[0]
+            if _is_degenerate_value(lbl_raw):
+                refusals.append("degenerate_term_label_refused")
+                contradictions.append(f"degenerate_{side}_term_label:{tid}")
+            elif any(_PG_PLAIN_NEG_RE.search(_pg_normalize_surface(c)) for c in lbl_cands):
+                refusals.append("negated_term_label_refused")
+                contradictions.append(f"negated_{side}_term_label:{tid}")
+            else:
+                lbl_mod = next((has_hedge_or_privative_modifier(c) for c in lbl_cands if has_hedge_or_privative_modifier(c) is not None), None)
+                if lbl_mod is not None:
+                    ambiguous_polarity_count += 1
+                    reasons.append("ambiguous_term_label_polarity")
+                    caveats.append(f"{side}_term_label_modifier:{tid}:{lbl_mod}")
+            lbl_toks = _binding_tokens(lbl_raw)
+            iri_toks = _binding_tokens(_iri_local_name(trec["iri"]))
+            if lbl_toks and iri_toks and not (lbl_toks & iri_toks):
+                refusals.append("term_label_iri_mismatch_refused")
+                contradictions.append(f"{side}_term_label_iri_mismatch:{tid}")
+            id_toks = _binding_tokens(tid) - _GENERIC_TERM_ID_PREFIXES
+            if lbl_toks and id_toks and all(len(t) >= 3 for t in id_toks) and not (lbl_toks & id_toks):
+                refusals.append("term_id_label_mismatch_refused")
+                contradictions.append(f"{side}_term_id_label_mismatch:{tid}")
+            if vrec is not None and vrec["term_ids"] and tid not in vrec["term_ids"]:
+                refusals.append("term_missing_from_vocab_inventory_refused")
+                contradictions.append(f"{side}_term_not_in_vocab_term_ids:{tid}")
+            if _is_degenerate_value(def_raw):
+                refusals.append("degenerate_term_definition_refused")
+                contradictions.append(f"degenerate_{side}_term_definition:{tid}")
+            elif any(_PG_PLAIN_NEG_RE.search(_pg_normalize_surface(c)) for c in def_cands):
+                refusals.append("negated_term_definition_refused")
+                contradictions.append(f"negated_{side}_term_definition:{tid}")
+            else:
+                def_mod = next((has_hedge_or_privative_modifier(c) for c in def_cands if has_hedge_or_privative_modifier(c) is not None), None)
+                if def_mod is not None:
+                    ambiguous_polarity_count += 1
+                    reasons.append("ambiguous_term_definition_polarity")
+                    caveats.append(f"{side}_term_def_modifier:{tid}:{def_mod}")
+                def_toks = _binding_tokens(def_raw)
+                if not (def_toks & _ONTOLOGY_DEF_HEADWORDS):
+                    refusals.append("unrelated_term_definition_refused")
+                    contradictions.append(f"unrelated_{side}_term_definition:{tid}")
             tmap[tid] = trec
             if side == "source":
                 audits.append({"term_id": tid, "term": clean_lbl, "vocab_id": trec["vocab_id"], "version": trec["version"], "bucket": "pending", "absence_claimable": False})
@@ -1902,7 +1993,7 @@ def evaluate_vocab_overlap_mapping(
             ev_digest_bad.add(eid)
             refusals.append("evidence_digest_mismatch_refused")
             contradictions.append(f"evidence_digest_mismatch:{eid}")
-        epol = analyze_closed_polarity(erec["comparison_summary"], role="generic")
+        epol = analyze_closed_polarity(erec["comparison_summary"], role="generic", strict_affirmed=True)
         if epol.polarity == "ambiguous":
             ambiguous_polarity_count += 1
             ev_ambig_set.add(eid)
@@ -1966,7 +2057,16 @@ def evaluate_vocab_overlap_mapping(
         if prec["recorded_by"] is None or _is_degenerate_value(prec["recorded_by"]) or prec["source_span"] is None or _is_degenerate_value(prec["source_span"]):
             p_ok = False
             reasons.append("incomplete_mapping_provenance")
-        ppol = analyze_closed_polarity(prec["polarity_text"], role="generic")
+        elif exp_actors is not None:
+            if prec["recorded_by"] not in exp_actors:
+                p_ok = False
+                refusals.append("unknown_provenance_actor_refused")
+                contradictions.append(f"unbound_provenance_actor:{pid}")
+        elif not _GENERIC_ACTOR_ID_RE.match(prec["recorded_by"].strip()):
+            p_ok = False
+            reasons.append("unbound_provenance_actor")
+            caveats.append(f"unbound_provenance_actor:{pid}")
+        ppol = analyze_closed_polarity(prec["polarity_text"], role="generic", strict_affirmed=True)
         if ppol.polarity == "ambiguous":
             ambiguous_polarity_count += 1
             p_ok = False
@@ -2098,6 +2198,16 @@ def evaluate_vocab_overlap_mapping(
             refusals.append("out_of_inventory_target_term_ref_refused")
             contradictions.append(f"mapping_unknown_target_term:{mid}:{tgt_tid}")
             m_status = "blocked_unknown_term"
+        if st_obj is not None or tt_obj is not None:
+            map_dt = parse_iso_utc(mrec["recorded_at_utc"], f"mapping.{mid}.recorded_at_utc")
+            if st_obj is not None and map_dt < parse_iso_utc(st_obj["recorded_at_utc"], f"source_term.{src_tid}.recorded_at_utc"):
+                refusals.append("timestamp_order_violation_refused")
+                contradictions.append(f"mapping_before_source_term:{mid}:{src_tid}")
+                m_status = "blocked_timestamp_order"
+            if tt_obj is not None and map_dt < parse_iso_utc(tt_obj["recorded_at_utc"], f"target_term.{tgt_tid}.recorded_at_utc"):
+                refusals.append("timestamp_order_violation_refused")
+                contradictions.append(f"mapping_before_target_term:{mid}:{tgt_tid}")
+                m_status = "blocked_timestamp_order"
 
         sv_obj = src_vocabs.get(mrec["source_vocab_id"])
         tv_obj = tgt_vocabs.get(mrec["target_vocab_id"])
@@ -2133,7 +2243,7 @@ def evaluate_vocab_overlap_mapping(
                 m_status = "stale_invalidated"
 
         # Closed-set polarity check on mapping text.
-        mpol = analyze_closed_polarity(mrec["polarity_text"], role="generic")
+        mpol = analyze_closed_polarity(mrec["polarity_text"], role="generic", strict_affirmed=True)
         if mpol.polarity == "degenerate":
             refusals.append("degenerate_mapping_refused")
             contradictions.append(f"degenerate_mapping_polarity:{mid}")

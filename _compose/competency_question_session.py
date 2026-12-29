@@ -49,6 +49,7 @@ from .polarity_guard import (
     _PLAIN_NEG_RE as _PG_PLAIN_NEG_RE,
     analyze_closed_polarity,
     decode_obfuscated_variants,
+    has_hedge_or_privative_modifier,
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
@@ -116,7 +117,9 @@ _IDENTIFIER_RE = re.compile(
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|jump|bastion|laptop|desktop|workstation|macbook|thinkpad|imac|win|ip|ec2|k8s|kube|devbox|wrk|pc)[_\-][A-Za-z0-9][A-Za-z0-9.\-]*\b"
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|laptop|desktop|workstation|macbook|wrk|pc)\d+\b"
     r"|\b(?:prod|staging|stage|dev|qa|uat|corp|edge|core)[_\-](?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|sql|redis|kafka|k8s|jump|bastion|laptop|desktop|workstation)[A-Za-z0-9.\-]*\b"
-    r"|\blocalhost\b"
+    r"|\blocalhost(?::\d{1,5})?\b"
+    r"|\[(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[A-Za-z0-9_.\-]+)?\](?::\d{1,5})?"
+    r"|(?<![A-Za-z0-9:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]{1,}|::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d)|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d))(?![A-Za-z0-9:])"
     r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
     r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example)\b)",
     re.IGNORECASE,
@@ -1929,7 +1932,7 @@ def evaluate_competency_question_session(
             refusals.append("out_of_inventory_auth_state_refused")
             contradictions.append(f"invalid_question_auth:{qid}")
             q_status = "blocked_invalid_auth"
-        q_pol = analyze_closed_polarity(qrec["polarity_text"], role="generic")
+        q_pol = analyze_closed_polarity(qrec["polarity_text"], role="generic", strict_affirmed=True)
         if q_pol.polarity == "degenerate":
             refusals.append("degenerate_question_refused")
             contradictions.append(f"degenerate_question_polarity:{qid}")
@@ -1985,6 +1988,21 @@ def evaluate_competency_question_session(
                 refusals.append("negated_question_text_refused")
                 contradictions.append(f"question_text_negated:{qid}")
                 q_status = "blocked_negated_question"
+            elif q_auth_exp != "unauthorized" and qcls != "negative":
+                q_mod = next(
+                    (
+                        has_hedge_or_privative_modifier(c, allow_question_mark=True)
+                        for c in q_cands
+                        if has_hedge_or_privative_modifier(c, allow_question_mark=True) is not None
+                    ),
+                    None,
+                )
+                if q_mod is not None:
+                    ambiguous_polarity_count += 1
+                    reasons.append("ambiguous_question_polarity")
+                    caveats.append(f"question_text_modifier:{qid}:{q_mod}")
+                    if q_status == "valid":
+                        q_status = "unknown_polarity"
             if qcls == "temporal":
                 if q_temp_exp == "before" and (q_all_toks & _TEMPORAL_BEFORE_OPPOSITES):
                     refusals.append("question_text_polarity_mismatch_refused")
@@ -2133,7 +2151,7 @@ def evaluate_competency_question_session(
             continue
         else:
             cls_seen_names.add(qcls)
-        c_pol = analyze_closed_polarity(crec["rationale_text"], role="generic")
+        c_pol = analyze_closed_polarity(crec["rationale_text"], role="generic", strict_affirmed=True)
         if c_pol.polarity == "degenerate":
             refusals.append("degenerate_class_rationale_refused")
             contradictions.append(f"degenerate_class_rationale:{cid}")
@@ -2403,7 +2421,7 @@ def evaluate_competency_question_session(
                 refusals.append("timestamp_order_violation_refused")
                 contradictions.append(f"answer_before_question:{aid}:{qid_a}")
                 a_status = "blocked_timestamp_order"
-        a_pol = analyze_closed_polarity(arec["answer_text"], role="generic")
+        a_pol = analyze_closed_polarity(arec["answer_text"], role="generic", strict_affirmed=(ast == "answered"))
         if ast == "answered":
             if arec["answered_by_label_only"]:
                 refusals.append("answer_by_label_refused")

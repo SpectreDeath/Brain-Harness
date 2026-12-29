@@ -859,3 +859,53 @@ def test_onto5_item0_residuals_paths_hostnames_target_model_and_temporal_order()
     rep_eq = tbi.evaluate_term_basket_import(**b_eq)
     assert rep_eq["verdict"] == "blocked_tbi_violation"
     assert "plugin_before_standalone_refused" in rep_eq["refusals"]
+
+
+def test_onto7_item0_hedges_and_ipv6_controls() -> None:
+    # Appended hedges & polarity synonyms must never complete; plain affirmed completes; plain negated blocks.
+    for hedge_sfx in (
+        "Subject to review.",
+        "Draft.",
+        "Unverified.",
+        "to be confirmed",
+        "Term unlinked.",
+        "Term disconnected.",
+        "Link absent.",
+        "Link missing.",
+        "Barred from import.",
+    ):
+        b_h = _complete_bundle()
+        b_h["imports"][0]["polarity_text"] = f"Import record verified. {hedge_sfx}"
+        b_h["imports"][0]["import_seal"] = tbi.compute_import_seal(b_h["imports"][0])
+        r_h = tbi.evaluate_term_basket_import(**b_h)
+        assert r_h["verdict"] != "tbi_complete_verified", hedge_sfx
+
+        b_tp = _complete_bundle()
+        b_tp["basket_terms"][0]["polarity_text"] = f"Basket term verified. {hedge_sfx}"
+        b_tp["basket_terms"][0]["term_seal"] = tbi.compute_term_seal(b_tp["basket_terms"][0])
+        r_tp = tbi.evaluate_term_basket_import(**b_tp)
+        assert r_tp["verdict"] != "tbi_complete_verified", hedge_sfx
+
+    b_neg = _complete_bundle()
+    b_neg["imports"][0]["polarity_text"] = "Do not import this term."
+    b_neg["imports"][0]["import_seal"] = tbi.compute_import_seal(b_neg["imports"][0])
+    assert tbi.evaluate_term_basket_import(**b_neg)["verdict"] == "blocked_tbi_violation"
+
+    # IPv6 and localhost:port redacted across every surface.
+    for ident_lbl in ("[::1]", "::1", "fe80::1", "2001:db8::1", "[::1]:8080", "::ffff:192.0.2.1", "localhost:8080"):
+        b_ip_src = {**_complete_bundle(), "declared_label": ident_lbl}
+        r_ip = tbi.evaluate_term_basket_import(**b_ip_src)
+        assert r_ip["declared_label"] == "[redacted]", ident_lbl
+        assert "declared_label" in r_ip["redacted_fields"], ident_lbl
+        for blob in (
+            repr(r_ip),
+            repr(tbi.export_tbi_kg_triples(r_ip, verify_source=b_ip_src)),
+            repr(tbi.project_to_portal_hub(r_ip, verify_source=b_ip_src)),
+            repr(tbi.project_to_model_gateway(r_ip, verify_source=b_ip_src)),
+            repr(tbi.project_to_policy_compile(r_ip, verify_source=b_ip_src)),
+        ):
+            assert ident_lbl not in blob, ident_lbl
+
+    r_gen = tbi.evaluate_term_basket_import(**_complete_bundle(), declared_label="Case-A")
+    assert r_gen["verdict"] == "tbi_complete_verified"
+    assert r_gen["declared_label"] == "Case-A"

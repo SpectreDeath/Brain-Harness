@@ -171,7 +171,9 @@ _IDENTIFIER_RE = re.compile(
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|jump|bastion|laptop|desktop|workstation|macbook|thinkpad|imac|win|ip|ec2|k8s|kube|devbox|wrk|pc)[_\-][A-Za-z0-9][A-Za-z0-9.\-]*\b"
     r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|laptop|desktop|workstation|macbook|wrk|pc)\d+\b"
     r"|\b(?:prod|staging|stage|dev|qa|uat|corp|edge|core)[_\-](?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|sql|redis|kafka|k8s|jump|bastion|laptop|desktop|workstation)[A-Za-z0-9.\-]*\b"
-    r"|\blocalhost\b"
+    r"|\blocalhost(?::\d{1,5})?\b"
+    r"|\[(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[A-Za-z0-9_.\-]+)?\](?::\d{1,5})?"
+    r"|(?<![A-Za-z0-9:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]{1,}|::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d)|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d))(?![A-Za-z0-9:])"
     r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
     r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example)\b)",
     re.IGNORECASE,
@@ -2046,7 +2048,7 @@ def evaluate_term_basket_import(
             contradictions.append("source_description_digest_mismatch")
         else:
             source_desc_digest_verified = True
-        sd_pol = analyze_closed_polarity(src_rec["description_text"], role="generic")
+        sd_pol = analyze_closed_polarity(src_rec["description_text"], role="generic", strict_affirmed=True)
         if _is_degenerate_value(src_rec["description_text"]) or sd_pol.polarity == "degenerate":
             refusals.append("degenerate_source_description_refused")
             contradictions.append("degenerate_source_description")
@@ -2312,7 +2314,7 @@ def evaluate_term_basket_import(
                     t_status = "blocked_unbound_definition"
 
         # Closed-set polarity on term polarity_text.
-        t_pol = analyze_closed_polarity(trec["polarity_text"], role="generic")
+        t_pol = analyze_closed_polarity(trec["polarity_text"], role="generic", strict_affirmed=True)
         if t_pol.polarity == "degenerate":
             refusals.append("degenerate_term_refused")
             contradictions.append(f"degenerate_term_polarity:{tid}")
@@ -2678,7 +2680,7 @@ def evaluate_term_basket_import(
             refusals.append("out_of_inventory_term_ref_refused")
             contradictions.append(f"provenance_unknown_term:{pid}")
             p_status = "blocked_unknown_term"
-        p_pol = analyze_closed_polarity(prec["polarity_text"], role="generic")
+        p_pol = analyze_closed_polarity(prec["polarity_text"], role="generic", strict_affirmed=True)
         if p_pol.polarity == "degenerate":
             refusals.append("degenerate_provenance_refused")
             contradictions.append(f"degenerate_provenance_polarity:{pid}")
@@ -2794,7 +2796,7 @@ def evaluate_term_basket_import(
             refusals.append("local_role_mismatch_refused")
             contradictions.append(f"role_mismatch_vs_term:{rid}:{tid_r}")
             r_status = "blocked_mismatch"
-        r_pol = analyze_closed_polarity(rrec["polarity_text"], role="generic")
+        r_pol = analyze_closed_polarity(rrec["polarity_text"], role="generic", strict_affirmed=True)
         if r_pol.polarity == "degenerate":
             refusals.append("degenerate_role_refused")
             contradictions.append(f"degenerate_role_polarity:{rid}")
@@ -3143,7 +3145,7 @@ def evaluate_term_basket_import(
             contradictions.append(f"import_semantics_digest_mismatch:{iid}")
             i_status = "blocked_digest_mismatch"
 
-        i_pol = analyze_closed_polarity(irec["polarity_text"], role="generic")
+        i_pol = analyze_closed_polarity(irec["polarity_text"], role="generic", strict_affirmed=True)
         if i_pol.polarity == "degenerate":
             refusals.append("degenerate_import_refused")
             contradictions.append(f"degenerate_import_polarity:{iid}")

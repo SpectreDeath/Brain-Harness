@@ -93,6 +93,102 @@ _PLAIN_NEG_RE = re.compile(
 # Structural hedge / uncertainty / conditional characters inside a clause.
 _HEDGE_PUNCT_RE = re.compile(r"[?~±]")
 
+# Mechanism-based qualifier / deferral / privative / status-tag detectors used
+# when strict_affirmed=True (no synonym denylist chasing).
+_STRICT_DEFERRED_PASSIVE_RE = re.compile(r"\bto\s+be\s+[a-z]+(?:ed|en|d)\b", re.IGNORECASE)
+_STRICT_CONDITIONAL_FRAME_RE = re.compile(r"\b(?:subject|contingent|dependent|conditional)\s+(?:to|on|upon)\b", re.IGNORECASE)
+_STRICT_PENDING_FRAME_RE = re.compile(
+    r"\b(?:pending|awaiting|under)\s+(?:review|approval|confirmation|verification|audit|check|decision|resolution|validation|completion|edit|revision)\b",
+    re.IGNORECASE,
+)
+_STRICT_PRIVATIVE_FRAME_RE = re.compile(
+    r"\b(?:absent|missing|barred|blocked|banned|denied|revoked|severed|detached|stripped|lacking|void|devoid|bereft|free)\s+(?:from|of|in)\b"
+    r"|\b(?:link|edge|path|term|source|record|evidence|actor|check|bound|binding|mapping|access|permission|constraint|checker|boundary|fact|facts|relation|element)\s+"
+    r"(?:absent|missing|gone|lost|dropped|broken|severed|cut|void|empty|pending|deferred|draft|lacking|omitted|barred)\b",
+    re.IGNORECASE,
+)
+_PRIVATIVE_PREFIX_RE = re.compile(r"^(?:un|dis|non|im|ir|il|in)[a-z]{4,}$")
+_POSITIVE_PREFIX_WORDS: frozenset[str] = frozenset(
+    {
+        "unique", "unit", "units", "union", "under", "into", "index", "indexed",
+        "individual", "individuals", "independent", "independently", "independence",
+        "initial", "initially", "input", "inputs", "instance", "instances",
+        "interface", "interfaces", "internal", "interpret", "intact", "integrity",
+        "include", "includes", "included", "including", "incoming", "increase",
+        "increases", "increased", "inferred", "inference", "info", "inform",
+        "information", "inline", "inner", "insert", "inserted", "inspect",
+        "inspected", "install", "installed", "instead", "instrument", "intend",
+        "intended", "intent", "interact", "invariant", "inventory", "involve",
+        "involved", "display", "distinct", "distributed", "direct", "directly",
+        "direction", "directional", "discrete", "disclosed", "discover", "dispatch",
+        "distance", "import", "imports", "imported", "importable", "immutable",
+        "impact", "implement", "implemented", "implicit", "imply", "implies",
+        "improve", "improved", "illuminate", "illustration", "disjoint", "ingest",
+        "ingested", "ingesting", "ingestion", "indicator", "indicate", "indicates",
+        "indicated", "inside", "interval", "interoperability", "disambiguate",
+        "disambiguated", "distinguish", "distinguished", "distinguishes",
+    }
+)
+# Words that are valid in gap/warning descriptions (role='generic') but must
+# NEVER appear inside a strict closed-set affirmed claim/answer/polarity text.
+_STRICT_DISALLOWED_WORDS: frozenset[str] = frozenset(
+    {
+        "draft", "pending", "provisional", "tentative", "preliminary", "review",
+        "missing", "absent", "unknown", "ambiguous", "stale", "partial",
+        "incomplete", "insufficient", "invalid", "invalidated", "mismatch",
+        "mismatched", "conflict", "conflicts", "contradicted", "contradiction",
+        "gap", "gaps", "thin", "disputed", "contestable", "debatable",
+        "exaggerated", "overstated", "superlative", "fabricated", "barred",
+        "blocked", "denied", "revoked", "deleted", "dropped", "deferred",
+        "queued", "skipped", "omitted", "excluded", "disabled", "deprecated",
+        "expired", "superseded", "placeholder", "todo", "tbd", "wip",
+        "unverified", "unlinked", "disconnected", "unconfirmed", "unapproved",
+        "unauthorized", "unanswered", "unmapped", "unmatched", "unpicked",
+        "unresolved", "unavailable", "unreachable", "unsupported", "unqualified",
+        "unsubstantiated", "unfounded", "unchecked", "untrusted", "untested",
+        "unreviewed", "ungrounded", "unbounded", "severed", "detached",
+        "broken", "gone", "lost", "void", "devoid", "bereft", "maybe",
+        "perhaps", "possibly", "probably", "likely", "unlikely", "roughly",
+        "approximately", "supposedly", "allegedly", "ostensibly", "arguably",
+        "assumed", "presumed", "tentatively", "provisionally", "conditionally",
+        "partially", "barely", "marginally", "mostly", "nearly", "almost",
+        "apparently", "seemingly", "reportedly", "rumored", "caveat", "caveats",
+    }
+)
+
+
+def has_hedge_or_privative_modifier(
+    text: str,
+    *,
+    allow_words: frozenset[str] = frozenset(),
+    allow_question_mark: bool = False,
+) -> str | None:
+    """Return a non-leaking structural tag if text contains any hedge, deferral,
+    conditional, privative frame, privative-prefixed word, or non-affirmed status word.
+    """
+    norm = normalize_surface(text)
+    if allow_question_mark:
+        if re.search(r"[~±]|\?{2,}", norm):
+            return "hedge_punctuation"
+    elif _HEDGE_PUNCT_RE.search(norm):
+        return "hedge_punctuation"
+    if _STRICT_DEFERRED_PASSIVE_RE.search(norm):
+        return "deferred_passive_infinitive"
+    if _STRICT_CONDITIONAL_FRAME_RE.search(norm):
+        return "conditional_qualifier_frame"
+    if _STRICT_PENDING_FRAME_RE.search(norm):
+        return "pending_qualifier_frame"
+    if _STRICT_PRIVATIVE_FRAME_RE.search(norm):
+        return "privative_predicate_frame"
+    for tok in (t.strip("'-") for t in _WORD_RE.findall(norm)):
+        if not tok or tok in allow_words:
+            continue
+        if tok in _STRICT_DISALLOWED_WORDS:
+            return "disallowed_status_or_hedge_modifier"
+        if _PRIVATIVE_PREFIX_RE.match(tok) and tok not in _POSITIVE_PREFIX_WORDS:
+            return "privative_prefix_modifier"
+    return None
+
 _DEGENERATE_TOKENS: frozenset[str] = frozenset(
     {
         "todo",
@@ -1186,7 +1282,13 @@ def _token_allowed(tok: str, allowed: frozenset[str]) -> bool:
     return False
 
 
-def _analyze_plain_text(norm: str, *, role: str, extra_tokens: frozenset[str]) -> PolarityResult:
+def _analyze_plain_text(
+    norm: str,
+    *,
+    role: str,
+    extra_tokens: frozenset[str],
+    strict_affirmed: bool = False,
+) -> PolarityResult:
     if is_degenerate_text(norm):
         return PolarityResult("degenerate", "degenerate_text")
     clauses = [c.strip() for c in _CLAUSE_SPLIT_RE.split(norm) if c.strip()]
@@ -1194,6 +1296,8 @@ def _analyze_plain_text(norm: str, *, role: str, extra_tokens: frozenset[str]) -
         return PolarityResult("degenerate", "empty_clauses")
 
     allowed = _ROLE_VOCAB.get(role, _ROLE_VOCAB["generic"]) | extra_tokens
+    if strict_affirmed:
+        allowed = allowed - _STRICT_DISALLOWED_WORDS
     allowed_neg = allowed | _NEG_CLAUSE_EXTRA_VOCAB
 
     pols: set[str] = set()
@@ -1217,6 +1321,16 @@ def _analyze_plain_text(norm: str, *, role: str, extra_tokens: frozenset[str]) -
                 pols.add("ambiguous")
                 shapes.append("negation_with_unrecognized_modifier")
         else:
+            if strict_affirmed:
+                if len(clauses) >= 2 and len(tokens) == 1:
+                    pols.add("ambiguous")
+                    shapes.append("standalone_status_tag_clause")
+                    continue
+                mod_tag = has_hedge_or_privative_modifier(cl, allow_words=extra_tokens)
+                if mod_tag is not None:
+                    pols.add("ambiguous")
+                    shapes.append(mod_tag)
+                    continue
             # Closed-set affirmed check: EVERY token must be in the closed vocabulary.
             # Notice 'outside' without 'scope' (e.g. 'outside declared purpose') is allowed
             # only in the closed set, while any hedge/minimizer/modal/negation-synonym fails closed.
@@ -1241,6 +1355,7 @@ def analyze_closed_polarity(
     *,
     role: str = "generic",
     extra_allowed_terms: Sequence[str] = (),
+    strict_affirmed: bool = False,
 ) -> PolarityResult:
     """Evaluate text polarity under the closed-set affirmed rule."""
     if type(text) is not str:
@@ -1256,10 +1371,14 @@ def analyze_closed_polarity(
     if unk_enc:
         return PolarityResult("ambiguous", "encoded_or_obfuscated_unknown", encoded_detected=True)
 
-    base_res = _analyze_plain_text(normalize_surface(text), role=role, extra_tokens=extra_tokens)
+    base_res = _analyze_plain_text(
+        normalize_surface(text), role=role, extra_tokens=extra_tokens, strict_affirmed=strict_affirmed
+    )
     if enc_detected and decoded_parts:
         for dp in decoded_parts:
-            dp_res = _analyze_plain_text(normalize_surface(dp), role=role, extra_tokens=extra_tokens)
+            dp_res = _analyze_plain_text(
+                normalize_surface(dp), role=role, extra_tokens=extra_tokens, strict_affirmed=strict_affirmed
+            )
             if dp_res.polarity == "negated":
                 return PolarityResult("negated", "encoded_negation", encoded_detected=True)
             if dp_res.polarity != "affirmed":
