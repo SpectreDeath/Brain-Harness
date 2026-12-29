@@ -224,3 +224,14 @@ entrypoints:
         compression-fidelity fixtures/compression_fidelity_manifest.json --detail summary
       workdir: .
       expected_output: Case-CompressionFidelity-1
+  guided-tour-coverage-fixtures:
+    description: Evaluate offline guided tour coverage, domain view, and
+      diff-impact reader manifest over one canonical graph artifact across
+      portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        guided-tour-coverage fixtures/guided_tour_coverage_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-GuidedTourCoverage-1

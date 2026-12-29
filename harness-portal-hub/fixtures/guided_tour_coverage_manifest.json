@@ -1,0 +1,1002 @@
+{
+  "schema": "portal_core.guided_tour_coverage_manifest/1",
+  "case_id": "Case-GuidedTourCoverage-1",
+  "as_of_utc": "2026-12-29T11:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic-label fixture for Skills2 #7 guided tour coverage + diff-impact reader across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "run_id": "run-a-complete-extracted-tour",
+      "surface": "portal_hub",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-a1",
+        "run_id": "run-a-complete-extracted-tour",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "node-api",
+            "domain": "dom-api",
+            "in_scope": true,
+            "source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "current_source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "summary": "API handler node."
+          },
+          {
+            "node_id": "node-core",
+            "domain": "dom-core",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Core schema node."
+          },
+          {
+            "node_id": "node-note",
+            "domain": "dom-doc",
+            "in_scope": false,
+            "source_digest": "sha256:7890789078907890789078907890789078907890789078907890789078907890",
+            "current_source_digest": "sha256:7890789078907890789078907890789078907890789078907890789078907890",
+            "summary": "Out-of-scope archive note."
+          },
+          {
+            "node_id": "node-svc",
+            "domain": "dom-svc",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Service layer node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-api-svc",
+            "from_node": "node-api",
+            "to_node": "node-svc",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          },
+          {
+            "edge_id": "edge-svc-core",
+            "from_node": "node-svc",
+            "to_node": "node-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:a0f91b953ebfa06603e8d45710842ab3276cde44282be1b0ffbd1c6c1ff121a0",
+        "graph_seal": "gtcga:121124c910a196eba8b867338e792ecd43c39033c4d42e8059a04f9fe4c33d30"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sa-1",
+          "run_id": "run-a-complete-extracted-tour",
+          "artifact_digest": "sha256:a0f91b953ebfa06603e8d45710842ab3276cde44282be1b0ffbd1c6c1ff121a0",
+          "order_index": 1,
+          "node_id": "node-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core schema overview.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:e7d5bf7cd4fb2e45571a8f191bbd5316d4813c529ea4e58f20e885c1818899f4"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sa-2",
+          "run_id": "run-a-complete-extracted-tour",
+          "artifact_digest": "sha256:a0f91b953ebfa06603e8d45710842ab3276cde44282be1b0ffbd1c6c1ff121a0",
+          "order_index": 2,
+          "node_id": "node-svc",
+          "dependency_edge_ids": [
+            "edge-svc-core"
+          ],
+          "step_summary": "Service layer walkthrough.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:97b94fbf5fd2f5a40ac478d82100835eb81108d5f24ec2c92d3318442f47d00c"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sa-3",
+          "run_id": "run-a-complete-extracted-tour",
+          "artifact_digest": "sha256:a0f91b953ebfa06603e8d45710842ab3276cde44282be1b0ffbd1c6c1ff121a0",
+          "order_index": 3,
+          "node_id": "node-api",
+          "dependency_edge_ids": [
+            "edge-api-svc"
+          ],
+          "step_summary": "API layer walkthrough.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:7d8c5b412adee6aae9aefda5737a7ce6ab25f678f57a04344a4c2866ba38a6ce"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "da-1",
+        "run_id": "run-a-complete-extracted-tour",
+        "artifact_digest": "sha256:a0f91b953ebfa06603e8d45710842ab3276cde44282be1b0ffbd1c6c1ff121a0",
+        "changed_node_ids": [
+          "node-core"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "declared_impact_count": 2,
+        "declared_ambiguous_count": 0,
+        "declared_covered_count": 3,
+        "diff_seal": "gtcdf:2505e97c28187938915b7b51936d20673a315eee2fedbec3b2da745a2d0d54ab"
+      },
+      "declared_total_nodes": 3,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-b-complete-no-diff-impact",
+      "surface": "portal_hub",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-b1",
+        "run_id": "run-b-complete-no-diff-impact",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "b-base",
+            "domain": "dom-b",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Base module."
+          },
+          {
+            "node_id": "b-leaf",
+            "domain": "dom-b",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Leaf consumer module."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-b-leaf-base",
+            "from_node": "b-leaf",
+            "to_node": "b-base",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:82afd8b6b9e9c767d17154836219a89ce17387565b953fa6ea19da0a0d4e45ac",
+        "graph_seal": "gtcga:556e4806de735525e6a30d1cb52a7a2d313f396c707db176807ca2ef785c85f2"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sb-1",
+          "run_id": "run-b-complete-no-diff-impact",
+          "artifact_digest": "sha256:82afd8b6b9e9c767d17154836219a89ce17387565b953fa6ea19da0a0d4e45ac",
+          "order_index": 1,
+          "node_id": "b-base",
+          "dependency_edge_ids": [],
+          "step_summary": "Base module.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:355387c94ee4db5748bc3301dec5209214d6d365736d78271f66f048fe028b0b"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sb-2",
+          "run_id": "run-b-complete-no-diff-impact",
+          "artifact_digest": "sha256:82afd8b6b9e9c767d17154836219a89ce17387565b953fa6ea19da0a0d4e45ac",
+          "order_index": 2,
+          "node_id": "b-leaf",
+          "dependency_edge_ids": [
+            "edge-b-leaf-base"
+          ],
+          "step_summary": "Leaf module.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:b35b1b739a34d507be2362962578ffc19f31461c960ca7c3d0027fce71cb629f"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "db-1",
+        "run_id": "run-b-complete-no-diff-impact",
+        "artifact_digest": "sha256:82afd8b6b9e9c767d17154836219a89ce17387565b953fa6ea19da0a0d4e45ac",
+        "changed_node_ids": [
+          "b-leaf"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "declared_impact_count": 0,
+        "declared_ambiguous_count": 0,
+        "diff_seal": "gtcdf:1fc50cd2817b7c80b04749cfb61edb45ead04bfea648f02f2bd436a9817d5fe9"
+      },
+      "declared_total_nodes": 2,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-c-partial-omitted-node",
+      "surface": "model_gateway",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-c1",
+        "run_id": "run-c-partial-omitted-node",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "c-api",
+            "domain": "dom-c",
+            "in_scope": true,
+            "source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "current_source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "c-core",
+            "domain": "dom-c",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "c-svc",
+            "domain": "dom-c",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-c-api-svc",
+            "from_node": "c-api",
+            "to_node": "c-svc",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          },
+          {
+            "edge_id": "edge-c-svc-core",
+            "from_node": "c-svc",
+            "to_node": "c-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:e5f73990418d331b50b89463ee44bce440fc29124d5e8b044fe7103139d0aa5a",
+        "graph_seal": "gtcga:3e79ada002c314b5c6fd2d18c4e19496b844dae0218caf2e9b8e61ad3ab52536"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sc-1",
+          "run_id": "run-c-partial-omitted-node",
+          "artifact_digest": "sha256:e5f73990418d331b50b89463ee44bce440fc29124d5e8b044fe7103139d0aa5a",
+          "order_index": 1,
+          "node_id": "c-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:fffaf21fc1e7da9da4eccc0e0e9517d096b360f7bc1520aab331719cc89caedd"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sc-2",
+          "run_id": "run-c-partial-omitted-node",
+          "artifact_digest": "sha256:e5f73990418d331b50b89463ee44bce440fc29124d5e8b044fe7103139d0aa5a",
+          "order_index": 2,
+          "node_id": "c-svc",
+          "dependency_edge_ids": [
+            "edge-c-svc-core"
+          ],
+          "step_summary": "Service node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:7129c5767bc82f4bef485053cb4b0ea2d8730c5655347ca9f3a4e60c2b3e5309"
+        }
+      ],
+      "diff_request": null,
+      "declared_total_nodes": 3,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-d-partial-ambiguous-impact",
+      "surface": "model_gateway",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-d1",
+        "run_id": "run-d-partial-ambiguous-impact",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "d-core",
+            "domain": "dom-d1",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "d-dyn",
+            "domain": "dom-d2",
+            "in_scope": true,
+            "source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "current_source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "d-svc",
+            "domain": "dom-d1",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-d-amb",
+            "from_node": "d-dyn",
+            "to_node": "d-core",
+            "relation": "depends_on",
+            "extraction_method": "dynamic_dispatch",
+            "parser_kind": "manual_hint",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 3,
+            "confidence_bps": 4500
+          },
+          {
+            "edge_id": "edge-d-ext",
+            "from_node": "d-svc",
+            "to_node": "d-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:85a60223772d632a122b8a4f6b491e2ccc0002086cad06134824600f6e8449d5",
+        "graph_seal": "gtcga:3a7835aaad7a06465354db24138dec18f666276e30a3e9d2c5dd639740ee2ea7"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sd-1",
+          "run_id": "run-d-partial-ambiguous-impact",
+          "artifact_digest": "sha256:85a60223772d632a122b8a4f6b491e2ccc0002086cad06134824600f6e8449d5",
+          "order_index": 1,
+          "node_id": "d-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:54b2065b4f2ea0b58703ee0198132704593ec43aa9b2dc2b7e9942db46e349cc"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sd-2",
+          "run_id": "run-d-partial-ambiguous-impact",
+          "artifact_digest": "sha256:85a60223772d632a122b8a4f6b491e2ccc0002086cad06134824600f6e8449d5",
+          "order_index": 2,
+          "node_id": "d-svc",
+          "dependency_edge_ids": [
+            "edge-d-ext"
+          ],
+          "step_summary": "Service node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:af1c860eb52711a7964331f978f964c056bec41a8ed39de4b92af0aca813856d"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sd-3",
+          "run_id": "run-d-partial-ambiguous-impact",
+          "artifact_digest": "sha256:85a60223772d632a122b8a4f6b491e2ccc0002086cad06134824600f6e8449d5",
+          "order_index": 3,
+          "node_id": "d-dyn",
+          "dependency_edge_ids": [],
+          "step_summary": "Dynamic consumer node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:61ee44ea54281acbb6de1130802bcb96475a86f8581ab5479fe95b65f251e39f"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "dd-1",
+        "run_id": "run-d-partial-ambiguous-impact",
+        "artifact_digest": "sha256:85a60223772d632a122b8a4f6b491e2ccc0002086cad06134824600f6e8449d5",
+        "changed_node_ids": [
+          "d-core"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "diff_seal": "gtcdf:cad0fa528252ad43569a8fb8a3f6854ccbd77dc8f6fcf36a0ca8b15d7d066ae4"
+      },
+      "declared_total_nodes": 3,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-e-unknown-stale-node",
+      "surface": "model_gateway",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-e1",
+        "run_id": "run-e-unknown-stale-node",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "e-core",
+            "domain": "dom-e",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:fedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedc",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "e-svc",
+            "domain": "dom-e",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-e-svc-core",
+            "from_node": "e-svc",
+            "to_node": "e-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:b78c9e2d48d23ccb9c2dc8e6a5e034e86a0f402e69b57a540a2426981f2b354d",
+        "graph_seal": "gtcga:a6056b492123136492e9ed0e9c59c432d6f519c14f4e5977565911af3a4c3993"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "se-1",
+          "run_id": "run-e-unknown-stale-node",
+          "artifact_digest": "sha256:b78c9e2d48d23ccb9c2dc8e6a5e034e86a0f402e69b57a540a2426981f2b354d",
+          "order_index": 1,
+          "node_id": "e-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core node (stale digest).",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:88d8b9d5cc1e15dde0b1c277748eb819a63e859e0d53295e76c1ac6419ba6cac"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "se-2",
+          "run_id": "run-e-unknown-stale-node",
+          "artifact_digest": "sha256:b78c9e2d48d23ccb9c2dc8e6a5e034e86a0f402e69b57a540a2426981f2b354d",
+          "order_index": 2,
+          "node_id": "e-svc",
+          "dependency_edge_ids": [
+            "edge-e-svc-core"
+          ],
+          "step_summary": "Service node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:55ddf1849696797ef590b765a72cb2beeb19c7d95ba4452cf68f946bb917dff3"
+        }
+      ],
+      "diff_request": null,
+      "declared_total_nodes": 2,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-f-unknown-depth-truncated",
+      "surface": "policy_compile",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-f1",
+        "run_id": "run-f-unknown-depth-truncated",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "f-core",
+            "domain": "dom-f",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "f-mid",
+            "domain": "dom-f",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "f-top",
+            "domain": "dom-f",
+            "in_scope": true,
+            "source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "current_source_digest": "sha256:5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f5e6f",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-f-mid-core",
+            "from_node": "f-mid",
+            "to_node": "f-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          },
+          {
+            "edge_id": "edge-f-top-mid",
+            "from_node": "f-top",
+            "to_node": "f-mid",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:34dcf82d68b1ca36235cbca222fcb3d2f8715abc016d2194ea970dd8c9cb5ce3",
+        "graph_seal": "gtcga:f2990c6de4765c3204170bec719889c8d6044936863d47441296f9e90c655b43"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sf-1",
+          "run_id": "run-f-unknown-depth-truncated",
+          "artifact_digest": "sha256:34dcf82d68b1ca36235cbca222fcb3d2f8715abc016d2194ea970dd8c9cb5ce3",
+          "order_index": 1,
+          "node_id": "f-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:f243c429e00db963eb23924c1229d230b73f556b571815e380d74b16ee24910c"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sf-2",
+          "run_id": "run-f-unknown-depth-truncated",
+          "artifact_digest": "sha256:34dcf82d68b1ca36235cbca222fcb3d2f8715abc016d2194ea970dd8c9cb5ce3",
+          "order_index": 2,
+          "node_id": "f-mid",
+          "dependency_edge_ids": [
+            "edge-f-mid-core"
+          ],
+          "step_summary": "Middle node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:b78327932be73e737cb4b52fd802ab53690a3fc1f7d6be5b5d243f47c0546454"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sf-3",
+          "run_id": "run-f-unknown-depth-truncated",
+          "artifact_digest": "sha256:34dcf82d68b1ca36235cbca222fcb3d2f8715abc016d2194ea970dd8c9cb5ce3",
+          "order_index": 3,
+          "node_id": "f-top",
+          "dependency_edge_ids": [
+            "edge-f-top-mid"
+          ],
+          "step_summary": "Top node.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:58a64efad25a6178b34094c3279e5a59e47b722986fa5bfd989e3011cb6472d2"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "df-1",
+        "run_id": "run-f-unknown-depth-truncated",
+        "artifact_digest": "sha256:34dcf82d68b1ca36235cbca222fcb3d2f8715abc016d2194ea970dd8c9cb5ce3",
+        "changed_node_ids": [
+          "f-core"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "diff_seal": "gtcdf:71c8c78b0de82797330ce8af3549f29caf4ec6233cf94b778de447143996d7ff"
+      },
+      "declared_total_nodes": 3,
+      "declared_scope": "all_nodes",
+      "declared_label": null,
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 1,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-g-blocked-tier-and-order",
+      "surface": "policy_compile",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-g1",
+        "run_id": "run-g-blocked-tier-and-order",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "g-core",
+            "domain": "dom-g",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "g-svc",
+            "domain": "dom-g",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-g-amb-up",
+            "from_node": "g-svc",
+            "to_node": "g-core",
+            "relation": "calls",
+            "extraction_method": "dynamic_dispatch",
+            "parser_kind": "manual_hint",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 2,
+            "confidence_bps": 5000,
+            "declared_tier": "extracted"
+          },
+          {
+            "edge_id": "edge-g-ext",
+            "from_node": "g-svc",
+            "to_node": "g-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:2455b0087f3a9bb85d1b5bf3c8b06d1a5315a99a250008a9a41db8968f3df784",
+        "graph_seal": "gtcga:c6faf8e08c3800c4f9168115b8d03cff59501efa9e1d7f4cb863ba3d69c69169"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sg-1",
+          "run_id": "run-g-blocked-tier-and-order",
+          "artifact_digest": "sha256:2455b0087f3a9bb85d1b5bf3c8b06d1a5315a99a250008a9a41db8968f3df784",
+          "order_index": 2,
+          "node_id": "g-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Core node out of order.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:74cc778b7eb38c578f67d1057aee133d3051ba1a62ff0946be68dcf7b7d054be"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sg-2",
+          "run_id": "run-g-blocked-tier-and-order",
+          "artifact_digest": "sha256:2455b0087f3a9bb85d1b5bf3c8b06d1a5315a99a250008a9a41db8968f3df784",
+          "order_index": 1,
+          "node_id": "g-svc",
+          "dependency_edge_ids": [
+            "edge-g-amb-up",
+            "edge-g-ext"
+          ],
+          "step_summary": "Service step before core.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:f2c9ed2a7a0ef89ff52b90dc0f39210ff404ae21a869b719669e7b0652e1b3a6"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "dg-1",
+        "run_id": "run-g-blocked-tier-and-order",
+        "artifact_digest": "sha256:2455b0087f3a9bb85d1b5bf3c8b06d1a5315a99a250008a9a41db8968f3df784",
+        "changed_node_ids": [
+          "g-core"
+        ],
+        "reanalysis_performed": false,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "diff_seal": "gtcdf:e248cdc6e2f9a1f5c9d36d86b2a1c0d5bcf78f37d62bf2a4522bcebf2c3bf8f5"
+      },
+      "declared_total_nodes": 2,
+      "declared_scope": "all_nodes",
+      "declared_label": "clean",
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    },
+    {
+      "run_id": "run-h-blocked-digest-and-reanalysis",
+      "surface": "policy_compile",
+      "graph_artifact": {
+        "schema": "guided_tour_coverage.graph_artifact/1",
+        "artifact_id": "art-h1",
+        "run_id": "run-h-blocked-digest-and-reanalysis",
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "nodes": [
+          {
+            "node_id": "h-core",
+            "domain": "dom-h",
+            "in_scope": true,
+            "source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "current_source_digest": "sha256:1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b1a2b",
+            "summary": "Generic component node."
+          },
+          {
+            "node_id": "h-svc",
+            "domain": "dom-h",
+            "in_scope": true,
+            "source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "current_source_digest": "sha256:3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d3c4d",
+            "summary": "Generic component node."
+          }
+        ],
+        "edges": [
+          {
+            "edge_id": "edge-h-svc-core",
+            "from_node": "h-svc",
+            "to_node": "h-core",
+            "relation": "depends_on",
+            "extraction_method": "ast_import",
+            "parser_kind": "deterministic_parser",
+            "source_span": "mod.py:1-10",
+            "evidence_digest": "sha256:abcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcdabcd",
+            "candidate_count": 1,
+            "confidence_bps": 9800
+          }
+        ],
+        "artifact_digest": "sha256:7be4e2ceb926809d7d2d0253730120b6b06b23236055822166174b52ee0139de",
+        "graph_seal": "gtcga:809b62c73ce2222a96511ed4b85b24cbf22320470b1dbb900ee2021bc553347f"
+      },
+      "tour_steps": [
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sh-1",
+          "run_id": "run-h-blocked-digest-and-reanalysis",
+          "artifact_digest": "sha256:fedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedcfedc",
+          "order_index": 1,
+          "node_id": "h-core",
+          "dependency_edge_ids": [],
+          "step_summary": "Stale artifact binding.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:dcd6f3a64124d9ef28e53c1c4104be633c1dcafcfc63fe7486c1526218222245"
+        },
+        {
+          "schema": "guided_tour_coverage.tour_step/1",
+          "step_id": "sh-2",
+          "run_id": "run-h-blocked-digest-and-reanalysis",
+          "artifact_digest": "sha256:7be4e2ceb926809d7d2d0253730120b6b06b23236055822166174b52ee0139de",
+          "order_index": 2,
+          "node_id": "h-svc",
+          "dependency_edge_ids": [
+            "edge-h-svc-core"
+          ],
+          "step_summary": "Service step.",
+          "reanalysis_performed": false,
+          "recorded_at_utc": "2026-12-29T10:30:00Z",
+          "step_seal": "gtcst:f504c5dd424f70508a95618b4967f5caf2a282bcf8ff550113f080e729f731ba"
+        }
+      ],
+      "diff_request": {
+        "schema": "guided_tour_coverage.diff_request/1",
+        "diff_id": "dh-1",
+        "run_id": "run-h-blocked-digest-and-reanalysis",
+        "artifact_digest": "sha256:7be4e2ceb926809d7d2d0253730120b6b06b23236055822166174b52ee0139de",
+        "changed_node_ids": [
+          "h-core"
+        ],
+        "reanalysis_performed": true,
+        "recorded_at_utc": "2026-12-29T10:30:00Z",
+        "declared_label": "no_impact",
+        "diff_seal": "gtcdf:01be375e80b89c2c9892638113b97e3d7462c0bb26d4584d244504371fe81621"
+      },
+      "declared_total_nodes": 2,
+      "declared_scope": "all_nodes",
+      "declared_label": "full_coverage",
+      "policy": {
+        "schema": "guided_tour_coverage.policy/1",
+        "allow_stale_nodes_covered": false,
+        "allow_omitted_nodes_implied": false,
+        "allow_dependency_order_skip": false,
+        "allow_tier_upgrade": false,
+        "allow_reanalysis_by_reader": false,
+        "allow_trust_supplied_counts": false,
+        "allow_skip_seal_verification": false,
+        "allow_unverified_complete": false,
+        "allow_live_surface_probe": false,
+        "max_nodes": 256,
+        "max_edges": 1024,
+        "max_steps": 256,
+        "max_changed_nodes": 128,
+        "max_impact_depth": 8,
+        "max_staleness_seconds": 86400,
+        "min_tour_coverage_bps": 10000
+      }
+    }
+  ]
+}

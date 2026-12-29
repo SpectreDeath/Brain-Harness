@@ -134,6 +134,13 @@ from .compression_fidelity import (
     evaluate_compression_fidelity_manifest,
     run_compression_fidelity_manifest,
 )
+from .guided_tour_coverage import (
+    GUIDED_TOUR_COVERAGE_FACET_SCHEMA,
+    GUIDED_TOUR_COVERAGE_MANIFEST_SCHEMA,
+    GUIDED_TOUR_COVERAGE_REPORT_SCHEMA,
+    evaluate_guided_tour_manifest,
+    run_guided_tour_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -303,6 +310,11 @@ __all__ = [
     "COMPRESSION_FIDELITY_REPORT_SCHEMA",
     "evaluate_compression_fidelity_manifest",
     "run_compression_fidelity_manifest",
+    "GUIDED_TOUR_COVERAGE_FACET_SCHEMA",
+    "GUIDED_TOUR_COVERAGE_MANIFEST_SCHEMA",
+    "GUIDED_TOUR_COVERAGE_REPORT_SCHEMA",
+    "evaluate_guided_tour_manifest",
+    "run_guided_tour_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

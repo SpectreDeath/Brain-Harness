@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 102,
+  "connection_count": 103,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1086,6 +1086,16 @@
       "description": "Bound fixture harness-portal-hub/fixtures/compression_fidelity_manifest.json",
       "expected_sha256": "aeeebd2fae6139defcafb387180a59fb93bd6b70e878c5755eda543c010af935",
       "bound_at_utc": "2026-12-28T17:00:00Z"
+    },
+    {
+      "name": "portal-hub-guided-tour-coverage-manifest-json",
+      "ref": "conn:portal-hub-guided-tour-coverage-manifest-json",
+      "kind": "json",
+      "path": "harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/guided_tour_coverage_manifest.json",
+      "expected_sha256": "40fff2c6243d30458971f89f2756cf33ee81ffee6924fabbb76d03f295feed55",
+      "bound_at_utc": "2026-12-29T11:00:00Z"
     }
   ]
 }

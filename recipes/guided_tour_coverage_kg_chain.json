@@ -1,0 +1,149 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "guided_tour_coverage_kg_chain",
+  "description": "Audit offline dependency-ordered guided tour coverage, derived domain view, and tiered diff-impact blast radius over one canonical graph artifact (artifact_digest) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify dependency-ordered tour steps bind to the canonical graph artifact, coverage denominators include all in-scope nodes with omitted/unknown/stale nodes named explicitly, ambiguous/unknown diff-impact nodes are listed separately using Skills2 #2 provenance tiers, and thin readers never re-analyse.",
+    "tags": [
+      "guided-tour-coverage",
+      "skills2",
+      "diff-impact",
+      "domain-view",
+      "artifact-digest",
+      "provenance-tiers",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T11:00:00Z",
+    "last_receipt_id": "compb:d239654947111ea53d399a5ba78881b4c65f0a8f2464d72ad773ea596433489d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "guided_tour_coverage",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "guided-tour-coverage",
+        "conn:portal-hub-guided-tour-coverage-manifest-json",
+        "--as-of",
+        "2026-12-29T11:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "guided_tour_coverage_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "guided-tour-coverage",
+        "conn:portal-hub-guided-tour-coverage-manifest-json",
+        "--as-of",
+        "2026-12-29T11:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of guided tour coverage verdicts, coverage basis points, omitted/unknown/stale node counts, confirmed vs ambiguous/unknown diff-impact counts, depth truncation, promotion eligibility, and wired surface projections."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.guided_tour_coverage.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "guided_tour_coverage_triples": {
+          "from": "guided_tour_coverage.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived guided tour coverage verdicts, omitted/unknown/stale node lists, tiered diff-impact and ambiguous_impact sets, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

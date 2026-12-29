@@ -2446,7 +2446,8 @@
         "reuse-ladder-audit",
         "doc-roundtrip-fidelity",
         "design-slop-detector",
-        "compression-fidelity"
+        "compression-fidelity",
+        "guided-tour-coverage"
       ],
       "domain_tags": [
         "portal",
@@ -9312,6 +9313,17 @@
       "description": "Grove correction-to-lesson (data only), tool-instruction revision proposal, CI-lower-bound A/B gate on unseen held-out examples, and rollback/ship verdict -> fused Knowledge Graph triples.",
       "harnesses": [
         "harness-self-evolution",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "guided_tour_coverage_kg_chain",
+      "path": "recipes/guided_tour_coverage_kg_chain.json",
+      "description": "Audit offline dependency-ordered guided tour coverage, derived domain view, and tiered diff-impact blast radius over one canonical graph artifact (artifact_digest) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16409,5 +16421,5 @@
       }
     }
   ],
-  "landscape_sha256": "2b670a5d1dd7dfe6cc034df1c594ed32cb08ea4385f74bfa0ca16fee3dde3316"
+  "landscape_sha256": "bceae5ab89fc23a5a266d981629e1f750a5a9d0745da4570a93defd9cf7b1455"
 }
