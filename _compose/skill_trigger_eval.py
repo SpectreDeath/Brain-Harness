@@ -627,6 +627,76 @@ def _fold_punct_case(text: str) -> str:
     return re.sub(r"\s+", " ", norm).strip()
 
 
+def _semantic_dedupe_key(text: str) -> str:
+    """Punctuation- and case-stripped semantic key for near-duplicate detection."""
+    return " ".join(_WORD_RE.findall(_fold_punct_case(text)))
+
+
+_PLACEHOLDER_CUE_EXACT: frozenset[str] = frozenset(
+    {
+        "todo",
+        "tbd",
+        "tba",
+        "fixme",
+        "wip",
+        "xxx",
+        "lorem",
+        "ipsum",
+        "lorem ipsum",
+        "placeholder",
+        "dummy",
+        "temp",
+        "tmp",
+        "foo",
+        "bar",
+        "baz",
+        "none",
+        "null",
+        "na",
+        "n a",
+        "sample",
+        "example",
+        "asdf",
+        "qwerty",
+    }
+)
+_PLACEHOLDER_CUE_PREFIX_RE = re.compile(r"^(?:todo|tbd|tba|fixme|wip|placeholder|lorem)\b")
+
+
+def _is_placeholder_cue(cue: str) -> bool:
+    folded = _fold_punct_case(cue)
+    alnum = "".join(_WORD_RE.findall(folded))
+    if len(alnum) <= 1:
+        return True
+    if folded in _PLACEHOLDER_CUE_EXACT or alnum in _PLACEHOLDER_CUE_EXACT:
+        return True
+    if _PLACEHOLDER_CUE_PREFIX_RE.match(folded):
+        return True
+    words = _WORD_RE.findall(folded)
+    return bool(words and all(w in _PLACEHOLDER_CUE_EXACT for w in words))
+
+
+def _is_degenerate_skill_text(text: str) -> bool:
+    folded = _fold_punct_case(text)
+    words = _WORD_RE.findall(folded)
+    if not words:
+        return True
+    if folded in _PLACEHOLDER_CUE_EXACT:
+        return True
+    if all(w in _PLACEHOLDER_CUE_EXACT or len(w) <= 1 for w in words):
+        return True
+    if _PLACEHOLDER_CUE_PREFIX_RE.match(folded) and len(words) <= 4:
+        return True
+    return False
+
+
+def _derived_shape_classes_for_skill(valid_cues: Sequence[str]) -> set[str]:
+    derived: set[str] = set()
+    for cue in valid_cues:
+        derived.update(_detect_shape_classes(cue))
+    return derived
+
+
 def _detect_shape_classes(text: str) -> list[str]:
     found: set[str] = set()
     rem = text
@@ -1161,7 +1231,6 @@ def evaluate_skill_trigger_audit(
         top_s = cs["top_score_bps"]
         run_s = cs["runner_up_score_bps"]
         mcues = cs["matched_cues"]
-        lbl_norm = _norm_key(cs["declared_trigger_label"]) if cs["declared_trigger_label"] else None
 
         red_cid, _ = _redact_text(cid)
         red_tsid, _ = _redact_text(tsid)
@@ -1176,7 +1245,7 @@ def evaluate_skill_trigger_audit(
             refusals.append("duplicate_case_refused")
             contradictions.append(f"duplicate_case:{red_cid}")
             continue
-        sem_key = (tsid, ccls, _fold_punct_case(req_text))
+        sem_key = (tsid, ccls, _semantic_dedupe_key(req_text))
         if sem_key in seen_case_sem_keys:
             duplicate_case_count += 1
             refusals.append("duplicate_semantic_case_refused")
@@ -1187,6 +1256,14 @@ def evaluate_skill_trigger_audit(
 
         case_refused = False
         case_unknown = False
+
+        raw_case_lbl = cs["declared_trigger_label"]
+        if raw_case_lbl is not None and _has_identifier_leak(raw_case_lbl):
+            case_refused = True
+            refusals.append("identifier_shaped_token_refused")
+            contradictions.append(f"identifier_shaped_case_label:{red_cid}")
+            raw_case_lbl, _ = _redact_text(raw_case_lbl)
+        lbl_norm = _norm_key(raw_case_lbl) if raw_case_lbl else None
 
         if c_unsealed:
             unsealed_record_count += 1
@@ -1255,10 +1332,12 @@ def evaluate_skill_trigger_audit(
             refusals.append("case_leakage_refused")
             contradictions.append(f"case_leakage:{red_cid}:{red_tsid}")
 
-        # Cue / matched-shape analysis against declared trigger_cues & request_text.
-        exact_matches, ooi_variants = _analyze_request_cues(req_text, target_sk["trigger_cues"])
+        # Cue / matched-shape analysis against valid (non-placeholder) trigger_cues & request_text.
+        valid_cues = [c for c in target_sk["trigger_cues"] if not _is_placeholder_cue(c)]
+        exact_matches, ooi_variants = _analyze_request_cues(req_text, valid_cues)
         req_shapes = _detect_shape_classes(req_text)
-        allowed_shapes = set(target_sk.get("declared_shape_classes", []))
+        # Derived/default shape inventory governs; author-declared shape classes cannot widen coverage.
+        allowed_shapes = _derived_shape_classes_for_skill(valid_cues)
         undeclared_shapes = sorted(set(req_shapes) - allowed_shapes)
 
         # Verify caller-supplied matched_cues (never trust ghost cues; label-only null cues stay unknown on routed cases).
@@ -1267,12 +1346,19 @@ def evaluate_skill_trigger_audit(
                 case_unknown = True
                 reasons.append("label_only_missing_matched_cues")
         else:
+            if len(mcues) == 0 and ccls == "should_trigger" and rsid is not None:
+                case_unknown = True
+                reasons.append("empty_matched_cues_on_routed_case")
             for mc in mcues:
-                if mc not in target_sk["trigger_cues"] or mc not in req_text:
+                if _is_placeholder_cue(mc) or mc not in valid_cues or mc not in req_text:
                     ghost_cue_count += 1
                     case_refused = True
                     refusals.append("ghost_matched_cue_refused")
                     contradictions.append(f"ghost_matched_cue:{red_cid}:{_redact_text(mc)[0]}")
+
+        # Out-of-inventory cue variants or routed should_trigger with no exact declared cue match.
+        if ccls == "should_trigger" and rsid == tsid and not exact_matches and not ooi_variants:
+            ooi_variants = ["no_exact_declared_cue"]
 
         if ooi_variants:
             out_of_inventory_case_count += 1
@@ -1314,8 +1400,14 @@ def evaluate_skill_trigger_audit(
         # Outcome classification for precision/recall.
         if ccls == "should_trigger":
             if rsid == tsid and not case_refused:
-                outcome = "tp"
-                st["tp"] += 1
+                if exact_matches:
+                    outcome = "tp"
+                    st["tp"] += 1
+                else:
+                    outcome = "unknown_no_exact_cue"
+                    case_unknown = True
+                    reasons.append("should_trigger_missing_exact_cue")
+                    caveats.append(f"should_trigger_without_exact_cue:{red_cid}")
             else:
                 outcome = "fn"
                 st["fn"] += 1
@@ -1399,11 +1491,29 @@ def evaluate_skill_trigger_audit(
         ost, osn, onm = st["obs_st"], st["obs_sn"], st["obs_nm"]
         expected_case_total += est + esn + enm
 
-        # Probe (d): policy minimum cues / expected cases per class.
-        if len(sk["trigger_cues"]) < eff_policy["min_cues_per_skill"]:
+        # Probe (d): placeholder cues, degenerate skill_text, self-declared shape widening, and policy minimums.
+        placeholder_cues = sorted(c for c in sk["trigger_cues"] if _is_placeholder_cue(c))
+        valid_cues = [c for c in sk["trigger_cues"] if not _is_placeholder_cue(c)]
+        if placeholder_cues:
+            st["blocked"] = True
+            refusals.append("placeholder_cue_refused")
+            red_pcs = ",".join(_redact_text(c)[0] for c in placeholder_cues)
+            contradictions.append(f"placeholder_trigger_cue:{red_sid}:{red_pcs}")
+        if _is_degenerate_skill_text(sk["skill_text"]):
+            st["unknown"] = True
+            reasons.append("degenerate_skill_text")
+            caveats.append(f"degenerate_skill_text:{red_sid}")
+        derived_shapes = _derived_shape_classes_for_skill(valid_cues)
+        excess_shapes = sorted(set(sk.get("declared_shape_classes", [])) - derived_shapes)
+        if excess_shapes:
+            st["blocked"] = True
+            refusals.append("self_declared_shape_widening_refused")
+            contradictions.append(f"excess_declared_shape_classes:{red_sid}:{','.join(excess_shapes)}")
+
+        if len(valid_cues) < eff_policy["min_cues_per_skill"]:
             st["unknown"] = True
             reasons.append("label_only_skill_missing_cues")
-            caveats.append(f"skill_cues_below_floor:{red_sid}:{len(sk['trigger_cues'])}<{eff_policy['min_cues_per_skill']}")
+            caveats.append(f"skill_cues_below_floor:{red_sid}:{len(valid_cues)}<{eff_policy['min_cues_per_skill']}")
         if esn < eff_policy["min_expected_cases_per_class"] or enm < eff_policy["min_expected_cases_per_class"] or est < eff_policy["min_expected_cases_per_class"]:
             st["blocked"] = True
             refusals.append("inventory_weakened_refused")

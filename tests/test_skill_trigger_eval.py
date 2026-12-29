@@ -552,3 +552,122 @@ def test_forgery_reseal_no_source_crosscheck_and_replay() -> None:
     kg_src = ste.export_skill_trigger_kg_triples(rep, verify_source=b)
     assert kg_src["export_verification"] == "source_rederived"
     assert kg_src["absence_claimable"] is False
+
+
+def test_skills2_8_residuals_exact_cue_and_minors() -> None:
+    # 1. Core residual: should_trigger request with NO declared cue at all, matched_cues=[], routed => unknown/not TP.
+    b_nocue = _complete_bundle()
+    b_nocue["cases"][0] = _case(
+        "st-1",
+        request_text="Perform unrelated catalog housekeeping for Subject-A.",
+        routed_skill_id="skill-alpha",
+        matched_cues=[],
+    )
+    rep_nocue = ste.evaluate_skill_trigger_audit(**b_nocue)
+    assert rep_nocue["verdict"] != "routing_verified_complete"
+    assert rep_nocue["promotion_eligible"] is False
+    assert "should_trigger_missing_exact_cue" in rep_nocue["reasons"]
+    st1 = next(c for c in rep_nocue["case_audits"] if c["case_id"] == "st-1")
+    assert st1["outcome"] == "unknown_no_exact_cue"
+    assert st1["exact_cue_matches"] == []
+    assert "no_exact_declared_cue" in st1["out_of_inventory_shapes"]
+    assert rep_nocue["skill_audits"][0]["tp"] == 5
+
+    # 1b. Core residual: out-of-group synonym ("assess schema") with matched_cues=[], routed => unknown named, never complete.
+    b_syn = _complete_bundle()
+    b_syn["cases"][0] = _case(
+        "st-1",
+        request_text="Please assess schema for Subject-A.",
+        routed_skill_id="skill-alpha",
+        matched_cues=[],
+    )
+    rep_syn = ste.evaluate_skill_trigger_audit(**b_syn)
+    assert rep_syn["verdict"] != "routing_verified_complete"
+    assert rep_syn["promotion_eligible"] is False
+    assert "should_trigger_missing_exact_cue" in rep_syn["reasons"]
+    assert rep_syn["denominator"]["out_of_inventory_case_count"] >= 1
+    assert rep_syn["skill_audits"][0]["tp"] == 5
+
+    # 1c. Core residual: even when request contains exact cue, caller-supplied matched_cues=[] on routed should_trigger => unknown.
+    b_empty_mc = _complete_bundle()
+    b_empty_mc["cases"][0] = _case(
+        "st-1",
+        request_text="Please audit schema for Subject-A.",
+        routed_skill_id="skill-alpha",
+        matched_cues=[],
+    )
+    rep_emc = ste.evaluate_skill_trigger_audit(**b_empty_mc)
+    assert rep_emc["verdict"] == "unknown_incomplete"
+    assert "empty_matched_cues_on_routed_case" in rep_emc["reasons"]
+    assert rep_emc["promotion_eligible"] is False
+
+    # 1d. Benign exact-cue routed control still completes.
+    rep_ok = ste.evaluate_skill_trigger_audit(**_complete_bundle())
+    assert rep_ok["verdict"] == "routing_verified_complete"
+    assert rep_ok["promotion_eligible"] is True
+
+    # 2a. Minor: placeholder cues (TODO / x / lorem) beside a real cue => blocked & named, never counted.
+    for bad_cue in ("TODO", "x", "lorem ipsum"):
+        b_ph = _complete_bundle()
+        b_ph["skill_inventory"] = ste.build_skill_inventory(
+            inventory_id="inv-ph",
+            run_id="run-ste1",
+            recorded_at_utc=T_REC,
+            skills=[_skill("skill-alpha", cues=["audit schema", bad_cue])],
+        )
+        rep_ph = ste.evaluate_skill_trigger_audit(**b_ph)
+        assert rep_ph["verdict"] == "blocked_routing_violation", bad_cue
+        assert "placeholder_cue_refused" in rep_ph["refusals"], bad_cue
+        assert any("placeholder_trigger_cue" in c for c in rep_ph["contradictions"]), bad_cue
+
+    # 2b. Minor: empty / TODO skill_text => unknown_incomplete, routing unverifiable.
+    for bad_text in ("", "   ", "TODO", "TBD placeholder"):
+        b_st = _complete_bundle()
+        b_st["skill_inventory"] = ste.build_skill_inventory(
+            inventory_id="inv-st",
+            run_id="run-ste1",
+            recorded_at_utc=T_REC,
+            skills=[_skill("skill-alpha", skill_text=bad_text)],
+        )
+        rep_st = ste.evaluate_skill_trigger_audit(**b_st)
+        assert rep_st["verdict"] == "unknown_incomplete", repr(bad_text)
+        assert "degenerate_skill_text" in rep_st["reasons"], repr(bad_text)
+        assert rep_st["promotion_eligible"] is False
+
+    # 2c. Minor: author declaring all shape classes themselves cannot widen coverage; excess named/blocked.
+    b_sh = _complete_bundle()
+    b_sh["skill_inventory"] = ste.build_skill_inventory(
+        inventory_id="inv-sh",
+        run_id="run-ste1",
+        recorded_at_utc=T_REC,
+        skills=[_skill("skill-alpha", declared_shape_classes=list(ste.SHAPE_CLASSES))],
+    )
+    b_sh["cases"][0] = _case(
+        "st-1",
+        request_text="Please audit schema at https://docs.example.invalid/s v2.1.0 batch 7.",
+    )
+    rep_sh = ste.evaluate_skill_trigger_audit(**b_sh)
+    assert rep_sh["verdict"] == "blocked_routing_violation"
+    assert "self_declared_shape_widening_refused" in rep_sh["refusals"]
+    assert any("excess_declared_shape_classes" in c for c in rep_sh["contradictions"])
+    assert rep_sh["denominator"]["undeclared_shape_case_count"] >= 1
+
+    # 2d. Minor: identifier-shaped text in a case label refused and redacted (never verbatim in report or KG).
+    secret_lbl = "alice@corp-example.xyz"
+    b_cl = _complete_bundle()
+    b_cl["cases"][0] = _case("st-1", declared_trigger_label=secret_lbl)
+    rep_cl = ste.evaluate_skill_trigger_audit(**b_cl)
+    assert rep_cl["verdict"] == "blocked_routing_violation"
+    assert "identifier_shaped_token_refused" in rep_cl["refusals"]
+    assert "identifier_shaped_case_label:st-1" in rep_cl["contradictions"]
+    assert secret_lbl not in json.dumps(rep_cl)
+    assert secret_lbl not in json.dumps(ste.export_skill_trigger_kg_triples(rep_cl))
+
+    # 2e. Minor: punctuation-variant near-duplicate cases dedupe by punctuation-normalized semantic key.
+    b_pdup = _complete_bundle()
+    b_pdup["cases"].append(_case("st-pdup", request_text="Please, audit-schema: for Subject-A!"))
+    rep_pdup = ste.evaluate_skill_trigger_audit(**b_pdup)
+    assert rep_pdup["verdict"] == "blocked_routing_violation"
+    assert "duplicate_semantic_case_refused" in rep_pdup["refusals"]
+    assert rep_pdup["denominator"]["duplicate_case_count"] == 1
+    assert rep_pdup["denominator"]["unique_case_count"] == 8
