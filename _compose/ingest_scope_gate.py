@@ -375,6 +375,8 @@ class IngestScopeGateFailure(ValueError):
 
     def __init__(self, kind: str, message: str) -> None:
         self.kind = kind
+        self.code = kind
+        self.failure_kind = kind
         super().__init__(f"{kind}: {message}")
 
 

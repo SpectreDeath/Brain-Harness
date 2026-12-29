@@ -183,6 +183,13 @@ from .adversarial_demotion_gate import (
     evaluate_demotion_manifest,
     run_demotion_manifest,
 )
+from .ingest_scope_gate import (
+    INGEST_SCOPE_FACET_SCHEMA,
+    INGEST_SCOPE_MANIFEST_SCHEMA,
+    INGEST_SCOPE_REPORT_SCHEMA,
+    evaluate_ingest_scope_manifest,
+    run_ingest_scope_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -387,6 +394,11 @@ __all__ = [
     "DEMOTION_REPORT_SCHEMA",
     "evaluate_demotion_manifest",
     "run_demotion_manifest",
+    "INGEST_SCOPE_FACET_SCHEMA",
+    "INGEST_SCOPE_MANIFEST_SCHEMA",
+    "INGEST_SCOPE_REPORT_SCHEMA",
+    "evaluate_ingest_scope_manifest",
+    "run_ingest_scope_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

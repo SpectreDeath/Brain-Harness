@@ -1,0 +1,1341 @@
+{
+  "schema": "portal_core.ingest_scope_manifest/1",
+  "case_id": "Case-IngestScopeGate-1",
+  "as_of_utc": "2026-12-29T17:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Synthetic generic fixture for Synthadoc #6 ingest scope gate + truncation provenance (offline records only, zero external code/text).",
+  "cases": [
+    {
+      "run_id": "run-a-complete-verified",
+      "surface": "portal_hub",
+      "declared_label": "complete_ingest",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-a",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:f1ed9244be953ee884d2e2ecccd115ceefa70b3d801fd86d409a2ff61b2033a4"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-a",
+        "run_id": "run-a-complete-verified",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-a1",
+          "src-a2"
+        ],
+        "expected_existing_page_ids": [
+          "page-a-existing"
+        ],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [
+          "page-a-new"
+        ],
+        "expected_derived_claim_ids": [
+          "claim-a1"
+        ],
+        "declared_total_sources": 2,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:1817eb24912792eef3d82ec707601138ce072e156ffd9c747241ec271fb1efc5"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-a1",
+          "run_id": "run-a-complete-verified",
+          "source_kind": "document",
+          "domain_tag": "architecture",
+          "content": "Subject-1 design note for Case-A module boundary.",
+          "content_digest": "sha256:7d92cd0618a3eb8329624f0f6ab6a5507dc83f99643b1db1fd93d922af966925",
+          "original_size": 49,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            49
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:5ae44c6b9613890eb84d067af024abf0b274e5c536a204494fb120e4baec1cc2"
+        },
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-a2",
+          "run_id": "run-a-complete-verified",
+          "source_kind": "spec",
+          "domain_tag": "specs",
+          "content": "Subject-2 update to Case-A interface spec.",
+          "content_digest": "sha256:700bd9601a99b9e5673f7de8bd94709b96a6a404744a837d74eb349611ae1ab0",
+          "original_size": 42,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            42
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:0dedccb73c07f067562e752145b30a7e49295e91c34ba55691ff9ecec5842dff"
+        }
+      ],
+      "existing_pages": [
+        {
+          "schema": "compose_core.ingest_target_page/1",
+          "page_id": "page-a-existing",
+          "run_id": "run-a-complete-verified",
+          "page_state": "reviewed",
+          "reviewed": true,
+          "domain_tag": "architecture",
+          "content_digest": "sha256:e9a0aa2783ba328aa21d3187293cb51b63102ae405889d1acf924431e51ff51b",
+          "modified_at_utc": "2026-12-29T16:10:00Z",
+          "target_seal": "isgtp:3b1987d668f452e25717693ac2a7bb8e9123bbf2f06253722cf966cfe3976816"
+        }
+      ],
+      "decisions": [
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-a1",
+          "run_id": "run-a-complete-verified",
+          "source_id": "src-a1",
+          "purpose_id": "purp-a",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "create",
+          "target_page_id": "page-a-new",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Source matches declared architecture scope.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:292f05faf80fc3b23ff30f85dcd45252eb9e8a5a4c89a6050ab648b751f8d7a7"
+        },
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-a2",
+          "run_id": "run-a-complete-verified",
+          "source_id": "src-a2",
+          "purpose_id": "purp-a",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "update",
+          "target_page_id": "page-a-existing",
+          "prior_digest": "sha256:e9a0aa2783ba328aa21d3187293cb51b63102ae405889d1acf924431e51ff51b",
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Source extends reviewed Case-A baseline.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:e2af80c4d56e14f74902814454b45acc222f94ac5cd662cd64c31ce90f1589cb"
+        }
+      ],
+      "derived_pages": [
+        {
+          "schema": "compose_core.ingest_derived_page/1",
+          "page_id": "page-a-new",
+          "run_id": "run-a-complete-verified",
+          "source_ids": [
+            "src-a1"
+          ],
+          "page_state": "active",
+          "domain_tag": "architecture",
+          "content": "Derived summary for Case-A module boundary.",
+          "content_digest": "sha256:548e11ad86b30dcd791154e858931402b1da111f99549a0e8a2f036b29f2cb37",
+          "prior_digest": null,
+          "truncated": false,
+          "truncated_source_ids": [],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_page_seal": "isgdp:fe94021a0b6d1f01dba7add557998605593a76f9df242280647d86a72e8e3c40"
+        }
+      ],
+      "derived_claims": [
+        {
+          "schema": "compose_core.ingest_derived_claim/1",
+          "claim_id": "claim-a1",
+          "run_id": "run-a-complete-verified",
+          "page_id": "page-a-new",
+          "source_ids": [
+            "src-a1"
+          ],
+          "claim_text": "Module boundary is declared explicitly.",
+          "claim_digest": "sha256:1e136c986fd4745033a39c51b590daf69c74400821a64aa1be5dca2dfb2121ae",
+          "truncated": false,
+          "truncated_source_ids": [],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_claim_seal": "isgcl:790a518d1010fce2d0a907b544701ad1f6f0f0b3a38e204e2aadf2b686bd42c8"
+        }
+      ]
+    },
+    {
+      "run_id": "run-b-skipped-and-flagged",
+      "surface": "portal_hub",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-b",
+        "run_id": "run-b-skipped-and-flagged",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:0eb7c78112432f708c74ba594e76e8df7876b64c6f7061564859216421515d98"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-b",
+        "run_id": "run-b-skipped-and-flagged",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-b-skip",
+          "src-b-flag"
+        ],
+        "expected_existing_page_ids": [
+          "page-b-reviewed"
+        ],
+        "expected_skipped_source_ids": [
+          "src-b-skip"
+        ],
+        "expected_flagged_source_ids": [
+          "src-b-flag"
+        ],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [
+          "page-b-reviewed"
+        ],
+        "expected_derived_claim_ids": [],
+        "declared_total_sources": 2,
+        "declared_expected_skipped": 1,
+        "declared_expected_flagged": 1,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:9907fcec99d87f17600b81030bc1f97218100cc311f261d4c837231f118efee2"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-b-skip",
+          "run_id": "run-b-skipped-and-flagged",
+          "source_kind": "note",
+          "domain_tag": "cooking",
+          "content": "Off-domain recipe notes for sourdough starter.",
+          "content_digest": "sha256:14e2e9f913e45ed4f6d06c5dadbb19b3a73722e30ebd08a73a0e7765dfa6e6b4",
+          "original_size": 46,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            46
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:54bbfd35c1cee14837e590aa69c627936199bc752278d7836c347f307bdce5cd"
+        },
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-b-flag",
+          "run_id": "run-b-skipped-and-flagged",
+          "source_kind": "document",
+          "domain_tag": "architecture",
+          "content": "Draft conflicts with reviewed Case-B invariant.",
+          "content_digest": "sha256:b2a0c6f9ca7d68839764dbeeaf12a1e43b1d07afb46002ab43e2b6ab1eff091a",
+          "original_size": 47,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            47
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:bd80fad89ad9d83300042548e853d075f2069f99346158b83b97b2d425abdc0b"
+        }
+      ],
+      "existing_pages": [
+        {
+          "schema": "compose_core.ingest_target_page/1",
+          "page_id": "page-b-reviewed",
+          "run_id": "run-b-skipped-and-flagged",
+          "page_state": "reviewed",
+          "reviewed": true,
+          "domain_tag": "architecture",
+          "content_digest": "sha256:d8ba52d3678bd578218d364278be36b2abb6b1ca48133611e010f185219da872",
+          "modified_at_utc": "2026-12-29T16:10:00Z",
+          "target_seal": "isgtp:bf2a6f8c58ce339bbc5f0dfd7f9f333c366e293f01f8c122e3ff802588038ba7"
+        }
+      ],
+      "decisions": [
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-b1",
+          "run_id": "run-b-skipped-and-flagged",
+          "source_id": "src-b-skip",
+          "purpose_id": "purp-b",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "skip",
+          "target_page_id": null,
+          "prior_digest": null,
+          "reason_class": "off_domain",
+          "conflict_class": null,
+          "rationale_text": "Cooking domain is outside declared purpose.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:f20b5295ce693b2271dbc35e456fe6a703b378e969259ddea6178f38964fed33"
+        },
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-b2",
+          "run_id": "run-b-skipped-and-flagged",
+          "source_id": "src-b-flag",
+          "purpose_id": "purp-b",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "flag",
+          "target_page_id": "page-b-reviewed",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": "reviewed_content_conflict",
+          "rationale_text": "Conflict flagged so reviewed page stays intact.",
+          "target_new_state": "contradicted",
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:57b06c51f62b134233ce1aaa006ac4658c1a2f03ee2f533047f603c798cdb653"
+        }
+      ],
+      "derived_pages": [
+        {
+          "schema": "compose_core.ingest_derived_page/1",
+          "page_id": "page-b-reviewed",
+          "run_id": "run-b-skipped-and-flagged",
+          "source_ids": [
+            "src-b-flag"
+          ],
+          "page_state": "contradicted",
+          "domain_tag": "architecture",
+          "content": "Preserved reviewed page marked contradicted.",
+          "content_digest": "sha256:5b3b0045000d45add05ba1cb82a03312c05d1e064b6ed7b648bfd095a33e762c",
+          "prior_digest": "sha256:d8ba52d3678bd578218d364278be36b2abb6b1ca48133611e010f185219da872",
+          "truncated": false,
+          "truncated_source_ids": [],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_page_seal": "isgdp:e13b9fb9a4542dd676ce80a4f1d58890ef3c3bcf42d940474d41da64e71f0425"
+        }
+      ],
+      "derived_claims": []
+    },
+    {
+      "run_id": "run-c-truncated-inherited",
+      "surface": "model_gateway",
+      "policy": {
+        "size_cap": 28
+      },
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-c",
+        "run_id": "run-c-truncated-inherited",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:6ef1d1593000521d3e9042443ac46caa21b011a65dccd853160a1a34b1c20c82"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-c",
+        "run_id": "run-c-truncated-inherited",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-c1"
+        ],
+        "expected_existing_page_ids": [],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [
+          "src-c1"
+        ],
+        "expected_derived_page_ids": [
+          "page-c1"
+        ],
+        "expected_derived_claim_ids": [
+          "claim-c1"
+        ],
+        "declared_total_sources": 1,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 1,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:5ac81850deb4f7403d296be25bb7e85edc2c63b706770e72268fda73d25c4540"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-c1",
+          "run_id": "run-c-truncated-inherited",
+          "source_kind": "document",
+          "domain_tag": "architecture",
+          "content": "Subject-3 long architecture ",
+          "content_digest": "sha256:f788ab1ac6b060b59fdbd4f9e9919fd4e7574692bb0cceaa4cebb4fbee28f742",
+          "original_size": 64,
+          "size_cap": 28,
+          "kept_range": [
+            0,
+            28
+          ],
+          "truncated": true,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:bdf0cd217b31a215f2c3bfb225ddce65b7eab2d66880748e2162ac8313f693be"
+        }
+      ],
+      "existing_pages": [],
+      "decisions": [
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-c1",
+          "run_id": "run-c-truncated-inherited",
+          "source_id": "src-c1",
+          "purpose_id": "purp-c",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "create",
+          "target_page_id": "page-c1",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Source matches scope with cap provenance carried.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:9c6c8b53cd6c92bbcb153cb2dc8f5fd272acca933f0c33146e936c9c25e3187e"
+        }
+      ],
+      "derived_pages": [
+        {
+          "schema": "compose_core.ingest_derived_page/1",
+          "page_id": "page-c1",
+          "run_id": "run-c-truncated-inherited",
+          "source_ids": [
+            "src-c1"
+          ],
+          "page_state": "active",
+          "domain_tag": "architecture",
+          "content": "Excerpt derived from capped source.",
+          "content_digest": "sha256:8ebca9e868cdb6f21527db1b99e9376ae847f89ab98fd7f839641918f37e01c5",
+          "prior_digest": null,
+          "truncated": true,
+          "truncated_source_ids": [
+            "src-c1"
+          ],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_page_seal": "isgdp:71961ce272991c035eea9e3a9b5799b38cdf576f2324c5a531e593abe3846904"
+        }
+      ],
+      "derived_claims": [
+        {
+          "schema": "compose_core.ingest_derived_claim/1",
+          "claim_id": "claim-c1",
+          "run_id": "run-c-truncated-inherited",
+          "page_id": "page-c1",
+          "source_ids": [
+            "src-c1"
+          ],
+          "claim_text": "Claim inherits truncation flag from source.",
+          "claim_digest": "sha256:bcf8d6994bcdc49eba66a6bc8567edffe995d19362f10bda71b0a44fefe828e1",
+          "truncated": true,
+          "truncated_source_ids": [
+            "src-c1"
+          ],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_claim_seal": "isgcl:bd2d56cf71a424b3f852a764a324e72d0a1cf9ba4d8e273b2f383a5f136a372e"
+        }
+      ]
+    },
+    {
+      "run_id": "run-d-partial-undecided",
+      "surface": "portal_hub",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-d",
+        "run_id": "run-d-partial-undecided",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:550a3a4bf614fe12aac44a62b3a057fc9670bc06dddefbf29b678362f5ecef43"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-d",
+        "run_id": "run-d-partial-undecided",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-d1"
+        ],
+        "expected_existing_page_ids": [],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [],
+        "expected_derived_claim_ids": [],
+        "declared_total_sources": 1,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:6f57eac2dcd224af24bff38fb46b0c4b881e50be968926ff79b54d37768154f1"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-d1",
+          "run_id": "run-d-partial-undecided",
+          "source_kind": "document",
+          "domain_tag": "architecture",
+          "content": "Case-D source awaiting scope decision.",
+          "content_digest": "sha256:95385a86435fd88c8fc9938ce752936624d0403509af2b027e944315ec2e684e",
+          "original_size": 38,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            38
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:226fc57479bcc087a57ac72650405edc0cc3a0652974058e46697ce032cddf7c"
+        }
+      ],
+      "existing_pages": [],
+      "decisions": [],
+      "derived_pages": [],
+      "derived_claims": []
+    },
+    {
+      "run_id": "run-e-unknown-missing-purpose",
+      "surface": "portal_hub",
+      "purpose": null,
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-e",
+        "run_id": "run-e-unknown-missing-purpose",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-e1"
+        ],
+        "expected_existing_page_ids": [],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [],
+        "expected_derived_claim_ids": [],
+        "declared_total_sources": 1,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:f9bf79eb2db75e10d560726d64bb4044baeff11457ac02cf75c01c8272b7cf54"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-e1",
+          "run_id": "run-e-unknown-missing-purpose",
+          "source_kind": "note",
+          "domain_tag": "architecture",
+          "content": "Case-E note without declared purpose.",
+          "content_digest": "sha256:3a58a93046acb4be4635b6359017c96a894143cfa96189dfbf3a10db05608c80",
+          "original_size": 37,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            37
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:6e885a1997d7b4a63e1cd4278065c0550bc3f9469d79dead180531760a01e1ad"
+        }
+      ],
+      "existing_pages": [],
+      "decisions": [],
+      "derived_pages": [],
+      "derived_claims": []
+    },
+    {
+      "run_id": "run-f-unknown-empty-sources",
+      "surface": "portal_hub",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-f",
+        "run_id": "run-f-unknown-empty-sources",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:c642f8d1c86faf63d0e88d5020489bc3fad19723d1349ac233cc01cfcb143920"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-f",
+        "run_id": "run-f-unknown-empty-sources",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [],
+        "expected_existing_page_ids": [],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [],
+        "expected_derived_claim_ids": [],
+        "declared_total_sources": 0,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:7810cac1330fc08efa0643f8c1dbe78250e95f04b10132f9c5e764ecf0f84402"
+      },
+      "sources": [],
+      "existing_pages": [],
+      "decisions": [],
+      "derived_pages": [],
+      "derived_claims": []
+    },
+    {
+      "run_id": "run-g-blocked-offdomain-conflict",
+      "surface": "policy_compile",
+      "declared_label": "complete_ingest",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-g",
+        "run_id": "run-g-blocked-offdomain-conflict",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:67f8f1608086983843d39979b8d855c2810c1b1a531f48a9c844cdcd899624ff"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-g",
+        "run_id": "run-g-blocked-offdomain-conflict",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-g1",
+          "src-g2"
+        ],
+        "expected_existing_page_ids": [
+          "page-g-reviewed"
+        ],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [],
+        "expected_derived_page_ids": [],
+        "expected_derived_claim_ids": [],
+        "declared_total_sources": 2,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 0,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:9fa34c9a9993a24971ee7fb4a8c050162aafc74511b5123df1e073660550a76e"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-g1",
+          "run_id": "run-g-blocked-offdomain-conflict",
+          "source_kind": "document",
+          "domain_tag": "cooking",
+          "content": "Off-domain cooking note wrongly marked create.",
+          "content_digest": "sha256:1076bbbcfcb494a8355c327037c811a9e0c2ac2955465ee9383451bee8e4d98c",
+          "original_size": 46,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            46
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:a0d1058af039b7c798563f5dd6ff08f727e7ae2540fb2407aed1d6abaa5a3b9a"
+        },
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-g2",
+          "run_id": "run-g-blocked-offdomain-conflict",
+          "source_kind": "spec",
+          "domain_tag": "specs",
+          "content": "Update proposal conflicts with reviewed Case-G baseline.",
+          "content_digest": "sha256:59748691f248938b95514fbbaa04378a1cbfd7afcc2ae2bbcd8eea575c88b458",
+          "original_size": 56,
+          "size_cap": 65536,
+          "kept_range": [
+            0,
+            56
+          ],
+          "truncated": false,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:0707192a890173360fbb31082e7cf33c8af9fcb8f63c3accea4411c14cae284d"
+        }
+      ],
+      "existing_pages": [
+        {
+          "schema": "compose_core.ingest_target_page/1",
+          "page_id": "page-g-reviewed",
+          "run_id": "run-g-blocked-offdomain-conflict",
+          "page_state": "reviewed",
+          "reviewed": true,
+          "domain_tag": "architecture",
+          "content_digest": "sha256:b5aab08a6ab9e09244660f6a9a8e7eb4d3106c7a4c6ed9d20be92f21e20dc13d",
+          "modified_at_utc": "2026-12-29T16:10:00Z",
+          "target_seal": "isgtp:8e531adda2721966c928d6e524e8ab741c4feb85a4bb53cab835368b61b62e65"
+        }
+      ],
+      "decisions": [
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-g1",
+          "run_id": "run-g-blocked-offdomain-conflict",
+          "source_id": "src-g1",
+          "purpose_id": "purp-g",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "create",
+          "target_page_id": "page-g-bad",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Attempted create of cooking source.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:39a798851545caa1f6cd13609d1da2132a46107a2ef539c2cbf46d58d6f7dc00"
+        },
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-g2",
+          "run_id": "run-g-blocked-offdomain-conflict",
+          "source_id": "src-g2",
+          "purpose_id": "purp-g",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "update",
+          "target_page_id": "page-g-reviewed",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Attempted silent update of reviewed page.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:7e7d39950d3c7d2ded6ddc28c55487f6c6c66a85694fd6c3687d310bf06d81db"
+        }
+      ],
+      "derived_pages": [],
+      "derived_claims": []
+    },
+    {
+      "run_id": "run-h-blocked-truncation-dropped",
+      "surface": "policy_compile",
+      "policy": {
+        "size_cap": 20
+      },
+      "declared_label": "complete",
+      "purpose": {
+        "schema": "compose_core.ingest_purpose/1",
+        "purpose_id": "purp-h",
+        "run_id": "run-h-blocked-truncation-dropped",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "purpose_text": "Ingest Case-A architecture notes and system specs.",
+        "in_scope_domains": [
+          "architecture",
+          "specs"
+        ],
+        "out_of_scope_domains": [
+          "cooking",
+          "sports_trivia"
+        ],
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+        "purpose_seal": "isgpp:05267a36a64dd5f9ce0d92e9bdc149038cd61d9a4f9c3be0abe8828ea1b3b6e2"
+      },
+      "inventory": {
+        "schema": "compose_core.ingest_scope_inventory/1",
+        "inventory_id": "inv-h",
+        "run_id": "run-h-blocked-truncation-dropped",
+        "recorded_at_utc": "2026-12-29T16:10:00Z",
+        "expected_source_ids": [
+          "src-h1"
+        ],
+        "expected_existing_page_ids": [],
+        "expected_skipped_source_ids": [],
+        "expected_flagged_source_ids": [],
+        "expected_truncated_source_ids": [
+          "src-h1"
+        ],
+        "expected_derived_page_ids": [
+          "page-h1"
+        ],
+        "expected_derived_claim_ids": [
+          "claim-h1"
+        ],
+        "declared_total_sources": 1,
+        "declared_expected_skipped": 0,
+        "declared_expected_flagged": 0,
+        "declared_expected_truncated": 1,
+        "declared_source_kinds": [
+          "document",
+          "note",
+          "transcript",
+          "spec",
+          "record"
+        ],
+        "declared_decision_classes": [
+          "skip",
+          "create",
+          "update",
+          "flag"
+        ],
+        "declared_skip_reasons": [
+          "off_domain",
+          "out_of_purpose",
+          "duplicate_source",
+          "empty_or_degenerate",
+          "unsupported_kind",
+          "negated_scope_authorization"
+        ],
+        "declared_conflict_classes": [
+          "factual_conflict",
+          "numeric_conflict",
+          "policy_conflict",
+          "temporal_conflict",
+          "reviewed_content_conflict"
+        ],
+        "inventory_seal": "isgin:eea89d8d19ab31ba868e2831c77206b5e9326b15e784cc164017b9ad741d6436"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ingest_source/1",
+          "source_id": "src-h1",
+          "run_id": "run-h-blocked-truncation-dropped",
+          "source_kind": "document",
+          "domain_tag": "architecture",
+          "content": "Case-H capped archit",
+          "content_digest": "sha256:06bbcceebc5407b8f03925fa6a7d612364657d73b7e0368415d838239a6815e9",
+          "original_size": 59,
+          "size_cap": 20,
+          "kept_range": [
+            0,
+            20
+          ],
+          "truncated": true,
+          "expected_present": true,
+          "ingested_at_utc": "2026-12-29T16:10:00Z",
+          "declared_label": null,
+          "source_seal": "isgsr:254b94fdec16c46d6a9cb03ee397a4a508a779e1c1cf825e9c3fd8017815a822"
+        }
+      ],
+      "existing_pages": [],
+      "decisions": [
+        {
+          "schema": "compose_core.ingest_decision/1",
+          "decision_id": "dec-h1",
+          "run_id": "run-h-blocked-truncation-dropped",
+          "source_id": "src-h1",
+          "purpose_id": "purp-h",
+          "purpose_digest": "sha256:68559befc896f036d221dc76db6027bcec9653fad40433ad16e7da7004837d0d",
+          "decision": "create",
+          "target_page_id": "page-h1",
+          "prior_digest": null,
+          "reason_class": null,
+          "conflict_class": null,
+          "rationale_text": "Created derived page from capped source.",
+          "target_new_state": null,
+          "recorded_at_utc": "2026-12-29T16:20:00Z",
+          "decision_seal": "isgdc:887f5785d22316882c5545006b5db14d4f67acde4b6bc660f3e3cc3246027448"
+        }
+      ],
+      "derived_pages": [
+        {
+          "schema": "compose_core.ingest_derived_page/1",
+          "page_id": "page-h1",
+          "run_id": "run-h-blocked-truncation-dropped",
+          "source_ids": [
+            "src-h1"
+          ],
+          "page_state": "active",
+          "domain_tag": "architecture",
+          "content": "Derived page falsely marked untruncated.",
+          "content_digest": "sha256:3234bca88c9178f6afe24b0ad93c39063eb99f11e5925d7fcbaacc604d0d4afc",
+          "prior_digest": null,
+          "truncated": false,
+          "truncated_source_ids": [],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_page_seal": "isgdp:d41fa6a48b9602e0f0736f38c1a566d03e69b162794477ca4fbb5f9c343e07d5"
+        }
+      ],
+      "derived_claims": [
+        {
+          "schema": "compose_core.ingest_derived_claim/1",
+          "claim_id": "claim-h1",
+          "run_id": "run-h-blocked-truncation-dropped",
+          "page_id": "page-h1",
+          "source_ids": [
+            "src-h1"
+          ],
+          "claim_text": "Derived claim falsely marked untruncated.",
+          "claim_digest": "sha256:d6697de33a7c41829908a670e9e78f6b85ea81ef65da91bf5e1e058b805d194b",
+          "truncated": false,
+          "truncated_source_ids": [],
+          "expected_present": true,
+          "recorded_at_utc": "2026-12-29T16:30:00Z",
+          "declared_label": null,
+          "derived_claim_seal": "isgcl:7e558ffc90da058e74e035528067430dbc323e0872da8afcdc11a8033d66e16e"
+        }
+      ]
+    }
+  ]
+}

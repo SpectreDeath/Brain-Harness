@@ -305,3 +305,14 @@ entrypoints:
         adversarial-demotion-gate fixtures/adversarial_demotion_gate_manifest.json --detail summary
       workdir: .
       expected_output: Case-AdversarialDemotionGate-1
+  ingest-scope-gate-fixtures:
+    description: Evaluate offline ingest scope gate (skip/create/update/flag
+      reconciliation, conflict flagging, update prior_digest, truncation
+      provenance inheritance across derived pages & claims) across portal_hub,
+      model_gateway, and policy_compile surfaces with source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        ingest-scope-gate fixtures/ingest_scope_gate_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-IngestScopeGate-1

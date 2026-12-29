@@ -1,0 +1,148 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "ingest_scope_gate_kg_chain",
+  "description": "Evaluate offline ingest scope gate (skip/create/update/flag reconciliation, conflict flagging, update prior_digest, truncation provenance inheritance across derived pages & claims) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify declared purpose and inventories reconcile cleanly, skipped sources are named with reason classes, conflicts flag targets instead of overwriting reviewed content, updates record matching prior_digest, capped sources carry truncation flags inherited by derived pages/claims, and verdicts/counts project verbatim into KG triples.",
+    "tags": [
+      "ingest-scope-gate",
+      "truncation-provenance",
+      "synthadoc",
+      "inventory-completeness",
+      "metamorphic",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-29T17:00:00Z",
+    "last_receipt_id": "compb:87bc6dc386ac7a4ef95a713415f337ab5bd627d1a1b798ddd321732d75098ad3",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "ingest_scope_gate",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "ingest-scope-gate",
+        "conn:portal-hub-ingest-scope-gate-manifest-json",
+        "--as-of",
+        "2026-12-29T17:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "ingest_scope_gate_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "ingest-scope-gate",
+        "conn:portal-hub-ingest-scope-gate-manifest-json",
+        "--as-of",
+        "2026-12-29T17:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of ingest scope verdicts, skip/create/update/flag counts, truncation flags, and derived page/claim provenance."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.ingest_scope_gate.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "ingest_scope_triples": {
+          "from": "ingest_scope_gate.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived ingest scope verdicts, skip/create/update/flag counts, truncation flags, refusals, live_probe_executed=false, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

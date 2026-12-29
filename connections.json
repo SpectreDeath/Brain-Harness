@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 109,
+  "connection_count": 110,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1157,6 +1157,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/adversarial_demotion_gate_manifest.json",
       "expected_sha256": "9a385a63d68c12657ad470ab691939020d48444c292a637d7a64800e116f7586",
       "bound_at_utc": "2026-12-29T16:00:00Z"
+    },
+    {
+      "name": "portal-hub-ingest-scope-gate-manifest-json",
+      "ref": "conn:portal-hub-ingest-scope-gate-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/ingest_scope_gate_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/ingest_scope_gate_manifest.json",
+      "expected_sha256": "707c67f579fb7ce39e3e6da6a3cf50583d8c59eb50255c99f411c3f5aeb26064",
+      "bound_at_utc": "2026-12-29T17:00:00Z"
     }
   ]
 }

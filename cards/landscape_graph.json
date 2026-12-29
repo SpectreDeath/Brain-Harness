@@ -2453,7 +2453,8 @@
         "knowledge-lifecycle",
         "contradiction-resolver",
         "retraction-derived-copies",
-        "adversarial-demotion-gate"
+        "adversarial-demotion-gate",
+        "ingest-scope-gate"
       ],
       "domain_tags": [
         "portal",
@@ -9401,6 +9402,17 @@
       "recipe_id": "idempotent_merge_kg_chain",
       "path": "recipes/idempotent_merge_kg_chain.json",
       "description": "Evaluate offline idempotent merge with change-hash receipts (declared business-column hash scope, safe exact replay no-op, mutated replay conflict refusal, omitted-key preservation, explicit tombstone deletes, subset-as-full-refresh refusal, duplicate-key refusal, weak-hash rejection, and label contradiction checks) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "ingest_scope_gate_kg_chain",
+      "path": "recipes/ingest_scope_gate_kg_chain.json",
+      "description": "Evaluate offline ingest scope gate (skip/create/update/flag reconciliation, conflict flagging, update prior_digest, truncation provenance inheritance across derived pages & claims) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16493,5 +16505,5 @@
       }
     }
   ],
-  "landscape_sha256": "f97c1e2daf628b9a6c047d29661db44a83745e385ecb721249cc51077a636ba2"
+  "landscape_sha256": "ec8de95b1f15beb89a20b51ce8c4975cb97bb109064016b5ef4db7648ba937dd"
 }
