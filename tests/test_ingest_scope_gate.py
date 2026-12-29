@@ -691,3 +691,95 @@ def test_item0_synthadoc6_residuals_and_benign_controls() -> None:
         isg.export_ingest_scope_kg_triples(infl_decl)
     with pytest.raises(isg.IngestScopeGateFailure, match="rederivation_mismatch"):
         isg.project_to_portal_hub(infl_decl)
+
+
+def test_item0_shared_secret_shape_scan_ghp_akia_and_benign_controls() -> None:
+    from _compose import secret_shape_guard as ssg
+
+    ghp_tok = "ghp_" + "A1b2C3d4E5f6G7h8I9j0"
+    gh_pat = "github_pat_" + "11ABCDEFG01234567890_ab"
+    akia_tok = "AKIA" + "IOSFODNN7TESTKEY"
+    asia_tok = "ASIA" + "IOSFODNN7TESTKEY"
+    akia_split = "AKIA-" + "IOSF-ODNN-7TES-TKEY"
+    b64_ghp = base64.b64encode(ghp_tok.encode("ascii")).decode("ascii")
+    b64_akia = base64.b64encode(akia_tok.encode("ascii")).decode("ascii")
+
+    for sample, expected_cls in (
+        (ghp_tok, "github_token"),
+        (gh_pat, "github_token"),
+        (b64_ghp, "github_token"),
+        (akia_tok, "aws_access_key"),
+        (asia_tok, "aws_access_key"),
+        (akia_split, "aws_access_key"),
+        (b64_akia, "aws_access_key"),
+    ):
+        shared_hits = ssg.scan_secret_shapes(sample)
+        assert expected_cls in shared_hits, (sample, shared_hits)
+        assert isg.scan_secret_shapes(sample) == shared_hits
+
+    # Core, KG export, and all three projections refuse & never echo raw secrets.
+    for tok in (ghp_tok, akia_tok, asia_tok, gh_pat, akia_split, b64_ghp, b64_akia):
+        b_sec = _complete_bundle()
+        b_sec["sources"][0] = isg.build_source_record(
+            source_id="src-1", run_id="run-isg-complete", source_kind="document",
+            domain_tag="architecture", content=f"Architecture note referencing {tok} inline.",
+            ingested_at_utc=T_1,
+        )
+        rep = isg.evaluate_ingest_scope_gate(**b_sec)
+        assert rep["verdict"] == "blocked_ingest_scope_violation", tok
+        assert "secret_shaped_content_refused" in rep["refusals"], tok
+        s_audit = next(a for a in rep["source_audits"] if a["source_id"] == "src-1")
+        assert s_audit["status"] == "held_secret_shaped", tok
+        kg = isg.export_ingest_scope_kg_triples(rep, verify_source=b_sec)
+        p_hub = isg.project_to_portal_hub(rep, verify_source=b_sec)
+        p_gw = isg.project_to_model_gateway(rep, verify_source=b_sec)
+        p_pc = isg.project_to_policy_compile(rep, verify_source=b_sec)
+        for blob in (repr(rep), repr(kg), repr(p_hub), repr(p_gw), repr(p_pc)):
+            assert tok not in blob
+            assert ghp_tok not in blob
+            assert akia_tok not in blob
+
+    # Secret inside declared_label / declared_scope refused and redacted (no echo).
+    for field, val in (("declared_label", ghp_tok), ("declared_scope", akia_tok)):
+        b_lbl = {**_complete_bundle(), field: val}
+        rep_lbl = isg.evaluate_ingest_scope_gate(**b_lbl)
+        assert rep_lbl["verdict"] == "blocked_ingest_scope_violation"
+        assert "secret_shaped_content_refused" in rep_lbl["refusals"]
+        assert val not in repr(rep_lbl)
+        assert val not in repr(isg.export_ingest_scope_kg_triples(rep_lbl, verify_source=b_lbl))
+
+    # Secret-shaped source with skip decision is STILL held and refused.
+    b_skip = _complete_bundle()
+    b_skip["sources"][0] = isg.build_source_record(
+        source_id="src-1", run_id="run-isg-complete", source_kind="document",
+        domain_tag="architecture", content=f"Skipped note holding {ghp_tok}.",
+        ingested_at_utc=T_1,
+    )
+    b_skip["decisions"][0] = isg.build_decision_record(
+        decision_id="dec-1", run_id="run-isg-complete", source_id="src-1",
+        purpose_id="purp-1", purpose_digest=b_skip["purpose"]["purpose_digest"],
+        decision="skip", reason_class="duplicate",
+        rationale_text="Source is a duplicate record.",
+        recorded_at_utc=T_2,
+    )
+    rep_skip = isg.evaluate_ingest_scope_gate(**b_skip)
+    assert rep_skip["verdict"] == "blocked_ingest_scope_violation"
+    assert "secret_shaped_content_refused" in rep_skip["refusals"]
+    assert next(a for a in rep_skip["source_audits"] if a["source_id"] == "src-1")["status"] == "held_secret_shaped"
+    assert ghp_tok not in repr(rep_skip)
+
+    # Benign controls: substantive prose and non-credential identifiers still pass & export.
+    for benign in (
+        "Architecture specification INV-2026-00142 aligns with RFC-9110.",
+        "Release marker v2.4.1-rc3 verified for node-edge-04 in Asia pacific region reports.",
+        "Reference tag ref-alpha-02 with short marker ghp_ref and AKIA_SHORT noted.",
+    ):
+        assert ssg.scan_secret_shapes(benign) == [], benign
+        b_ok = _complete_bundle()
+        b_ok["sources"][0] = isg.build_source_record(
+            source_id="src-1", run_id="run-isg-complete", source_kind="document",
+            domain_tag="architecture", content=benign, ingested_at_utc=T_1,
+        )
+        rep_ok = isg.evaluate_ingest_scope_gate(**b_ok)
+        assert rep_ok["verdict"] == "ingest_scope_complete_verified", benign
+        assert isg.export_ingest_scope_kg_triples(rep_ok, verify_source=b_ok)["export_verification"] == "source_rederived"

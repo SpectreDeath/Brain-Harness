@@ -42,6 +42,7 @@ from .polarity_guard import (
     normalize_surface as _pg_normalize_surface,
 )
 from .scope_tokens import is_fleet_whole_scope
+from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
 
 # ---------------------------------------------------------------------------
 # Schemas, seal prefixes, inventories, and bounds
@@ -810,41 +811,11 @@ _CONFLICT_CUE_RE = re.compile(
 )
 
 
-# Canonical secret-shape detectors (names only ever emitted — never raw values).
-_SECRET_CONTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("private_key", re.compile(r"-----begin\s+[a-z0-9\s]*private\s+key-----", re.IGNORECASE)),
-    ("bearer_token", re.compile(r"\bbearer\s+[a-z0-9._\-]{8,}", re.IGNORECASE)),
-    ("connection_string", re.compile(r"\b(?:postgres|postgresql|mysql|mongodb|redis|amqp)://[^\s:@]+:[^\s@]+@[^\s]+", re.IGNORECASE)),
-    ("api_key", re.compile(r"\b(?:api[_\-\s]?key|secret[_\-\s]?key|access[_\-\s]?key|sk|pk|ak)[=:\-_][a-z0-9_\-]{6,}", re.IGNORECASE)),
-    ("password", re.compile(r"\b(?:password|passwd|pwd)\s*[=:]\s*['\"]?[^\s'\";,]{4,}", re.IGNORECASE)),
-    ("token", re.compile(r"\b(?:auth[_\-\s]?token|access[_\-\s]?token|secret[_\-\s]?token|session[_\-\s]?token|token)\s*[=:]\s*['\"]?[a-z0-9_\-.]{6,}", re.IGNORECASE)),
-    ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
-    ("email", re.compile(r"\b[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}\b", re.IGNORECASE)),
-    ("jwt", re.compile(r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*[A-Za-z0-9_\-]{8,}(?![A-Za-z0-9_\-])")),
-    ("long_hex_token", re.compile(r"(?<![A-Za-z0-9_:])(?:0x)?[0-9a-fA-F]{32,}(?![A-Za-z0-9_])")),
-)
-_COMPACT_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("private_key", re.compile(r"begin[a-z]*privatekey", re.IGNORECASE)),
-    ("bearer_token", re.compile(r"bearer[a-z0-9]{10,}", re.IGNORECASE)),
-    ("api_key", re.compile(r"(?:apikey|secretkey|accesskey)[a-z0-9]{6,}", re.IGNORECASE)),
-    ("password", re.compile(r"(?:password|passwd|pwd)[a-z0-9]{6,}", re.IGNORECASE)),
-)
-
-
+# Canonical secret-shape detection delegated to shared _compose.secret_shape_guard
+# (names only ever emitted — never raw values).
 def scan_secret_shapes(text: str) -> list[str]:
-    """Return sorted secret pattern class names detected in raw or decoded text (never raw values)."""
-    decoded_parts, _, _ = decode_obfuscated_variants(text)
-    candidates = [text.translate(_QUOTE_TRANS)] + decoded_parts
-    hits: set[str] = set()
-    for cand in candidates:
-        for cls_name, pat in _SECRET_CONTENT_PATTERNS:
-            if pat.search(cand):
-                hits.add(cls_name)
-        compact = re.sub(r"[^a-z0-9]", "", cand.lower())
-        for cls_name, pat in _COMPACT_SECRET_PATTERNS:
-            if pat.search(compact):
-                hits.add(cls_name)
-    return sorted(hits)
+    """Return sorted secret pattern class names detected in raw, compact, or decoded text (never raw values)."""
+    return _shared_scan_secret_shapes(text)
 
 
 def _normalize_surface(text: str) -> str:
@@ -1468,12 +1439,23 @@ def evaluate_ingest_scope_gate(
     eff_scope = _require_opt_text(declared_scope, "declared_scope", max_len=64)
 
     label_redacted = False
-    if eff_label is not None and _IDENTIFIER_RE.search(eff_label):
-        eff_label = _REDACTED_LABEL
-        label_redacted = True
-    if eff_scope is not None and _IDENTIFIER_RE.search(eff_scope):
-        eff_scope = _REDACTED_LABEL
-        label_redacted = True
+    label_secret_hit = False
+    if eff_label is not None:
+        if scan_secret_shapes(eff_label):
+            eff_label = _REDACTED_LABEL
+            label_redacted = True
+            label_secret_hit = True
+        elif _IDENTIFIER_RE.search(eff_label):
+            eff_label = _REDACTED_LABEL
+            label_redacted = True
+    if eff_scope is not None:
+        if scan_secret_shapes(eff_scope):
+            eff_scope = _REDACTED_LABEL
+            label_redacted = True
+            label_secret_hit = True
+        elif _IDENTIFIER_RE.search(eff_scope):
+            eff_scope = _REDACTED_LABEL
+            label_redacted = True
     eff_label_norm = _norm_key(eff_label) if eff_label else None
     is_whole_claim = _is_whole_scope(eff_scope)
 
@@ -1495,6 +1477,9 @@ def evaluate_ingest_scope_gate(
     if label_redacted:
         refusals.append("identifier_label_refused")
         contradictions.append("identifier_label_redacted:declared_label_or_scope")
+    if label_secret_hit:
+        refusals.append("secret_shaped_content_refused")
+        contradictions.append("secret_shaped_declared_label_or_scope")
 
     if reference_policy is not None:
         ref_pol, _ = validate_policy(reference_policy)
@@ -1800,9 +1785,14 @@ def evaluate_ingest_scope_gate(
         if src["content_digest"] != compute_content_digest(src["content"]):
             refusals.append("source_digest_mismatch_refused")
             contradictions.append(f"source_digest_mismatch:{sid}")
-        if src["declared_label"] is not None and _IDENTIFIER_RE.search(src["declared_label"]):
-            refusals.append("identifier_label_refused")
-            contradictions.append(f"identifier_label_redacted:source:{sid}")
+        if src["declared_label"] is not None:
+            if scan_secret_shapes(src["declared_label"]):
+                refusals.append("secret_shaped_content_refused")
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"secret_shaped_label_redacted:source:{sid}")
+            elif _IDENTIFIER_RE.search(src["declared_label"]):
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"identifier_label_redacted:source:{sid}")
         if sid in source_map:
             duplicate_source_count += 1
             refusals.append("duplicate_source_refused")
@@ -2043,7 +2033,7 @@ def evaluate_ingest_scope_gate(
                     refusals.append("out_of_inventory_skip_reason_refused")
                     contradictions.append(f"invalid_skip_reason:{sid}:{reason_cls}")
                 skipped_sources.append({"source_id": sid, "reason_class": reason_cls or "missing"})
-                s_status = "skipped_named"
+                s_status = "held_secret_shaped" if secret_hits else "skipped_named"
                 findings.append(f"skipped:{reason_cls or 'missing'}")
             elif d_val == "create":
                 if is_off_domain:
@@ -2103,7 +2093,7 @@ def evaluate_ingest_scope_gate(
                         "target_new_state": dec["target_new_state"] or "missing",
                     }
                 )
-                s_status = "flagged_conflict"
+                s_status = "held_secret_shaped" if secret_hits else "flagged_conflict"
                 findings.append(f"flagged:{conflict_cls or 'missing'}")
 
             # Check undeclared domain tag when purpose declared in/out domains.
@@ -2224,7 +2214,11 @@ def evaluate_ingest_scope_gate(
         if dp_is_trunc:
             truncated_page_ids.append(pid)
         if dp["declared_label"] is not None:
-            if _IDENTIFIER_RE.search(dp["declared_label"]):
+            if scan_secret_shapes(dp["declared_label"]):
+                refusals.append("secret_shaped_content_refused")
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"secret_shaped_label_redacted:derived_page:{pid}")
+            elif _IDENTIFIER_RE.search(dp["declared_label"]):
                 refusals.append("identifier_label_refused")
                 contradictions.append(f"identifier_label_redacted:derived_page:{pid}")
             else:
@@ -2331,7 +2325,11 @@ def evaluate_ingest_scope_gate(
         if cl_is_trunc:
             truncated_claim_ids.append(cid)
         if cl["declared_label"] is not None:
-            if _IDENTIFIER_RE.search(cl["declared_label"]):
+            if scan_secret_shapes(cl["declared_label"]):
+                refusals.append("secret_shaped_content_refused")
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"secret_shaped_label_redacted:derived_claim:{cid}")
+            elif _IDENTIFIER_RE.search(cl["declared_label"]):
                 refusals.append("identifier_label_refused")
                 contradictions.append(f"identifier_label_redacted:derived_claim:{cid}")
             else:

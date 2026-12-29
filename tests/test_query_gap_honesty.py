@@ -513,3 +513,89 @@ def test_inventory_completeness_metamorphic_and_held_out_polarity_probes() -> No
     assert qgh.semantic_text_key("Thin result, offline peer!") == qgh.semantic_text_key("  gap result; unreachable peer\u2019")
     assert qgh.semantic_text_key("Covered sub-question") != qgh.semantic_text_key("Gap sub-question")
     assert qgh.semantic_text_key("Reachable peer") != qgh.semantic_text_key("Unreachable peer")
+
+
+def test_item0_shared_secret_shape_scan_ghp_akia_and_benign_controls() -> None:
+    from _compose import secret_shape_guard as ssg
+
+    ghp_tok = "ghp_" + "A1b2C3d4E5f6G7h8I9j0"
+    gh_pat = "github_pat_" + "11ABCDEFG01234567890_ab"
+    akia_tok = "AKIA" + "IOSFODNN7TESTKEY"
+    asia_tok = "ASIA" + "IOSFODNN7TESTKEY"
+    akia_split = "AKIA-" + "IOSF-ODNN-7TES-TKEY"
+    b64_ghp = base64.b64encode(ghp_tok.encode("ascii")).decode("ascii")
+    b64_akia = base64.b64encode(akia_tok.encode("ascii")).decode("ascii")
+    slack_tok = "xoxb-" + "1234567890-abcdef"
+    gcp_tok = "AIza" + "SyA1b2C3d4E5f6G7h8I9j0K1l2M3n4O"
+    sk_tok = "sk-" + "TestSecretToken1234"
+
+    # Shared scanner and module wrapper agree identically (no per-module drift).
+    for sample, expected_cls in (
+        (ghp_tok, "github_token"),
+        (gh_pat, "github_token"),
+        (b64_ghp, "github_token"),
+        (akia_tok, "aws_access_key"),
+        (asia_tok, "aws_access_key"),
+        (akia_split, "aws_access_key"),
+        (b64_akia, "aws_access_key"),
+        (slack_tok, "slack_token"),
+        (gcp_tok, "google_api_key"),
+        (sk_tok, "openai_like_key"),
+    ):
+        shared_hits = ssg.scan_secret_shapes(sample)
+        assert expected_cls in shared_hits, (sample, shared_hits)
+        assert qgh.scan_secret_shapes(sample) == shared_hits
+
+    # Core, KG export, and all three projections refuse & never echo raw secrets.
+    for tok in (ghp_tok, akia_tok, asia_tok, gh_pat, akia_split, b64_ghp, b64_akia):
+        b_ev = _complete_bundle()
+        b_ev["evidence_items"][0] = qgh.build_evidence_record(
+            evidence_id="ev-1", run_id="run-qgh-complete", sub_question_id="subq-1", source_id="peer-1",
+            summary_text=f"Evidence record noting {tok} inline.",
+            confidence_score=8500, confidence_bound_low=7500, confidence_bound_high=9200,
+            recorded_at_utc=T_2,
+        )
+        rep = qgh.evaluate_query_gap_honesty(**b_ev)
+        assert rep["verdict"] == "blocked_query_gap_violation", tok
+        assert "secret_shaped_content_refused" in rep["refusals"], tok
+        kg = qgh.export_query_gap_kg_triples(rep, verify_source=b_ev)
+        p_hub = qgh.project_to_portal_hub(rep, verify_source=b_ev)
+        p_gw = qgh.project_to_model_gateway(rep, verify_source=b_ev)
+        p_pc = qgh.project_to_policy_compile(rep, verify_source=b_ev)
+        for blob in (repr(rep), repr(kg), repr(p_hub), repr(p_gw), repr(p_pc)):
+            assert tok not in blob
+            assert ghp_tok not in blob
+            assert akia_tok not in blob
+
+    # Secret inside declared_label / declared_scope refused and redacted.
+    for field, val in (("declared_label", ghp_tok), ("declared_scope", akia_tok)):
+        b_lbl = {**_complete_bundle(), field: val}
+        rep_lbl = qgh.evaluate_query_gap_honesty(**b_lbl)
+        assert rep_lbl["verdict"] == "blocked_query_gap_violation"
+        assert "secret_shaped_content_refused" in rep_lbl["refusals"]
+        assert val not in repr(rep_lbl)
+        assert val not in repr(qgh.export_query_gap_kg_triples(rep_lbl, verify_source=b_lbl))
+
+    # Benign controls: substantive prose and non-credential identifiers still pass & export.
+    for non_secret in (
+        "Architecture specification INV-2026-00142 aligns with RFC-9110.",
+        "Release marker v2.4.1-rc3 verified for node-edge-04 in Asia pacific region reports.",
+        "Reference tag ref-alpha-02 with short marker ghp_ref and AKIA_SHORT noted.",
+        "doc_ref_alpha_2026",
+    ):
+        assert ssg.scan_secret_shapes(non_secret) == [], non_secret
+    for benign in (
+        "Primary architecture document inv-2026-00142 confirms contract baseline for Case-A.",
+        "Subject-1 verifies doc-2026-04 contract status from sealed node-edge-04 records.",
+    ):
+        assert ssg.scan_secret_shapes(benign) == [], benign
+        b_ok = _complete_bundle()
+        b_ok["evidence_items"][0] = qgh.build_evidence_record(
+            evidence_id="ev-1", run_id="run-qgh-complete", sub_question_id="subq-1", source_id="peer-1",
+            summary_text=benign,
+            confidence_score=8500, confidence_bound_low=7500, confidence_bound_high=9200,
+            recorded_at_utc=T_2,
+        )
+        rep_ok = qgh.evaluate_query_gap_honesty(**b_ok)
+        assert rep_ok["verdict"] == "query_gap_complete_verified", benign
+        assert qgh.export_query_gap_kg_triples(rep_ok, verify_source=b_ok)["export_verification"] == "source_rederived"

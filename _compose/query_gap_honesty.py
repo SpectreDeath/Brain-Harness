@@ -47,6 +47,7 @@ from .polarity_guard import (
     normalize_surface as _pg_normalize_surface,
 )
 from .scope_tokens import is_fleet_whole_scope
+from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
 
 # ---------------------------------------------------------------------------
 # Schemas, seal prefixes, inventories, and bounds
@@ -502,18 +503,6 @@ _IDENTIFIER_RE = re.compile(
     r"|\bCVE-\d{4}-\d{4,}\b)",
     re.IGNORECASE,
 )
-_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
-    ("private_key", re.compile(r"-----begin\s+[a-z0-9\s]*private\s+key-----", re.IGNORECASE)),
-    ("bearer_token", re.compile(r"\bbearer\s+[a-z0-9._\-]{8,}", re.IGNORECASE)),
-    ("connection_string", re.compile(r"\b(?:postgres|postgresql|mysql|mongodb|redis|amqp)://[^\s:@]+:[^\s@]+@[^\s]+", re.IGNORECASE)),
-    ("api_key", re.compile(r"\b(?:api[_\-\s]?key|secret[_\-\s]?key|access[_\-\s]?key|sk|pk|ak)[=:\-_][a-z0-9_\-]{6,}", re.IGNORECASE)),
-    ("password", re.compile(r"\b(?:password|passwd|pwd)\s*[=:]\s*['\"]?[^\s'\";,]{4,}", re.IGNORECASE)),
-    ("token", re.compile(r"\b(?:auth[_\-\s]?token|access[_\-\s]?token|secret[_\-\s]?token|session[_\-\s]?token|token)\s*[=:]\s*['\"]?[a-z0-9_\-.]{6,}", re.IGNORECASE)),
-    ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
-    ("email", re.compile(r"\b[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}\b", re.IGNORECASE)),
-    ("jwt", re.compile(r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*eyJ[A-Za-z0-9_\-]{4,}\s*\.\s*[A-Za-z0-9_\-]{8,}(?![A-Za-z0-9_\-])")),
-    ("long_hex_token", re.compile(r"(?<![A-Za-z0-9_:])(?:0x)?[0-9a-fA-F]{32,}(?![A-Za-z0-9_])")),
-)
 _WORD_RE = re.compile(r"[a-z0-9']+")
 _CANON_SYNONYMS: dict[str, str] = {
     "sufficient": "covered",
@@ -532,14 +521,8 @@ _CANON_SYNONYMS: dict[str, str] = {
 
 
 def scan_secret_shapes(text: str) -> list[str]:
-    """Return sorted secret pattern class names detected in raw or decoded text (never raw values)."""
-    decoded_parts, _, _ = decode_obfuscated_variants(text)
-    hits: set[str] = set()
-    for cand in [text] + decoded_parts:
-        for cls_name, pat in _SECRET_PATTERNS:
-            if pat.search(cand):
-                hits.add(cls_name)
-    return sorted(hits)
+    """Return sorted secret pattern class names detected in raw, compact, or decoded text (never raw values)."""
+    return _shared_scan_secret_shapes(text)
 
 
 def semantic_text_key(text: str) -> str:
@@ -1108,12 +1091,23 @@ def evaluate_query_gap_honesty(
     eff_scope = _require_opt_text(declared_scope, "declared_scope", max_len=64)
 
     label_redacted = False
-    if eff_label is not None and (_IDENTIFIER_RE.search(eff_label) or scan_secret_shapes(eff_label)):
-        eff_label = _REDACTED_LABEL
-        label_redacted = True
-    if eff_scope is not None and (_IDENTIFIER_RE.search(eff_scope) or scan_secret_shapes(eff_scope)):
-        eff_scope = _REDACTED_LABEL
-        label_redacted = True
+    label_secret_hit = False
+    if eff_label is not None:
+        if scan_secret_shapes(eff_label):
+            eff_label = _REDACTED_LABEL
+            label_redacted = True
+            label_secret_hit = True
+        elif _IDENTIFIER_RE.search(eff_label):
+            eff_label = _REDACTED_LABEL
+            label_redacted = True
+    if eff_scope is not None:
+        if scan_secret_shapes(eff_scope):
+            eff_scope = _REDACTED_LABEL
+            label_redacted = True
+            label_secret_hit = True
+        elif _IDENTIFIER_RE.search(eff_scope):
+            eff_scope = _REDACTED_LABEL
+            label_redacted = True
     eff_label_norm = _norm_key(eff_label) if eff_label else None
     is_whole_claim = bool(eff_scope and is_fleet_whole_scope(eff_scope))
 
@@ -1135,6 +1129,9 @@ def evaluate_query_gap_honesty(
     if label_redacted:
         refusals.append("identifier_label_refused")
         contradictions.append("identifier_label_redacted:declared_label_or_scope")
+    if label_secret_hit:
+        refusals.append("secret_shaped_content_refused")
+        contradictions.append("secret_shaped_declared_label_or_scope")
 
     if reference_policy is not None:
         ref_pol, _ = validate_policy(reference_policy)

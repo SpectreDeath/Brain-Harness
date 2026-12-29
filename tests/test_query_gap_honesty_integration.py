@@ -182,3 +182,34 @@ def test_recipe_validation_connection_binding_counts_and_card_parity() -> None:
     assert c1 == c2
     for name in qgh.DE_SCOPED_SURFACES:
         assert name.encode("utf-8") in c1
+
+
+def test_item0_cli_blocks_and_never_echoes_ghp_or_akia(tmp_path: Path) -> None:
+    for tok in ("ghp_" + "A1b2C3d4E5f6G7h8I9j0", "AKIA" + "IOSFODNN7TESTKEY"):
+        manifest = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        case = manifest["cases"][0]
+        case["evidence_items"][0] = qgh.build_evidence_record(
+            evidence_id="ev-1",
+            run_id=case["run_id"],
+            sub_question_id=case["evidence_items"][0]["sub_question_id"],
+            source_id=case["evidence_items"][0]["source_id"],
+            summary_text=f"Evidence record referencing {tok} inline.",
+            confidence_score=8500,
+            confidence_bound_low=7500,
+            confidence_bound_high=9200,
+            recorded_at_utc=case["evidence_items"][0]["recorded_at_utc"],
+        )
+        p = tmp_path / "sec_manifest.json"
+        p.write_text(json.dumps(manifest), encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(CLI_SCRIPT), "query-gap-honesty", str(p), "--detail", "complete"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert tok not in proc.stdout
+        assert tok not in proc.stderr
+        out = json.loads(proc.stdout)
+        c0 = out["cases"][0]
+        assert c0["verdict"] == "blocked_query_gap_violation"
+        assert "secret_shaped_content_refused" in c0["refusals"]
