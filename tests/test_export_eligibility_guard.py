@@ -484,6 +484,62 @@ def test_eligibility_provenance_format_stale_and_loop_guard_tailored_abuse() -> 
         assert rep_lp["loop_detected"] is True, bad_dest
         assert "export_destination_inside_source_root_refused" in rep_lp["refusals"], bad_dest
 
+    # Head-watch Item 0: Windows same-directory spelling escapes (extended-length, UNC admin share,
+    # trailing dot/space segments, percent-encoding, case) blocked; sibling prefix outside completes.
+    win_root = r"C:\Vault\SourceDocs"
+    for bad_win_dest in (
+        r"\\?\C:\Vault\SourceDocs\out",
+        r"\\.\C:\Vault\SourceDocs\out",
+        r"\??\C:\Vault\SourceDocs\out",
+        r"\\localhost\C$\Vault\SourceDocs\out",
+        r"\\127.0.0.1\c$\vault\sourcedocs\out",
+        r"\\?\UNC\localhost\C$\Vault\SourceDocs\out",
+        r"\\WORKSTATION\C$\Vault\SourceDocs.\out",
+        r"C:\Vault\SourceDocs.\out",
+        r"C:\Vault\SourceDocs \out",
+        r"C:\Vault\SourceDocs. .\out",
+        "%5c%5c%3f%5cC%3a%5cVault%5cSourceDocs.%5cout",
+        r"C:\Vault\SourceDocs\sub\..\out",
+    ):
+        assert eeg.is_path_inside_root(bad_win_dest, win_root) is True, bad_win_dest
+        b_wl = _complete_bundle()
+        b_wl["inventory"]["expected_source_roots"] = [win_root]
+        b_wl["inventory"]["inventory_seal"] = eeg.compute_inventory_seal(b_wl["inventory"])
+        b_wl["destinations"][0]["source_roots"] = [win_root]
+        b_wl["destinations"][0]["destination_path"] = bad_win_dest
+        b_wl["destinations"][0]["destination_seal"] = eeg.compute_destination_seal(b_wl["destinations"][0])
+        rep_wl = eeg.evaluate_export_eligibility_guard(**b_wl)
+        assert rep_wl["verdict"] == "blocked_export_eligibility_violation", bad_win_dest
+        assert rep_wl["loop_detected"] is True, bad_win_dest
+        assert "export_destination_inside_source_root_refused" in rep_wl["refusals"], bad_win_dest
+        kg_wl = eeg.export_export_eligibility_kg_triples(rep_wl, verify_source=b_wl)
+        assert any(t["object"] == "blocked_export_eligibility_violation" for t in kg_wl["triples"]), bad_win_dest
+
+    # POSIX trailing dot/space segment and double-slash spellings inside source root blocked.
+    for bad_posix_dest in (
+        "/vault/source_docs./out",
+        "/vault/source_docs /out",
+        "/vault/source_docs. ./out",
+        "//vault/source_docs/out",
+    ):
+        b_pl = _complete_bundle()
+        b_pl["destinations"][0]["destination_path"] = bad_posix_dest
+        b_pl["destinations"][0]["destination_seal"] = eeg.compute_destination_seal(b_pl["destinations"][0])
+        rep_pl = eeg.evaluate_export_eligibility_guard(**b_pl)
+        assert rep_pl["verdict"] == "blocked_export_eligibility_violation", bad_posix_dest
+        assert "export_destination_inside_source_root_refused" in rep_pl["refusals"], bad_posix_dest
+
+    # Benign control: sibling-prefix outside source root still completes verified.
+    assert eeg.is_path_inside_root(r"C:\Vault\SourceDocs_out", win_root) is False
+    assert eeg.is_path_inside_root("/vault/source_docs_out", SRC_ROOT) is False
+    b_sib = _complete_bundle()
+    b_sib["inventory"]["expected_source_roots"] = [win_root]
+    b_sib["inventory"]["inventory_seal"] = eeg.compute_inventory_seal(b_sib["inventory"])
+    b_sib["destinations"][0]["source_roots"] = [win_root]
+    b_sib["destinations"][0]["destination_path"] = r"C:\Vault\SourceDocs_out"
+    b_sib["destinations"][0]["destination_seal"] = eeg.compute_destination_seal(b_sib["destinations"][0])
+    assert eeg.evaluate_export_eligibility_guard(**b_sib)["verdict"] == "export_complete_verified"
+
     # Re-ingest detection by marker, digest, bundle_id, and destination path.
     base = _complete_bundle()
     for kwargs in (

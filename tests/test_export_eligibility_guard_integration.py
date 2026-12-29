@@ -213,6 +213,39 @@ def test_cli_summary_complete_secret_block_and_failure_exit_code(tmp_path: Path)
         assert parsed_sec["cases"][0]["verdict"] == "blocked_export_eligibility_violation"
         assert "secret_shaped_content_refused" in parsed_sec["cases"][0]["refusals"]
 
+    # CLI loop-guard check: Windows extended-length / UNC admin-share / trailing dot-space blocked.
+    win_root = r"C:\Vault\SourceDocs"
+    for bad_dest in (
+        r"\\?\C:\Vault\SourceDocs\out",
+        r"\\localhost\C$\Vault\SourceDocs\out",
+        r"C:\Vault\SourceDocs.\out",
+        r"C:\Vault\SourceDocs \out",
+    ):
+        wl_m = json.loads(FIXTURE.read_text(encoding="utf-8"))
+        c0 = wl_m["cases"][0]
+        c0["inventory"]["expected_source_roots"] = [win_root]
+        c0["inventory"]["inventory_seal"] = eeg.compute_inventory_seal(c0["inventory"])
+        c0["destinations"][0]["source_roots"] = [win_root]
+        c0["destinations"][0]["destination_path"] = bad_dest
+        c0["destinations"][0]["destination_seal"] = eeg.compute_destination_seal(c0["destinations"][0])
+        wp = tmp_path / "win_loop_manifest.json"
+        wp.write_text(json.dumps(wl_m), encoding="utf-8")
+        proc_wl = subprocess.run(
+            [sys.executable, str(CLI_SCRIPT), "export-eligibility-guard", str(wp), "--detail", "complete"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        parsed_wl = json.loads(proc_wl.stdout)
+        assert parsed_wl["cases"][0]["verdict"] == "blocked_export_eligibility_violation", bad_dest
+        assert "export_destination_inside_source_root_refused" in parsed_wl["cases"][0]["refusals"], bad_dest
+        assert any(
+            t["subject"] == "export_eligibility:run-a-complete-verified"
+            and t["predicate"] == "eeg_verdict"
+            and t["object"] == "blocked_export_eligibility_violation"
+            for t in parsed_wl["kg_triples"]["triples"]
+        ), bad_dest
+
 
 def test_recipe_validation_connection_binding_counts_and_card_parity() -> None:
     proc = subprocess.run(

@@ -606,8 +606,30 @@ def normalize_status_filter(raw: Any) -> str:
     return nk
 
 
+_WIN_EXT_UNC_RE = re.compile(r"^//[?.]/unc/", re.IGNORECASE)
+_WIN_EXT_DRIVE_RE = re.compile(r"^//[?.]/([A-Za-z]):(?=/|$)")
+_WIN_NT_DRIVE_RE = re.compile(r"^/\?\?/([A-Za-z]):(?=/|$)")
+_WIN_UNC_ADMIN_RE = re.compile(r"^//[^/]+/([A-Za-z])\$(?=/|$)")
+_WIN_UNC_SHARE_RE = re.compile(r"^//([^/]+)/([^/]+)(/.*)?$")
+
+
+def _norm_windows_segments(rest: str, field: str) -> str:
+    """Strip Windows trailing dots/spaces per non-dot segment before normpath."""
+    raw_parts = rest.split("/")
+    cleaned: list[str] = []
+    for seg in raw_parts:
+        if seg in ("", ".", ".."):
+            cleaned.append(seg)
+            continue
+        stripped = seg.rstrip(". ")
+        if not stripped:
+            raise ExportEligibilityFailure("bound_error", f"{field} has dot/space-only segment")
+        cleaned.append(stripped)
+    return "/".join(cleaned)
+
+
 def normalize_posix_path(raw: Any, field: str = "path") -> str:
-    """Normalize an offline path strictly to catch slash, case, and percent-encoded traversals."""
+    """Normalize an offline path strictly across Windows/POSIX spellings, case, and percent-encoding."""
     s = _require_text(raw, field, max_len=512)
     cur = s
     for _ in range(3):
@@ -617,19 +639,60 @@ def normalize_posix_path(raw: Any, field: str = "path") -> str:
         cur = dec
     if "\x00" in cur or any(ord(ch) < 32 for ch in cur):
         raise ExportEligibilityFailure("type_error", f"{field} contains control characters")
-    cur = cur.strip().replace("\\", "/")
+    cur = cur.strip()
+    raw_is_win_unc = cur.startswith("\\\\")
+    cur = cur.replace("\\", "/")
+    # Unwrap Windows extended-length/device/NT namespace prefixes and UNC admin shares.
+    m_ext_unc = _WIN_EXT_UNC_RE.match(cur)
+    if m_ext_unc:
+        raw_is_win_unc = True
+        cur = "//" + cur[m_ext_unc.end():]
+    m_ext_drv = _WIN_EXT_DRIVE_RE.match(cur)
+    if m_ext_drv:
+        rest = cur[m_ext_drv.end():]
+        cur = f"{m_ext_drv.group(1)}:{rest if rest else '/'}"
+    m_nt_drv = _WIN_NT_DRIVE_RE.match(cur)
+    if m_nt_drv:
+        rest = cur[m_nt_drv.end():]
+        cur = f"{m_nt_drv.group(1)}:{rest if rest else '/'}"
+    m_admin = _WIN_UNC_ADMIN_RE.match(cur)
+    if m_admin:
+        rest = cur[m_admin.end():]
+        cur = f"{m_admin.group(1)}:{rest if rest else '/'}"
     if _DRIVE_RE.match(cur):
         drive = cur[0].lower()
         rest = cur[2:]
+        if not rest:
+            rest = "/"
         if not rest.startswith("/"):
             raise ExportEligibilityFailure("type_error", f"{field} must be an absolute path")
+        rest = _norm_windows_segments(rest, field)
         norm_rest = posixpath.normpath(rest)
         if norm_rest.startswith("/.."):
             raise ExportEligibilityFailure("bound_error", f"{field} escapes root via '..'")
         out = f"{drive}:{norm_rest}"
         return out.rstrip("/") if len(out) > 3 else f"{drive}:/"
+    # Preserve non-admin UNC share identity (\\server\share\...) with normalized segments.
+    if raw_is_win_unc and cur.startswith("//") and not cur.startswith("///"):
+        m_share = _WIN_UNC_SHARE_RE.match(cur)
+        if m_share:
+            srv = m_share.group(1).rstrip(". ").lower()
+            share = m_share.group(2).rstrip(". ").lower()
+            if not srv or not share:
+                raise ExportEligibilityFailure("bound_error", f"{field} has invalid UNC share prefix")
+            tail = m_share.group(3) or "/"
+            tail = _norm_windows_segments(tail, field)
+            norm_tail = posixpath.normpath(tail)
+            if norm_tail.startswith("/.."):
+                raise ExportEligibilityFailure("bound_error", f"{field} escapes UNC share root via '..'")
+            if norm_tail == "/":
+                return f"//{srv}/{share}"
+            return f"//{srv}/{share}{norm_tail}"
     if not cur.startswith("/"):
         raise ExportEligibilityFailure("type_error", f"{field} must be an absolute path")
+    # Collapse repeated leading slashes for POSIX paths before segment normalization.
+    cur = "/" + cur.lstrip("/")
+    cur = _norm_windows_segments(cur, field)
     norm = posixpath.normpath(cur)
     if norm.startswith("/.."):
         raise ExportEligibilityFailure("bound_error", f"{field} escapes root via '..'")

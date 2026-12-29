@@ -481,6 +481,43 @@ def _norm_key(val: str) -> str:
     return re.sub(r"[\s\-]+", "_", val.strip().lower())
 
 
+_OUTER_PUNCT_STRIP = ".,;:!?'\"()[]{}"
+_LABEL_STOPWORDS: frozenset[str] = frozenset(
+    {"a", "an", "the", "of", "and", "or", "in", "for", "to", "by", "on", "at", "with", "is", "are", "as", "from"}
+)
+_TERM_ID_MENTION_RE = re.compile(r"(?<![a-z0-9_\-])term-[a-z0-9][a-z0-9_.\-]*(?![a-z0-9_\-])", re.IGNORECASE)
+_SPAN_ID_MENTION_RE = re.compile(r"(?<![a-z0-9_\-])span-[a-z0-9][a-z0-9_.\-]*(?![a-z0-9_\-])", re.IGNORECASE)
+
+
+def _surface_reconcile_key(text: str) -> str:
+    s = _pg_normalize_surface(text)
+    s = s.strip(_OUTER_PUNCT_STRIP).strip()
+    return re.sub(r"\s+", " ", s)
+
+
+def _stem_token(tok: str) -> str:
+    if len(tok) > 3 and tok.endswith("s") and not tok.endswith("ss"):
+        return tok[:-1]
+    return tok
+
+
+def _label_content_tokens(text: str) -> set[str]:
+    norm = _pg_normalize_surface(text)
+    toks = re.findall(r"[a-z0-9]+", norm)
+    return {_stem_token(t) for t in toks if t not in _LABEL_STOPWORDS}
+
+
+def _is_degenerate_label_or_surface(text: str) -> bool:
+    if _pg_is_degenerate_text(text):
+        return True
+    nk = _norm_key(text)
+    return nk in _EVIDENCE_BY_LABEL_SET
+
+
+def _mentions_id(text: str, ident: str) -> bool:
+    return re.search(rf"(?<![a-z0-9_\-]){re.escape(ident)}(?![a-z0-9_\-])", text, re.IGNORECASE) is not None
+
+
 def parse_iso_utc(val: Any, field: str) -> datetime:
     s = _require_text(val, field, max_len=64)
     if not _ISO_UTC_RE.match(s):
@@ -1511,6 +1548,9 @@ def evaluate_vocabulary_elicitation(
             contradictions.append(f"cross_run_concept:{cid}")
         _check_freshness(cn["recorded_at_utc"], f"concept.{cid}.recorded_at_utc")
         _scan_text_field(cn["label"], f"concept:{cid}")
+        if _is_degenerate_label_or_surface(cn["label"]) or not _label_content_tokens(cn["label"]):
+            refusals.append("degenerate_concept_label_refused")
+            contradictions.append(f"degenerate_concept_label:{cid}")
         if cn["unmatched_rationale"] is not None:
             _scan_text_field(cn["unmatched_rationale"], f"concept_unmatched:{cid}")
         if cid in concept_map:
@@ -1575,6 +1615,14 @@ def evaluate_vocabulary_elicitation(
         _check_freshness(cd["recorded_at_utc"], f"candidate.{cdid}.recorded_at_utc")
         _scan_text_field(cd["surface_text"], f"candidate:{cdid}")
         _scan_text_field(cd["rationale_text"], f"candidate_rationale:{cdid}")
+        if _is_degenerate_label_or_surface(cd["surface_text"]):
+            refusals.append("degenerate_candidate_surface_refused")
+            contradictions.append(f"degenerate_candidate_surface:{cdid}")
+        elif cd["span_id"] in span_map:
+            sp_txt = span_map[cd["span_id"]]["span_text"]
+            if _surface_reconcile_key(cd["surface_text"]) != _surface_reconcile_key(sp_txt):
+                refusals.append("candidate_surface_span_mismatch_refused")
+                contradictions.append(f"candidate_surface_mismatch:{cdid}:{cd['span_id']}")
         if cdid in cand_map:
             duplicate_count += 1
             refusals.append("duplicate_candidate_refused")
@@ -1639,6 +1687,28 @@ def evaluate_vocabulary_elicitation(
     if expected_candidate_ids and set(cand_map.keys()) != expected_candidate_ids:
         reasons.append("candidate_inventory_mismatch")
 
+    # Concept label binding check: non-degenerate label must bind to cited span/valid candidate terms.
+    for _cid, _cn in concept_map.items():
+        if _cn["span_id"] not in span_map:
+            continue
+        _cands = cands_by_concept.get(_cid, [])
+        if _cn["explicitly_unmatched"] and not _cands:
+            continue
+        _lbl_toks = _label_content_tokens(_cn["label"])
+        if not _lbl_toks:
+            continue
+        _anchor_toks = _label_content_tokens(span_map[_cn["span_id"]]["span_text"])
+        for _cd in _cands:
+            if _cd["vocabulary_id"] in vocab_terms and _cd["term_id"] in vocab_terms[_cd["vocabulary_id"]]:
+                _anchor_toks |= {
+                    t
+                    for t in _label_content_tokens(_cd["term_id"])
+                    if t != "term" and not t.isdigit()
+                }
+        if not _lbl_toks.issubset(_anchor_toks):
+            refusals.append("concept_label_span_mismatch_refused")
+            contradictions.append(f"concept_label_mismatch:{_cid}:{_cn['span_id']}")
+
     # 7. Pick records validation (adoption requires explicit human pick with affirmed polarity).
     raw_picks_seq = [] if pick_records is None else list(pick_records)
     if pick_records is None:
@@ -1698,6 +1768,12 @@ def evaluate_vocabulary_elicitation(
                 refusals.append("pick_candidate_binding_mismatch_refused")
                 contradictions.append(f"pick_candidate_mismatch:{pkid}")
                 p_status = "blocked_binding_mismatch"
+            cand_dt = parse_iso_utc(cand["recorded_at_utc"], f"candidate.{cand['candidate_id']}.recorded_at_utc")
+            pick_dt = parse_iso_utc(pk["recorded_at_utc"], f"pick.{pkid}.recorded_at_utc")
+            if pick_dt <= cand_dt:
+                refusals.append("pick_before_candidate_refused")
+                contradictions.append(f"pick_timestamp_order:{pkid}:{pk['candidate_id']}")
+                p_status = "blocked_timestamp_order"
         if desc_rec is not None and pk["description_digest"] != active_desc_digest:
             stale_elicitation = True
             reasons.append("stale_pick_description_digest")
@@ -1718,6 +1794,35 @@ def evaluate_vocabulary_elicitation(
             refusals.append("negated_pick_adoption_refused")
             contradictions.append(f"negated_pick_adopt:{pkid}")
             p_status = "blocked_negated_adopt"
+        if pk["candidate_id"] in cand_map:
+            cand = cand_map[pk["candidate_id"]]
+            known_term_ids: set[str] = {t for ts in vocab_terms.values() for t in ts}
+            known_term_ids |= {c["term_id"] for c in cand_map.values()}
+            mentioned_terms = {t.lower() for t in _TERM_ID_MENTION_RE.findall(pk["rationale_text"])}
+            for kt in known_term_ids:
+                if _mentions_id(pk["rationale_text"], kt):
+                    mentioned_terms.add(kt.lower())
+            wrong_terms = sorted(t for t in mentioned_terms if t != pk["term_id"].lower())
+            mentioned_spans = {s.lower() for s in _SPAN_ID_MENTION_RE.findall(pk["rationale_text"])}
+            for ks in span_map:
+                if _mentions_id(pk["rationale_text"], ks):
+                    mentioned_spans.add(ks.lower())
+            wrong_spans = sorted(s for s in mentioned_spans if s != cand["span_id"].lower())
+            if wrong_terms or wrong_spans:
+                refusals.append("pick_rationale_binding_mismatch_refused")
+                contradictions.append(f"pick_rationale_wrong_ref:{pkid}")
+                p_status = "blocked_rationale_mismatch"
+            elif (
+                pk["decision"] == "adopt"
+                and p_pol.polarity == "affirmed"
+                and (
+                    not _mentions_id(pk["rationale_text"], pk["term_id"])
+                    or not _mentions_id(pk["rationale_text"], cand["span_id"])
+                )
+            ):
+                refusals.append("pick_rationale_unbound_refused")
+                contradictions.append(f"pick_rationale_missing_ref:{pkid}")
+                p_status = "blocked_rationale_unbound"
         if not pk["expected_present"] or (expected_pick_ids and pkid not in expected_pick_ids):
             ghost_count += 1
             reasons.append("ghost_pick_unresolved")

@@ -18,8 +18,8 @@
       "knowledge-graph"
     ],
     "owner": "compose-fleet",
-    "last_verified_utc": "2026-12-29T19:00:00Z",
-    "last_receipt_id": null,
+    "last_verified_utc": "2026-12-29T21:30:32Z",
+    "last_receipt_id": "compb:f2526c06600231b58333064e531371f7dc38ba11668c4eb8d97455c7016a7852",
     "supersedes": null
   },
   "steps": [

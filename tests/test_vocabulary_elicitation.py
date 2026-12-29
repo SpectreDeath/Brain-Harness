@@ -502,3 +502,67 @@ def test_tailored_elicitation_inventory_metamorphic_polarity_and_secrets() -> No
             repr(vel.project_to_policy_compile(rep_sec, verify_source=b_sec)),
         ):
             assert tok not in blob
+
+
+def test_onto2_item0_residuals_surface_label_and_pick_order() -> None:
+    # 1. Candidate surface provenance unbound: mismatched / TODO / x blocked; benign normalized passes.
+    for bad_surf in ("totally different text", "TODO", "x", "lorem ipsum"):
+        b_cs = _complete_bundle()
+        b_cs["candidate_terms"][0]["surface_text"] = bad_surf
+        b_cs["candidate_terms"][0]["candidate_seal"] = vel.compute_candidate_seal(b_cs["candidate_terms"][0])
+        rep_cs = vel.evaluate_vocabulary_elicitation(**b_cs)
+        assert rep_cs["verdict"] == "blocked_vocabulary_elicitation_violation", bad_surf
+        assert (
+            "candidate_surface_span_mismatch_refused" in rep_cs["refusals"]
+            or "degenerate_candidate_surface_refused" in rep_cs["refusals"]
+        ), bad_surf
+
+    b_cs_ok = _complete_bundle()
+    b_cs_ok["candidate_terms"][0]["surface_text"] = "  CASE-A   Agent Record. "
+    b_cs_ok["candidate_terms"][0]["candidate_seal"] = vel.compute_candidate_seal(b_cs_ok["candidate_terms"][0])
+    assert vel.evaluate_vocabulary_elicitation(**b_cs_ok)["verdict"] == "elicitation_complete_verified"
+
+    # 2. Degenerate/unrelated concept label blocked; benign span-bound label passes.
+    for bad_lbl, expected_refusal in (
+        ("TODO", "degenerate_concept_label_refused"),
+        ("x", "degenerate_concept_label_refused"),
+        ("lorem ipsum", "degenerate_concept_label_refused"),
+        ("Quantum Banana", "concept_label_span_mismatch_refused"),
+        ("Agent Banana", "concept_label_span_mismatch_refused"),
+    ):
+        b_cl = _complete_bundle()
+        b_cl["concepts"][0]["label"] = bad_lbl
+        b_cl["concepts"][0]["concept_seal"] = vel.compute_concept_seal(b_cl["concepts"][0])
+        rep_cl = vel.evaluate_vocabulary_elicitation(**b_cl)
+        assert rep_cl["verdict"] == "blocked_vocabulary_elicitation_violation", bad_lbl
+        assert expected_refusal in rep_cl["refusals"], (bad_lbl, rep_cl["refusals"])
+
+    b_cl_ok = _complete_bundle()
+    b_cl_ok["concepts"][0]["label"] = "Agent Records"
+    b_cl_ok["concepts"][0]["concept_seal"] = vel.compute_concept_seal(b_cl_ok["concepts"][0])
+    assert vel.evaluate_vocabulary_elicitation(**b_cl_ok)["verdict"] == "elicitation_complete_verified"
+
+    # 3. Pick timestamp order (<= candidate time) and rationale binding (wrong/missing term/span) blocked.
+    for bad_ts in ("2026-12-29T12:04:59Z", T_2):
+        b_ts = _complete_bundle()
+        b_ts["pick_records"][0]["recorded_at_utc"] = bad_ts
+        b_ts["pick_records"][0]["pick_seal"] = vel.compute_pick_seal(b_ts["pick_records"][0])
+        rep_ts = vel.evaluate_vocabulary_elicitation(**b_ts)
+        assert rep_ts["verdict"] == "blocked_vocabulary_elicitation_violation", bad_ts
+        assert "pick_before_candidate_refused" in rep_ts["refusals"], bad_ts
+
+    for bad_rat, expected_refusal in (
+        ("Human picker adopted term-prov-1 from span-1 provenance.", "pick_rationale_binding_mismatch_refused"),
+        ("Human picker adopted term-agent-1 from span-2 provenance.", "pick_rationale_binding_mismatch_refused"),
+        ("Human picker adopted term-wrong-9 from span-1 provenance.", "pick_rationale_binding_mismatch_refused"),
+        ("Human picker adopted this candidate from provenance.", "pick_rationale_unbound_refused"),
+    ):
+        b_rb = _complete_bundle()
+        b_rb["pick_records"][0]["rationale_text"] = bad_rat
+        b_rb["pick_records"][0]["pick_seal"] = vel.compute_pick_seal(b_rb["pick_records"][0])
+        rep_rb = vel.evaluate_vocabulary_elicitation(**b_rb)
+        assert rep_rb["verdict"] == "blocked_vocabulary_elicitation_violation", bad_rat
+        assert expected_refusal in rep_rb["refusals"], (bad_rat, rep_rb["refusals"])
+
+    # Benign control: ordered pick naming exact term-id and span-id completes verified.
+    assert vel.evaluate_vocabulary_elicitation(**_complete_bundle())["verdict"] == "elicitation_complete_verified"

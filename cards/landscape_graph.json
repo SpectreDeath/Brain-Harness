@@ -2456,7 +2456,8 @@
         "adversarial-demotion-gate",
         "ingest-scope-gate",
         "query-gap-honesty",
-        "export-eligibility-guard"
+        "export-eligibility-guard",
+        "vocabulary-elicitation"
       ],
       "domain_tags": [
         "portal",
@@ -10011,6 +10012,17 @@
       ]
     },
     {
+      "recipe_id": "vocabulary_elicitation_kg_chain",
+      "path": "recipes/vocabulary_elicitation_kg_chain.json",
+      "description": "Evaluate offline Onto #1 vocabulary-first elicitation from domain description (span provenance, proposer-only candidate data, explicit human picks, ambiguity queue, description digest binding, rules-only malformed refusal, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "webxtract_html_kg_chain",
       "path": "recipes/webxtract_html_kg_chain.json",
       "description": "Extract title, authors, date, and clean text from offline raw HTML using streaming stdlib html.parser (no script execution, missing fields unknown, absence not claimable), pack a sealed lit_core.bundle/2, and fuse typed extraction and coverage triples into the Knowledge Graph.",
@@ -16529,5 +16541,5 @@
       }
     }
   ],
-  "landscape_sha256": "ebbb373469dc7018637aca6e0be84279041e9c8c3179b4000a81878e44ca0f5a"
+  "landscape_sha256": "18b83a9d03e4b29c6d2fe84cc2141538fb82e851f45b96a17f14931174c5650d"
 }
