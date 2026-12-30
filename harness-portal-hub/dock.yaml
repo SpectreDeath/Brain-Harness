@@ -428,3 +428,16 @@ entrypoints:
         guardrail-checker-placement fixtures/guardrail_checker_placement_manifest.json --detail summary
       workdir: .
       expected_output: Case-GuardrailCheckerPlacement-1
+  relation-provenance-entity-fixtures:
+    description: Evaluate offline Onto #8 relation-as-entity provenance (PROV-O
+      entity/activity/agent binding, temporal validity, derived rule+inputs,
+      transitive retraction cascades, temporal conflicts with newest-never-auto-wins,
+      13-inventory reconciliation, rules-only ontology malformed refusal, closed-set
+      polarity) across portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        relation-provenance-entity fixtures/relation_provenance_entity_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-RelationProvenanceEntity-1

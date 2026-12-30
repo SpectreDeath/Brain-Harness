@@ -1,0 +1,2172 @@
+{
+  "schema": "portal_core.rpe_manifest/1",
+  "case_id": "Case-RelationProvenanceEntity-1",
+  "as_of_utc": "2026-12-29T19:00:00Z",
+  "node_id": "repo-a1",
+  "notes": "Offline generic-label fixture for Onto #8 relation-as-entity provenance (PROV-O shape, temporal validity, retraction cascades, temporal conflicts).",
+  "cases": [
+    {
+      "audit_id": "rpe-a-complete",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-a-complete",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:f63445e0a070850a130a2012a05d4f8f23189175afd085d698ef256d694f5ea9"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-a-complete",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:fc7d36a8016754a76272509884f5319e85a23f4b41604fc2b0d2e3ef08904a93"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-a-complete",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:2e5b58050d362cd03c665c68f8f023fe277a60c66f61b0a28188dc922ac28a16"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-a-complete",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:e2b8476ccf5792f52fa2ecabae3af1f3c85bb04c35877dcf1f85c427682846d8"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-a-complete",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:42400bc213f1834b6b22bd73cb96c48748599e2fca8fc6392764d7ddf3fbd9dd"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-a-complete",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:148ba4759a9937ce7c99b44bf231a390d0477e47145f4cf93d7d27e4d27f23a1"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-a-complete",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:97bd8c12180875e881dbb658f1a5779d689d0f4b9a019c4138dfb9813ea65ca9"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-a-complete",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:36bd6453f3a7c8dc95c8d37b89c8af46702b185f46d50811840d69c18a5212a5"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-a-complete",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:057b0bbc529a4d26da9864719cffbd196f2636292fd8d784c8f988a5cb89ad20"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-a-complete",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:0ef20f18480aedac6574a2adfaac26dffe7d3b17a0b0883827c55e3d5b9f553e"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-a-complete",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:2d5f4bd5f0dae163de83360556529480854738f2e689cafcd37f884cfd496267"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-1",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-1",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:0de7cf72367051e30d6008fe2ae82da8e52c96fd26a984608bcf75232d5bc4db"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:cc033bc0d4ef7b2ed601e0f955834a0a65e1406a881c4484039ff2c71454bed3"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-1",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:0136debb2f7f95b84beccbc8bfed14c6f6102e8b496b847fadc241b5df463d45"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:68a98c1676faeedf977c73fc5af376a95a37314b2fed27880c6da808791c2d3e"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:ec0f81d05299f17c0f4bcde83cd71a69ced8ce5830e0c9b9534cb3374047a44f"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-a-complete",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:d9e3aaa3f070274cdbbee8c61999601a47dafca4215d4c750bd5020fdbdba8d1"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-a-complete",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-1",
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:95f64273c36c8b3facc7a7623cd29183c92aa74bccb09c45a4e33870b57fcc98"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-a-complete",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:fa3b711e7495e97255538d68ecd901f1257263af61e6c26fc799d23f5d3968dc"
+        }
+      ],
+      "retractions": [],
+      "temporal_conflicts": [],
+      "declared_label": "Case-A",
+      "inventory": {
+        "schema": "compose_core.rpe_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "rpe-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_edge_ids": [
+          "edg-1",
+          "edg-2"
+        ],
+        "expected_term_ids": [
+          "Case-A",
+          "Case-B",
+          "Subject-1",
+          "rel-derived",
+          "rel-links"
+        ],
+        "expected_source_ids": [
+          "src-1",
+          "src-inf"
+        ],
+        "expected_agent_ids": [
+          "agent-1",
+          "agent-rule-1"
+        ],
+        "expected_activity_ids": [
+          "act-1",
+          "act-inf"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_valid_time_ids": [
+          "vt-1",
+          "vt-2"
+        ],
+        "expected_learned_time_ids": [
+          "lt-1",
+          "lt-2"
+        ],
+        "expected_observed_edge_ids": [
+          "edg-1"
+        ],
+        "expected_derived_edge_ids": [
+          "edg-2"
+        ],
+        "expected_retraction_ids": [],
+        "expected_conflict_ids": [],
+        "expected_provenance_denominator": 2,
+        "declared_edge_count": 2,
+        "declared_term_count": 5,
+        "declared_source_count": 2,
+        "declared_agent_count": 2,
+        "declared_activity_count": 2,
+        "declared_provenance_count": 2,
+        "declared_valid_time_count": 2,
+        "declared_learned_time_count": 2,
+        "declared_observed_edge_count": 1,
+        "declared_derived_edge_count": 1,
+        "declared_retraction_count": 0,
+        "declared_conflict_count": 0,
+        "edge_kind_map": {
+          "edg-1": "observed",
+          "edg-2": "derived"
+        },
+        "functional_predicate_ids": [
+          "rel-links"
+        ],
+        "inventory_seal": "rpeinv:9eac55d0e58e10d25a551d9ba5d403ce2aec5a7a7e145b6bfe0ec779ad502bff"
+      }
+    },
+    {
+      "audit_id": "rpe-b-partial-missing-provenance",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:b9b15987fffb0b02f8c01fdf5cc480fb11fed68dffd79dab20d7c6890598c2f2"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:adadca21458916d8814268a4ae36bd3d661a91ce86d43dacf9dfe3c6481e5c68"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:fa6caa6842018a52c96e7fdffc21f64951b685c1e4a7a524bdd9bf971ca3fc72"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:8e45d7431dda3ce2a3d47097740607895fc2665b1d23df40ca7eec5494da46e7"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:ce3501ded0e7b58756dfdb4686315e605b2f2079ee874f8dd7d1f07947647fda"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:0624015eca4fea524d4998bd61dbc01b3be8e6edc0a972d26586041ddfa3b454"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:89e25615eea79b151699c7198377c1ff056ac97b14aaea1d08f367213263251d"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:8b870beea58e08bbc06ce0bd29dee4bf37488b864d23c9419893b0e12b09b030"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:7923ded2acfc2b1d4229be4c09a0449b411a6ddef37655fe51ddf2fe80011897"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:e023fb589878291d46fc599525e54fde67c2dd1d7f36e0c7b20bb46b265e6d6f"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:c00d6020dff4389f2055c5e25dda25768bdc594a1ae96266bf08e3622638ee1c"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:bebb92f9bcbf5d0083594c641036d558b93f0a3def673aea83697de1b82f991f"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "edge_id": "edg-1",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:fee363a67c0985e8432a60451b146f44e2b91d6452693f251bce605b85b7fd1c"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:97226640d753a541e967316e31d0d0900d8cea4b2542e8345cc3694563b650f5"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:3451f53b9b1940a231b9c141afb9b856166919d41ff1cd1539836ff1088701b4"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:859e01ec6161658a54bc5b2896c0e57202a57fc292c3bfcd6d468575202949e7"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": false,
+          "lifecycle_state": "current",
+          "source_id": null,
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": null,
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:827276218b5fc14e83eb690a8d11bdf13993d7bba8c21b7cf78e86c95aa88a36"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-b-partial-missing-provenance",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:6d2ee9b59050be90761d3c1938909e3dbebce8dd6e5feda29d127971f4526371"
+        }
+      ],
+      "retractions": [],
+      "temporal_conflicts": [],
+      "declared_label": "Case-B",
+      "inventory": {
+        "schema": "compose_core.rpe_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "rpe-b-partial-missing-provenance",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_edge_ids": [
+          "edg-1",
+          "edg-2"
+        ],
+        "expected_term_ids": [
+          "Case-A",
+          "Case-B",
+          "Subject-1",
+          "rel-derived",
+          "rel-links"
+        ],
+        "expected_source_ids": [
+          "src-1",
+          "src-inf"
+        ],
+        "expected_agent_ids": [
+          "agent-1",
+          "agent-rule-1"
+        ],
+        "expected_activity_ids": [
+          "act-1",
+          "act-inf"
+        ],
+        "expected_provenance_ids": [
+          "prv-2"
+        ],
+        "expected_valid_time_ids": [
+          "vt-1",
+          "vt-2"
+        ],
+        "expected_learned_time_ids": [
+          "lt-1",
+          "lt-2"
+        ],
+        "expected_observed_edge_ids": [
+          "edg-1"
+        ],
+        "expected_derived_edge_ids": [
+          "edg-2"
+        ],
+        "expected_retraction_ids": [],
+        "expected_conflict_ids": [],
+        "expected_provenance_denominator": 2,
+        "declared_edge_count": 2,
+        "declared_term_count": 5,
+        "declared_source_count": 2,
+        "declared_agent_count": 2,
+        "declared_activity_count": 2,
+        "declared_provenance_count": 1,
+        "declared_valid_time_count": 2,
+        "declared_learned_time_count": 2,
+        "declared_observed_edge_count": 1,
+        "declared_derived_edge_count": 1,
+        "declared_retraction_count": 0,
+        "declared_conflict_count": 0,
+        "edge_kind_map": {
+          "edg-1": "observed",
+          "edg-2": "derived"
+        },
+        "functional_predicate_ids": [
+          "rel-links"
+        ],
+        "inventory_seal": "rpeinv:15d52f061ac950f7ca1109f402e9a406e8183130177ed5087c0e090e854ac721"
+      }
+    },
+    {
+      "audit_id": "rpe-c-unknown-temporal-validity",
+      "surface": "portal_hub",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:353cd841954a75cf8e48f8dde3901c50a7e80597f7d5479590b46e2d34491a55"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:c21478b9e525c78b15e2269fbe3618a848bd63655aeb24f10ce30b2d21d2866f"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:9babb5685887da1f51a0f48e8582720bc7a327f5415b965ba9f74b2d9e8fcc44"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:0fd43c421ba14154c55361b992eef58c2c6455113b3c2400f6192bc305e36ed4"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:750fd539480678836c7d5d702e58ead97ad53458e71a98c743b2f97711d87c10"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:fe800bb9781d84d5610b7d786987e71ec1a6336912ff5028585746ef024d8bcd"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:ad8badb21f2f5d496b98c9359ffc33b347450f3710fbf4afe8037bfa180b38e2"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:96f46fe9bd8543be35304a5b0d9f709ccc3656a545c390f9b5cd3e06bc09bba4"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:81e5cb7e4e71637b0e1d4f4fbfe8005a58ad2d74aefa861c2c9a39508ead476e"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:6ce1cda8f8d56a1d2f89579d8950292acc9d11d43fa932fe214d79c4042b86bc"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:0ad450b3265f361c02a4a70956384f1b7e697d0744aa85447658e9b0a786e48c"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-1",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:be898f101421416f0f89a3fd5068869d76e0bb921d8a0246c8a705f5e5495da6"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:038fca76336b7a92960be4dbff4f3401c62484945cf786e34e4b2f43c94fa7bc"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-1",
+          "validity_mode": "explicit_unknown",
+          "valid_from_utc": null,
+          "valid_to_utc": null,
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:5dd176dd408d079a8e6fb9270c71356ca1dc7b9e17be8e37ab462524bda318bd"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:a4747017172b03e4fd150935e34ea8cd8890c764cc994f5f8957eca0c284bc92"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:3e8a4f6135b0141f24944c3ad3d71bef556157dbddfc376ece9f042de40375bc"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:32199b41fccdd7a00f9c5ed279c55679a2b424036aac76f0b417d0e56b4d9a55"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-1",
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": null,
+          "valid_to_utc": null,
+          "validity_mode": "explicit_unknown",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:9b40d8aa0d446a134b297f8836ae99235bb9702db4af4bf3214503e055c07ca7"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-c-unknown-temporal-validity",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:31e425ec73b48500e15f741de64306688cd75aa465b6a7e8e3ccf351e319f065"
+        }
+      ],
+      "retractions": [],
+      "temporal_conflicts": [],
+      "declared_label": "Case-C",
+      "inventory": {
+        "schema": "compose_core.rpe_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "rpe-c-unknown-temporal-validity",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_edge_ids": [
+          "edg-1",
+          "edg-2"
+        ],
+        "expected_term_ids": [
+          "Case-A",
+          "Case-B",
+          "Subject-1",
+          "rel-derived",
+          "rel-links"
+        ],
+        "expected_source_ids": [
+          "src-1",
+          "src-inf"
+        ],
+        "expected_agent_ids": [
+          "agent-1",
+          "agent-rule-1"
+        ],
+        "expected_activity_ids": [
+          "act-1",
+          "act-inf"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_valid_time_ids": [
+          "vt-1",
+          "vt-2"
+        ],
+        "expected_learned_time_ids": [
+          "lt-1",
+          "lt-2"
+        ],
+        "expected_observed_edge_ids": [
+          "edg-1"
+        ],
+        "expected_derived_edge_ids": [
+          "edg-2"
+        ],
+        "expected_retraction_ids": [],
+        "expected_conflict_ids": [],
+        "expected_provenance_denominator": 2,
+        "declared_edge_count": 2,
+        "declared_term_count": 5,
+        "declared_source_count": 2,
+        "declared_agent_count": 2,
+        "declared_activity_count": 2,
+        "declared_provenance_count": 2,
+        "declared_valid_time_count": 2,
+        "declared_learned_time_count": 2,
+        "declared_observed_edge_count": 1,
+        "declared_derived_edge_count": 1,
+        "declared_retraction_count": 0,
+        "declared_conflict_count": 0,
+        "edge_kind_map": {
+          "edg-1": "observed",
+          "edg-2": "derived"
+        },
+        "functional_predicate_ids": [
+          "rel-links"
+        ],
+        "inventory_seal": "rpeinv:28446d9a1ebfe7ed0abbc36a0f668420775cc65552f0d8ffd99f2577318b3ecc"
+      }
+    },
+    {
+      "audit_id": "rpe-d-unknown-no-conflicts",
+      "surface": "policy_compile",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:61f6238ad7427d534936283fa0c296764b45c8159170464ba4168773799604ba"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:27a56ca4e2d27916b92f04c13d0cfebd1d05d6e2e23367913117d8850d4bdfb8"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:f061069ffa7e85576c64911c942a9a419e246205d0dc3afcd1efef5d88f5e908"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:cbaaaf6d307635d8b6b7bc0f2c355620d8e100799e0f83e3a99c3908900d47f5"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:5cc0ae570a797db410742a2534b4dd55f4703c3ac7c20230bb4d7214f1295b56"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:8c8604f83884df95b16bd6fb3f6ced7aa535a3886aa9b1213f9f74ea79816e04"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:1c7d2fa9f02c4a68631d90f16bb1283e6593c3a84a5c132d1c4aaa64d78a680c"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:03f49aa7295ee636c53cce29b42de5c12a819239e4466858b889a83ae4a25025"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:15008e180e8d4b072e321de4e9a0bde003daa8e2437841dddc7a3532e4403b7d"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:d54b04194c9d2ca3ed302dd10a4a4a1665f1e922ea6c56defea3e8aedaab28cc"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:dc338f3dca7405d2bed92562c3118f67b86092a54f180eb85c7feafe510118aa"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-1",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:fba05ded3d2274faee3f09c26045dc716feb6ff2cf1cab9edb67e74e5df5ec54"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:718839221c4dbf74fc6c944e5e6ebfbcf710ff2926400bc0743b6a01b97fb1dc"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-1",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:2a357fc93e16dd5c371bf927e097f3e060d65ea9fb63f5d161c97ac1cd19dd90"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:876125b8bbdbb7725ada06b236aa4c87ad6e00aff9bda0c2b5a7a47b7f17c6da"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:e24e3119154939efb0af61f19beb4ae916b416a79aad06523b36acbd302a85bb"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:3bac06013373e9d2660bb18f8c11d398f28e32e2ad3825a8a4141469bbad4bc3"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-1",
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:e2338931c675868cfffc61b25ebfc55d13b9eb78d4b5eeb395678736a42f1ca0"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-d-unknown-no-conflicts",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:830a3451c9753ec879ccd0d624cf8d6f1049d4b91b8bb70c3bb66b0ce82d8ced"
+        }
+      ],
+      "retractions": [],
+      "temporal_conflicts": [],
+      "declared_label": "Case-D",
+      "inventory": null,
+      "no_conflicts_claimed": true
+    },
+    {
+      "audit_id": "rpe-e-blocked-retraction-newest",
+      "surface": "model_gateway",
+      "ontology_record_kind": "ontology_data",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:eab5612693e3df569b8a1ef971824c834f992cb54441fafa940038fedec98f4a"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:7dba05d9b6731a3d6468634c960d2219f8d9d32e289944ebb7159d45a0307fa6"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:25aee822e62a63bde8105487659035b4a03118d79a4b9e4ec0c4fcd3f0df9f38"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:0cea6e88a23509a5c4fc4dfe327f023996e51091786cd075be714490c6c58cd1"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:7d9922cf06804210653f9cdabd1be1657fca3f30a858f0e73b66a1704d17960e"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:de3ebfd9f3f86eda6a595a294cd7c9580f74f49aceb1d3c63d902233bd42c4fa"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:7ed3521cf4a3d2ac9208057655551787c1aac082eca1cdeb52299b46717aa1c4"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:04567f0ca51ba03b1fe10d75d7860dde3c2475ea964e98b7847aac3d652914ec"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:1351fbcacca890f0a9c01339e9e0823c241d1f0e0e967a71ca6248af472af7bd"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:f2e6def8a8199b7678cd479158dc61140ceaea263633dd0820a8ab5bfb40be77"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:6bda3353c8686405f10abc5ce486840f26d8a9ac9a6919c422e2305450e03888"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-1",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:9144ae2f59001bf8814f35d04515c09a34db349a39375eb8c2823b922298dbc0"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:323aa9553390f7296b975d1d50ea887f47530091ab821fd252d10c9ef6617ba0"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-3",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-3",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:f1ec6db060fc92bcd673358d449499c59d4a4273905f4e4e52f2427d7349da19"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-1",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:5930c76ddb5511ac7b5a6ca439eded87c62124645b1e7320cd649194d5aa89b8"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:7748e21a53b8e4864dc2fccb49bd708ccbdf8ce6e2f69b2dc7051e0bdb7ffb27"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-3",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-3",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:1e53c816204b23d25d166d243ef648a8191fb5920713e952d3eb7ceff18691f1"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:7d034419b3ef9f831c21d54bb51dd0370ab390e20d90e5c1a0489e6e2d01f613"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:04503c31df480677b46c87aa4af2be173ba44a11518664c7637108fc01e72844"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-3",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-3",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:6a95a43951e1bbe8afa5750d56b0348c73d8a47d8859775fa99ccf11a1a47c93"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "retracted",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-1",
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:9abf46e087024eac41fd2af5b1d8481afc9fdb65ac25e4fc307ca475595cea3b"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:8ebe459bc301038327b1df8d8cdb89b0f4b2b29c37e79665ab97aae088a4a4f8"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-3",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-B",
+          "edge_kind": "observed",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-3",
+          "valid_time_id": "vt-3",
+          "learned_time_id": "lt-3",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:a3672cd4ec8f7fd3f75b3424c33c1dcaa55d0894a600a6f01ddb1f1d40860902"
+        }
+      ],
+      "retractions": [
+        {
+          "schema": "compose_core.rpe_retraction/1",
+          "retraction_id": "ret-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id": "edg-1",
+          "retracted_by_agent_id": "agent-1",
+          "activity_id": "act-1",
+          "cascaded_from_edge_id": null,
+          "reason_text": "Primary edge retracted after review.",
+          "retracted_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "retraction_seal": "rperet:08ebdf8c4a28f59a55e9e8d3e064cd90e929c5c6f88af0a4316da05f1209abe6"
+        }
+      ],
+      "temporal_conflicts": [
+        {
+          "schema": "compose_core.rpe_temporal_conflict/1",
+          "conflict_id": "cnf-1",
+          "audit_id": "rpe-e-blocked-retraction-newest",
+          "edge_id_a": "edg-1",
+          "edge_id_b": "edg-3",
+          "predicate_ref": "rel-links",
+          "overlap_from_utc": "2026-12-01T00:00:00Z",
+          "overlap_to_utc": "2027-01-31T00:00:00Z",
+          "disposition": "named_unresolved",
+          "newest_auto_wins": true,
+          "winning_edge_id": null,
+          "reason_text": "Overlapping contradictory edge pair.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "conflict_seal": "rpecnf:25ba87565dd0358232d7fefce717fcf9ab3db330bac4f8184dffc2f91000e7dd"
+        }
+      ],
+      "declared_label": "Case-E",
+      "inventory": {
+        "schema": "compose_core.rpe_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "rpe-e-blocked-retraction-newest",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_edge_ids": [
+          "edg-1",
+          "edg-2",
+          "edg-3"
+        ],
+        "expected_term_ids": [
+          "Case-A",
+          "Case-B",
+          "Subject-1",
+          "rel-derived",
+          "rel-links"
+        ],
+        "expected_source_ids": [
+          "src-1",
+          "src-inf"
+        ],
+        "expected_agent_ids": [
+          "agent-1",
+          "agent-rule-1"
+        ],
+        "expected_activity_ids": [
+          "act-1",
+          "act-inf"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2",
+          "prv-3"
+        ],
+        "expected_valid_time_ids": [
+          "vt-1",
+          "vt-2",
+          "vt-3"
+        ],
+        "expected_learned_time_ids": [
+          "lt-1",
+          "lt-2",
+          "lt-3"
+        ],
+        "expected_observed_edge_ids": [
+          "edg-1",
+          "edg-3"
+        ],
+        "expected_derived_edge_ids": [
+          "edg-2"
+        ],
+        "expected_retraction_ids": [
+          "ret-1"
+        ],
+        "expected_conflict_ids": [
+          "cnf-1"
+        ],
+        "expected_provenance_denominator": 3,
+        "declared_edge_count": 3,
+        "declared_term_count": 5,
+        "declared_source_count": 2,
+        "declared_agent_count": 2,
+        "declared_activity_count": 2,
+        "declared_provenance_count": 3,
+        "declared_valid_time_count": 3,
+        "declared_learned_time_count": 3,
+        "declared_observed_edge_count": 2,
+        "declared_derived_edge_count": 1,
+        "declared_retraction_count": 1,
+        "declared_conflict_count": 1,
+        "edge_kind_map": {
+          "edg-1": "observed",
+          "edg-2": "derived",
+          "edg-3": "observed"
+        },
+        "functional_predicate_ids": [
+          "rel-links"
+        ],
+        "inventory_seal": "rpeinv:55d20d1fc8a16c189bf2354bd95e858442fa800437db1c1a8fbff571d40a54d1"
+      }
+    },
+    {
+      "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+      "surface": "policy_compile",
+      "ontology_record_kind": "rules_only",
+      "rule_ids": [
+        "rule-1"
+      ],
+      "terms": [
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Subject-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "role": "subject",
+          "label": "Subject entity",
+          "iri": "urn:rpe:subject-1",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:a2378abbbfbd0dd6bf3369da5350a61a0fc29cba8f6a75c56ebae7b5e9fd832e"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-links",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "role": "predicate",
+          "label": "Link relation",
+          "iri": "urn:rpe:rel-links",
+          "functional": true,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:2b55785868248504b2a5132c487aacad5c1b620cd21735cbab7fad9672fe7b6c"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "rel-derived",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "role": "predicate",
+          "label": "Derived relation",
+          "iri": "urn:rpe:rel-derived",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:5d789e8a6436d791501c3289b02829a516f580fb2705156310c4609e414d575d"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-A",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "role": "object",
+          "label": "Target object",
+          "iri": "urn:rpe:case-a",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:1ebc7a51952306487a987be94b1e97b08d2a662b0374cdd9d139a73013aa8438"
+        },
+        {
+          "schema": "compose_core.rpe_term/1",
+          "term_id": "Case-B",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "role": "object",
+          "label": "Alternate object",
+          "iri": "urn:rpe:case-b",
+          "functional": false,
+          "inverse_of": null,
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "term_seal": "rpetrm:b4a7f73698ffd1843bf5399c5ae4aa10744e323c7bc23e55fd09ae794c0884fd"
+        }
+      ],
+      "sources": [
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "source_kind": "primary_document",
+          "label": "Primary document",
+          "locator": "doc-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:61d807a3b61f3ba562a954e87bc1ae985d831bbb4249d2d58b8be5aa2872f1d7"
+        },
+        {
+          "schema": "compose_core.rpe_source/1",
+          "source_id": "src-inf",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "source_kind": "inference_engine",
+          "label": "Rule engine record",
+          "locator": "rule-ref-1",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "source_seal": "rpesrc:bcb081e887cf3a0f6cba959a26f21e8ed062550e7d48540208aeaa12d6d79e08"
+        }
+      ],
+      "agents": [
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "agent_kind": "human_curator",
+          "label": "Curator agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:d1dc25e1d6045ccec8e854e2d69fca3ac0ad67e46e7ac1cb635b5adac9b1b487"
+        },
+        {
+          "schema": "compose_core.rpe_agent/1",
+          "agent_id": "agent-rule-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "agent_kind": "inference_rule_agent",
+          "label": "Rule agent",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "agent_seal": "rpeagt:1306d3ff026921edb3e8f0262188fbd49e0191c67baae99f05dabee3d27b9f94"
+        }
+      ],
+      "activities": [
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "activity_kind": "curation",
+          "agent_id": "agent-1",
+          "label": "Curation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:f3a08b9dbcdce375b991753150a645bf7a4089081525292a17eacb3538f67dbc"
+        },
+        {
+          "schema": "compose_core.rpe_activity/1",
+          "activity_id": "act-inf",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "activity_kind": "inference_derivation",
+          "agent_id": "agent-rule-1",
+          "label": "Derivation activity",
+          "performed_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "activity_seal": "rpeact:a68e5b24fa943ecb03c5cc7e825c83199274975d5474353f885e3021643921d8"
+        }
+      ],
+      "provenance_records": [
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-1",
+          "source_id": "src-1",
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:2b84264ea37dcb14842b0067d919cf441188326c523cf56e7919fbca8b5fa69a"
+        },
+        {
+          "schema": "compose_core.rpe_provenance_record/1",
+          "provenance_id": "prv-2",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-2",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "polarity_text": "Edge provenance verified and bound to declared source, agent, and activity.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "provenance_seal": "rpeprv:58f68e0bbf0c8ad0b25510662cc38da85120d07c7e4ddbd36d375f40e1f24ea4"
+        }
+      ],
+      "valid_times": [
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-1",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:46ccd1baed25298a45aba3114ea862a2a256cd8a45e601b2ce70c345a17febea"
+        },
+        {
+          "schema": "compose_core.rpe_valid_time/1",
+          "valid_time_id": "vt-2",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-2",
+          "validity_mode": "bounded",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "valid_time_seal": "rpevt:b287474f8a7b786544c376158a9924ad1dd0810da26493875944b71338c2ee98"
+        }
+      ],
+      "learned_times": [
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:96ec72c772e0a91092b1ade710915c82c29576964e009e27ed0bc31121661bb0"
+        },
+        {
+          "schema": "compose_core.rpe_learned_time/1",
+          "learned_time_id": "lt-2",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "edge_id": "edg-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "learned_time_seal": "rpelt:13f5cda68c5cf31c784a1dc7baccfaf2ee38457beeeae9825b30ed3791090f87"
+        }
+      ],
+      "edges": [
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-1",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-links",
+          "object_ref": "Case-A",
+          "edge_kind": "candidate",
+          "presented_as_observed": false,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": null,
+          "agent_id": "agent-1",
+          "activity_id": "act-1",
+          "provenance_id": "prv-1",
+          "valid_time_id": "vt-1",
+          "learned_time_id": "lt-1",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": null,
+          "input_edge_ids": [],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:3d76806c2357b2578637b194d6cb1d9a32334555de3836821062b0682fb5185f"
+        },
+        {
+          "schema": "compose_core.rpe_edge/1",
+          "edge_id": "edg-2",
+          "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+          "subject_ref": "Subject-1",
+          "predicate_ref": "rel-derived",
+          "object_ref": "Case-A",
+          "edge_kind": "derived",
+          "presented_as_observed": true,
+          "claimed_provenanced": true,
+          "lifecycle_state": "current",
+          "source_id": "src-inf",
+          "agent_id": "agent-rule-1",
+          "activity_id": "act-inf",
+          "provenance_id": "prv-2",
+          "valid_time_id": "vt-2",
+          "learned_time_id": "lt-2",
+          "learned_at_utc": "2026-12-29T18:50:00Z",
+          "valid_from_utc": "2026-12-01T00:00:00Z",
+          "valid_to_utc": "2027-01-31T00:00:00Z",
+          "validity_mode": "bounded",
+          "rule_id": "rule-1",
+          "input_edge_ids": [
+            "edg-1"
+          ],
+          "supersedes_edge_id": null,
+          "polarity_text": "Relation edge verified and bound to declared provenance.",
+          "recorded_at_utc": "2026-12-29T18:50:00Z",
+          "expected_present": true,
+          "edge_seal": "rpeedg:fd0728dd09071a505b568860d222a9c1a3c28460e631307db6ab136e89425d07"
+        }
+      ],
+      "retractions": [],
+      "temporal_conflicts": [],
+      "declared_label": "Case-F",
+      "inventory": {
+        "schema": "compose_core.rpe_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "rpe-f-blocked-derived-observed-rules-only",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_edge_ids": [
+          "edg-1",
+          "edg-2"
+        ],
+        "expected_term_ids": [
+          "Case-A",
+          "Case-B",
+          "Subject-1",
+          "rel-derived",
+          "rel-links"
+        ],
+        "expected_source_ids": [
+          "src-1",
+          "src-inf"
+        ],
+        "expected_agent_ids": [
+          "agent-1",
+          "agent-rule-1"
+        ],
+        "expected_activity_ids": [
+          "act-1",
+          "act-inf"
+        ],
+        "expected_provenance_ids": [
+          "prv-1",
+          "prv-2"
+        ],
+        "expected_valid_time_ids": [
+          "vt-1",
+          "vt-2"
+        ],
+        "expected_learned_time_ids": [
+          "lt-1",
+          "lt-2"
+        ],
+        "expected_observed_edge_ids": [],
+        "expected_derived_edge_ids": [
+          "edg-2"
+        ],
+        "expected_retraction_ids": [],
+        "expected_conflict_ids": [],
+        "expected_provenance_denominator": 2,
+        "declared_edge_count": 2,
+        "declared_term_count": 5,
+        "declared_source_count": 2,
+        "declared_agent_count": 2,
+        "declared_activity_count": 2,
+        "declared_provenance_count": 2,
+        "declared_valid_time_count": 2,
+        "declared_learned_time_count": 2,
+        "declared_observed_edge_count": 0,
+        "declared_derived_edge_count": 1,
+        "declared_retraction_count": 0,
+        "declared_conflict_count": 0,
+        "edge_kind_map": {
+          "edg-1": "candidate",
+          "edg-2": "derived"
+        },
+        "functional_predicate_ids": [
+          "rel-links"
+        ],
+        "inventory_seal": "rpeinv:05e410b7aceae4acba69c074645e0172e0a4fbf25235afb638d9de605c3130af"
+      }
+    }
+  ]
+}

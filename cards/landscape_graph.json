@@ -2463,7 +2463,8 @@
         "competency-question-session",
         "term-basket-import",
         "vocab-overlap-mapping",
-        "guardrail-checker-placement"
+        "guardrail-checker-placement",
+        "relation-provenance-entity"
       ],
       "domain_tags": [
         "portal",
@@ -9804,6 +9805,17 @@
       ]
     },
     {
+      "recipe_id": "relation_provenance_entity_kg_chain",
+      "path": "recipes/relation_provenance_entity_kg_chain.json",
+      "description": "Evaluate offline Onto #8 relation-as-entity provenance (PROV-O entity/activity/agent binding, temporal validity, derived rule+inputs, transitive retraction cascades, temporal conflicts with newest-never-auto-wins, 13-inventory reconciliation, rules-only malformed refusal, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "residency_planner_kg_chain",
       "path": "recipes/residency_planner_kg_chain.json",
       "description": "Plan measured working-set residency under hard hot/warm/cold tier budgets across context_economizer and verified knowledge_image_mount surfaces (fits hot, overflow evicts coldest with receipt, profile prefill hits, miss reads unknown, adaptation off static, harmful adaptation surfaced) and fuse tier/hit/miss/eviction verdicts verbatim into the Knowledge Graph.",
@@ -16613,5 +16625,5 @@
       }
     }
   ],
-  "landscape_sha256": "a8e05fa09555ac2c8424306dbfa81e4745ebec9e76281c09495dbf74c8619b2d"
+  "landscape_sha256": "934a9f9269a05d69766c49eca9480ed6a655d3ceb84aa51bc4d8bf3e1efad59f"
 }
