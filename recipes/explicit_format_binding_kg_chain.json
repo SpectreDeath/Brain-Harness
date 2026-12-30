@@ -1,0 +1,151 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "explicit_format_binding_kg_chain",
+  "description": "Evaluate offline Dasel #4 explicit format binding (no ambient default, label vs shape, XML/CSV/JSON-YAML-subset checks, alias/non-stdlib unknown, downstream provenance, 13-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every document carries explicit format binding and determination, ambient/config defaults are never upgraded to explicit, label-vs-shape contradictions block, non-stdlib/alias formats stay unknown without silent JSON parse, downstream records carry format provenance, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "explicit-format-binding",
+      "dasel",
+      "no-ambient-default",
+      "label-vs-shape",
+      "format-provenance",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T15:00:00Z",
+    "last_receipt_id": "compb:e90e4f5bd97474c6ee5a75ff22b6e2a09ecfe348cb95ad8d43c70d3bf8449d51",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "explicit_format_binding",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "explicit-format-binding",
+        "conn:portal-hub-efb-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "explicit_format_binding_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "explicit-format-binding",
+        "conn:portal-hub-efb-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #4 explicit format binding verdicts, determination counts, config-default flags, shape contradiction counts, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.explicit_format_binding.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "efb_triples": {
+          "from": "explicit_format_binding.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #4 explicit format binding verdicts, determination/contradiction/unknown/config-default/provenance counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

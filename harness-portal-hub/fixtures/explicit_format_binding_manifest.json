@@ -1,0 +1,1345 @@
+{
+  "schema": "portal_core.efb_manifest/1",
+  "case_id": "Case-ExplicitFormatBinding-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Synthetic generic-label fixture for Dasel #4 explicit format binding across portal_hub, model_gateway, and policy_compile.",
+  "cases": [
+    {
+      "binding_run_id": "efb-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": true,
+        "zero_unknowns_expected": true,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_declared_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_record_count": 1,
+        "expected_determination_ids": [
+          "det-1"
+        ],
+        "declared_determination_count": 1,
+        "expected_extension_ids": [
+          "ext-1"
+        ],
+        "declared_extension_count": 1,
+        "expected_sniff_evidence_ids": [
+          "snf-1"
+        ],
+        "declared_sniff_evidence_count": 1,
+        "expected_shape_check_ids": [
+          "shp-1"
+        ],
+        "declared_shape_check_count": 1,
+        "expected_parsed_node_ids": [
+          "nd-1"
+        ],
+        "declared_parsed_node_count": 1,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_format_ids": [],
+        "declared_unknown_format_count": 0,
+        "expected_config_default_ids": [],
+        "declared_config_default_count": 0,
+        "expected_downstream_provenance_ids": [
+          "dpv-1"
+        ],
+        "declared_downstream_provenance_count": 1,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:c5792baa2be312b551baeff79e60cc12c38201b86f5203e2386afea12512da61"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-a-complete",
+          "label": "Document doc-1",
+          "filename": "case-a.json",
+          "declared_format": "json",
+          "determination": "explicit",
+          "source_text": "{\"count\": 10, \"label\": \"Subject-1\"}",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "expected_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:1a3282f5059f66146efb67e2678717241c14ddd730b076be42460b2d47dc361b"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "observed_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:abac3a637229aeac627e018ca660ffd1925c6670154110c0c2f937c6abe0b5e7"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:b2b72e1e99d70fd3c8c92a3ad613f212f5320060cd0eb3e76f1947eac80918f2"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "determination": "explicit",
+          "declared_format": "json",
+          "source_flag": "-i",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:b74b155b34529b691d030537dce3b45e4e1b5e9d0f33592adee0369d4d35398a"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "extension": ".json",
+          "implied_format": "json",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:9cb11f7afcc3decb1c4edfc99ee8fac19fadcd50f2aa74c4f2a072382a697a4f"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:af660f2a4477025f2fd7763ce54ae4ae164c2b4d3e4ead35eed65e326e13a974"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "declared_format": "json",
+          "status": "clean",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:7945d083c1766e5f797505e8f66eeb5ddda3d1df1cf00000e69821d091e3c201"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "object",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:59f984cbe3d8d18b7f72f804b47a6f039199b57b22c8e44090d152027f823626"
+        }
+      ],
+      "contradictions_records": [],
+      "unknown_formats": [],
+      "config_defaults": [],
+      "downstream_provenance": [
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-1",
+          "binding_run_id": "efb-a-complete",
+          "document_id": "doc-1",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "declared_format": "json",
+          "determination": "explicit",
+          "format_binding_seal": "efbbnd:dd4a8f66f1ddd67c17fa7edfe34c8e3dec5c1a750417b88ef3180c79fd19e23f",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:d8055aca3589d6aff84e0778637c6e5ec6273fe39c80aa150a56fc14375d6169"
+        }
+      ],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    },
+    {
+      "binding_run_id": "efb-b-partial-mixed",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-b-partial-mixed",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": true,
+        "zero_unknowns_expected": true,
+        "expected_document_ids": [
+          "doc-1",
+          "doc-2"
+        ],
+        "declared_document_count": 2,
+        "expected_source_digest_ids": [
+          "sdg-1",
+          "sdg-2"
+        ],
+        "declared_source_digest_count": 2,
+        "expected_declared_format_ids": [
+          "fmt-1",
+          "fmt-2"
+        ],
+        "declared_format_record_count": 2,
+        "expected_determination_ids": [
+          "det-1",
+          "det-2"
+        ],
+        "declared_determination_count": 2,
+        "expected_extension_ids": [
+          "ext-1",
+          "ext-2"
+        ],
+        "declared_extension_count": 2,
+        "expected_sniff_evidence_ids": [
+          "snf-1",
+          "snf-2"
+        ],
+        "declared_sniff_evidence_count": 2,
+        "expected_shape_check_ids": [
+          "shp-1",
+          "shp-2"
+        ],
+        "declared_shape_check_count": 2,
+        "expected_parsed_node_ids": [
+          "nd-1",
+          "nd-2"
+        ],
+        "declared_parsed_node_count": 2,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_format_ids": [],
+        "declared_unknown_format_count": 0,
+        "expected_config_default_ids": [],
+        "declared_config_default_count": 0,
+        "expected_downstream_provenance_ids": [
+          "dpv-1",
+          "dpv-2"
+        ],
+        "declared_downstream_provenance_count": 2,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:843831b29831e84d30dfe9ba6bc8907ad335414d2711f66bd463720a96b88dee"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "label": "Document doc-1",
+          "filename": "case-b1.json",
+          "declared_format": "json",
+          "determination": "explicit",
+          "source_text": "{\"a\": 1}",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:ec6075ef6258d3d943f0cee4c9d0ad148620419b2512812a88e6233bef290b8b"
+        },
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "label": "Document doc-2",
+          "filename": "case-b2.json",
+          "declared_format": "json",
+          "determination": "extension",
+          "source_text": "{\"b\": 2}",
+          "source_digest": "sha256:c8fe83d1b9e9b56158059f7fd890c50c5b91a75951faaca6774a2f5592356d03",
+          "expected_digest": "sha256:c8fe83d1b9e9b56158059f7fd890c50c5b91a75951faaca6774a2f5592356d03",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-2 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:e85c186305c42b8e2bd1991ccaf457def772379ae12f96ee878b30ff72dd4d67"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "observed_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:11fc662920b5cde7f4c30651430e2733fdd327fda4f9f146b58915366685e722"
+        },
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "source_digest": "sha256:c8fe83d1b9e9b56158059f7fd890c50c5b91a75951faaca6774a2f5592356d03",
+          "observed_digest": "sha256:c8fe83d1b9e9b56158059f7fd890c50c5b91a75951faaca6774a2f5592356d03",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:b4af54b6c457372b8b9dfc21e26250ceb559226e1b98c1c64e5ab86a96c4cc81"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:298d6bc5880e0c28d06f3de47aa09e206c176995184e5da48d374f7eb03488d8"
+        },
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:197099fd59e9c3e40197ee44995b0c552451e15749f515ab36d590172587d0a8"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "determination": "explicit",
+          "declared_format": "json",
+          "source_flag": "-i",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:fc84a220db73f788f98b68367a210933b00c84715574ed9126ef79665628251e"
+        },
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "determination": "extension",
+          "declared_format": "json",
+          "source_flag": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:25fe67a641cec11fae62cf633cc80c9d9d00e8b4ad59e4c1372bc11a4612959d"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "extension": ".json",
+          "implied_format": "json",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:751c8dca7b364ce2da595da31371ff7899747ac1e5f8bd1f1bf27122dfb69164"
+        },
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "extension": ".json",
+          "implied_format": "json",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:d4f859d99a9d6c75118e0d4818bae76ddd647da0d91a55ceb317b0f68986df75"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:b7f8ca2fb5e742d108df00b3e8b01a8da70708682ea4ee1d09161326f0895ab1"
+        },
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:dffd52c8004fc016ee551ae53e8b1550e5b07ef5bae34c7484c42831600cecae"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "declared_format": "json",
+          "status": "clean",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:0d4043a1795a6550f151aeb8c03edbafaf07b9c4075446230928420b4b735c69"
+        },
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "declared_format": "json",
+          "status": "clean",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:61241caa622f14f6b74129e03fe320deb08bcf744c48f0b8d50f3687169cd43e"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "object",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:58cd2de790039faed858b220ef32f92854b766360e938f7a0e33f9a9f5fc97ac"
+        },
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "path": "$",
+          "value_type": "object",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:ed92a39bf69c6cc45700b025660e0d9d1c90469b749e579e043422897b17e68e"
+        }
+      ],
+      "contradictions_records": [],
+      "unknown_formats": [],
+      "config_defaults": [],
+      "downstream_provenance": [
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-1",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-1",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "declared_format": "json",
+          "determination": "explicit",
+          "format_binding_seal": "efbbnd:1e6945a4978a25fe9b71e6f128dce2bd06e1eb4d5225611cc1a22687487e8446",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:9a09392906a15bb021f4c258533311c2394e39c093955402d2128d9370b4f3fa"
+        },
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-2",
+          "binding_run_id": "efb-b-partial-mixed",
+          "document_id": "doc-2",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:c8fe83d1b9e9b56158059f7fd890c50c5b91a75951faaca6774a2f5592356d03",
+          "declared_format": "json",
+          "determination": "extension",
+          "format_binding_seal": "efbbnd:ab88d69d2b4bbdba92086941185246a0d4be2089995a9f7da352153a5c9574da",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:e04f070dff7501073a12a4964838ae3788f34798749354c3ac05f88641fe79fb"
+        }
+      ],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    },
+    {
+      "binding_run_id": "efb-c-unknown-yaml",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-c-unknown-yaml",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": true,
+        "zero_unknowns_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_declared_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_record_count": 1,
+        "expected_determination_ids": [
+          "det-1"
+        ],
+        "declared_determination_count": 1,
+        "expected_extension_ids": [
+          "ext-1"
+        ],
+        "declared_extension_count": 1,
+        "expected_sniff_evidence_ids": [
+          "snf-1"
+        ],
+        "declared_sniff_evidence_count": 1,
+        "expected_shape_check_ids": [
+          "shp-1"
+        ],
+        "declared_shape_check_count": 1,
+        "expected_parsed_node_ids": [
+          "nd-1"
+        ],
+        "declared_parsed_node_count": 1,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_format_ids": [
+          "unk-1"
+        ],
+        "declared_unknown_format_count": 1,
+        "expected_config_default_ids": [],
+        "declared_config_default_count": 0,
+        "expected_downstream_provenance_ids": [
+          "dpv-1"
+        ],
+        "declared_downstream_provenance_count": 1,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:0ded72dc08c8b3038b0896973908de72a110b43958c9d8836705934e72083031"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "label": "Document doc-1",
+          "filename": "case-c.yaml",
+          "declared_format": "yaml",
+          "determination": "explicit",
+          "source_text": "name: Subject-1\ncount: 3\n",
+          "source_digest": "sha256:f54020d9366fb60f597ec7284a0d71d06835296bd2e3552a5493bf9f7909313c",
+          "expected_digest": "sha256:f54020d9366fb60f597ec7284a0d71d06835296bd2e3552a5493bf9f7909313c",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:84d36e3a7bcf17b04a284f3823bb71774b58060e10776112e03d6f67416ccf46"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "source_digest": "sha256:f54020d9366fb60f597ec7284a0d71d06835296bd2e3552a5493bf9f7909313c",
+          "observed_digest": "sha256:f54020d9366fb60f597ec7284a0d71d06835296bd2e3552a5493bf9f7909313c",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:ce19083170d488653c7f28451b5b35adf0a6adf2ae8e624214672195eccd60b4"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "format_name": "yaml",
+          "is_stdlib": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:34e09ec3c571bb1f8240aa994615fb85b4ccc35d954f2227af7db22279eede25"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "determination": "explicit",
+          "declared_format": "yaml",
+          "source_flag": "-i",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:f3baf22d59992136c0dac311a74d73db152f86331d0a125e584d7e0183e627a8"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "extension": ".yaml",
+          "implied_format": "yaml",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:f85431780ee8be17c832d2213cfb5f93a155995ff247c754124b80156c8e130b"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "sniffed_format": "yaml_like",
+          "evidence_summary": "yaml_mapping_indicator_unparsed",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:dbec1b69a17151ab4f8533a7aa3531abfee43c5289f95a5e2f6013cbe5e18798"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "declared_format": "yaml",
+          "status": "unknown",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:477c48317f3b3070fd40b80099a49b11ab756ce8da5ac54b7978a24bb82feb63"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "unknown",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:09c83d3a093afec18fe2fe3824068e1f6b3861da2ea5b7fe8057b087e0a609ae"
+        }
+      ],
+      "contradictions_records": [],
+      "unknown_formats": [
+        {
+          "schema": "compose_core.efb_unknown_format/1",
+          "unknown_format_id": "unk-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "raw_format": "yaml",
+          "reason": "non_stdlib_format_descoped",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "unknown_format_seal": "efbun:30de59beba7a59a3298f028e815fee6d9bb6901a3b6789191fc15c67f7ac6ee7"
+        }
+      ],
+      "config_defaults": [],
+      "downstream_provenance": [
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-1",
+          "binding_run_id": "efb-c-unknown-yaml",
+          "document_id": "doc-1",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:f54020d9366fb60f597ec7284a0d71d06835296bd2e3552a5493bf9f7909313c",
+          "declared_format": "yaml",
+          "determination": "explicit",
+          "format_binding_seal": "efbbnd:d76ba1cc091d4f23460ef92b40c2b1f7bcff604a505d0a6c1f4bafbd8be05116",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:a17cbea020dc68cb0c4a5747ecb056d32360a53e3da744a5df1249d840feb033"
+        }
+      ],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    },
+    {
+      "binding_run_id": "efb-d-unknown-ambient-default",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-d-unknown-ambient-default",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": true,
+        "zero_unknowns_expected": true,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_declared_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_record_count": 1,
+        "expected_determination_ids": [
+          "det-1"
+        ],
+        "declared_determination_count": 1,
+        "expected_extension_ids": [
+          "ext-1"
+        ],
+        "declared_extension_count": 1,
+        "expected_sniff_evidence_ids": [
+          "snf-1"
+        ],
+        "declared_sniff_evidence_count": 1,
+        "expected_shape_check_ids": [
+          "shp-1"
+        ],
+        "declared_shape_check_count": 1,
+        "expected_parsed_node_ids": [
+          "nd-1"
+        ],
+        "declared_parsed_node_count": 1,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_format_ids": [],
+        "declared_unknown_format_count": 0,
+        "expected_config_default_ids": [
+          "cfg-1"
+        ],
+        "declared_config_default_count": 1,
+        "expected_downstream_provenance_ids": [
+          "dpv-1"
+        ],
+        "declared_downstream_provenance_count": 1,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:5a44e75a7b39c32fc2a72e32974f7fa18241a5bbcd17e47add1da958901cdb63"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "label": "Document doc-1",
+          "filename": "case-d.json",
+          "declared_format": "json",
+          "determination": "ambient_default",
+          "source_text": "{\"a\": 1}",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:fbfa8b59ba10114e4c11488412a05e07aa36680cfca688dedd3e2f102d00849d"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "observed_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:a7aa047d824acd6c0094328d13179858dc97116afcf5b25da61bfb673549bb1d"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:86efa95f646f390566bdd49109f88f4fb0ffe425cd58aac582222e046abcb2ae"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "determination": "ambient_default",
+          "declared_format": "json",
+          "source_flag": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:1d8db3c1146a1da1663a49f553c9488666600b496cc9bb185682ffcadc1bf869"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "extension": ".json",
+          "implied_format": "json",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:e7ad9d5fcc8a99cce01c05558010491db4598bd94d325c0c567bdf5c93fe8542"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:0e38c6b090610403fee760659c9f4e7fe0d990d5c85a03e5fedecc47d2d4db91"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "declared_format": "json",
+          "status": "clean",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:bf9ded1e7b2367aa4c164998ca095b6a056a4d004ce5ce374225cff3f02a4601"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "object",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:dfed8a6887fded8b06a84d3cbacb0e70af8526e0fe43dae1fab9cf1c2f7df256"
+        }
+      ],
+      "contradictions_records": [],
+      "unknown_formats": [],
+      "config_defaults": [
+        {
+          "schema": "compose_core.efb_config_default/1",
+          "config_default_id": "cfg-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "config_path": "~/dasel.yaml",
+          "default_format": "json",
+          "active": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "config_default_seal": "efbcf:fca6c1504f9a1f77467bd6699ed5535f7013a1d609ec765217e0f2c859f77b2c"
+        }
+      ],
+      "downstream_provenance": [
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-1",
+          "binding_run_id": "efb-d-unknown-ambient-default",
+          "document_id": "doc-1",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "declared_format": "json",
+          "determination": "ambient_default",
+          "format_binding_seal": "efbbnd:c4054a3d90ec41ccd8921da3d6b3170dbbe19abe0522746345e531c6c8c5f9ff",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:72c5387b1b5c11abb46f872d921003fac392bb1f4a72510b273c2f73ecc25d50"
+        }
+      ],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    },
+    {
+      "binding_run_id": "efb-e-unknown-missing-prov",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-e-unknown-missing-prov",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": true,
+        "zero_unknowns_expected": true,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_declared_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_record_count": 1,
+        "expected_determination_ids": [
+          "det-1"
+        ],
+        "declared_determination_count": 1,
+        "expected_extension_ids": [
+          "ext-1"
+        ],
+        "declared_extension_count": 1,
+        "expected_sniff_evidence_ids": [
+          "snf-1"
+        ],
+        "declared_sniff_evidence_count": 1,
+        "expected_shape_check_ids": [
+          "shp-1"
+        ],
+        "declared_shape_check_count": 1,
+        "expected_parsed_node_ids": [
+          "nd-1"
+        ],
+        "declared_parsed_node_count": 1,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_format_ids": [],
+        "declared_unknown_format_count": 0,
+        "expected_config_default_ids": [],
+        "declared_config_default_count": 0,
+        "expected_downstream_provenance_ids": [],
+        "declared_downstream_provenance_count": 0,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:100cb8eb3d02820ea927246a7cdf16c84ebbecec2df4141a2b32d377c1d8eed3"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "label": "Document doc-1",
+          "filename": "case-e.json",
+          "declared_format": "json",
+          "determination": "explicit",
+          "source_text": "{\"a\": 1}",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:45a71497c77dc663710a086e1a4a3b1005a32622b7a281b213c7359b41f97954"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "observed_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:9a7a3f194cbe1a87a78c376ca9c220f755276a34d07e78b0e76dd1604c78dc5d"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:36797f8c291fff447aa1cf13ad7a2066715e48399109a78f56e2cc3ebe46cf53"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "determination": "explicit",
+          "declared_format": "json",
+          "source_flag": "-i",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:db4743a7a0acca82a86146ee109b48a2b233e6b9aefa7fc4287cdd04cd055553"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "extension": ".json",
+          "implied_format": "json",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:d24f9230d99a96db83766b4177f60c424eb79e684011a88120aafcbe64ced13e"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:ba39cde57572c935665d6c472660a6440ae3e70acb6e4b5db13edc18c02b15db"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "declared_format": "json",
+          "status": "clean",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:ab8513ef48409509a2fc468a57327f74b2318b1a7640a845d1ce9840a8bfa1c6"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-e-unknown-missing-prov",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "object",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:67e622229ec20e61a56d50e7afbd4573e4e9e8c795e12a5786bc4ca2dac697cf"
+        }
+      ],
+      "contradictions_records": [],
+      "unknown_formats": [],
+      "config_defaults": [],
+      "downstream_provenance": [],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    },
+    {
+      "binding_run_id": "efb-f-blocked-shape-contra",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.efb_inventory/1",
+        "inventory_id": "inv-1",
+        "binding_run_id": "efb-f-blocked-shape-contra",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_contradictions_expected": false,
+        "zero_unknowns_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_declared_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_record_count": 1,
+        "expected_determination_ids": [
+          "det-1"
+        ],
+        "declared_determination_count": 1,
+        "expected_extension_ids": [
+          "ext-1"
+        ],
+        "declared_extension_count": 1,
+        "expected_sniff_evidence_ids": [
+          "snf-1"
+        ],
+        "declared_sniff_evidence_count": 1,
+        "expected_shape_check_ids": [
+          "shp-1"
+        ],
+        "declared_shape_check_count": 1,
+        "expected_parsed_node_ids": [
+          "nd-1"
+        ],
+        "declared_parsed_node_count": 1,
+        "expected_contradiction_ids": [
+          "cnt-1"
+        ],
+        "declared_contradiction_count": 1,
+        "expected_unknown_format_ids": [
+          "unk-1"
+        ],
+        "declared_unknown_format_count": 1,
+        "expected_config_default_ids": [],
+        "declared_config_default_count": 0,
+        "expected_downstream_provenance_ids": [
+          "dpv-1"
+        ],
+        "declared_downstream_provenance_count": 1,
+        "expected_stale_binding_ids": [],
+        "declared_stale_binding_count": 0,
+        "inventory_seal": "efbinv:13747c01e5479f155035397f270e291001980908ebc6eddc02bd9204c4716571"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.efb_document/1",
+          "document_id": "doc-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "label": "Document doc-1",
+          "filename": "case-f.yaml",
+          "declared_format": "yaml",
+          "determination": "explicit",
+          "source_text": "{\"a\": 1}",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "expected_xml_root": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 format binding verified and explicitly declared.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "efbdoc:65058e0f463ac4f1f5b85e58f2856d4631892e2cc464b6a258d0943d876714f8"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.efb_source_digest/1",
+          "digest_id": "sdg-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "observed_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "efbdg:5ba8d6f769339368e67a0ecb08a8aa25268992f82386eaccbb99f1729cf71547"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.efb_declared_format/1",
+          "format_record_id": "fmt-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "format_name": "yaml",
+          "is_stdlib": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_record_seal": "efbfm:e94d8103a8c526ae8fcec9d74ade2c4d5e691a208eaa22a17efbe973ef1c3586"
+        }
+      ],
+      "determinations": [
+        {
+          "schema": "compose_core.efb_determination/1",
+          "determination_id": "det-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "determination": "explicit",
+          "declared_format": "yaml",
+          "source_flag": "-i",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "determination_seal": "efbdt:4983a8e6f24f555987f06f28e86d0482f6b9ca2e1a156e562dca801f545c2325"
+        }
+      ],
+      "extensions": [
+        {
+          "schema": "compose_core.efb_extension/1",
+          "extension_id": "ext-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "extension": ".yaml",
+          "implied_format": "yaml",
+          "matches_declared": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "extension_seal": "efbex:208122bc6963547e4dced28c02cc9431ad86bdaca08db69184a4a6e9ed668e92"
+        }
+      ],
+      "sniff_evidence": [
+        {
+          "schema": "compose_core.efb_sniff_evidence/1",
+          "sniff_id": "snf-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "sniffed_format": "json",
+          "evidence_summary": "strict_json_object_or_array",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "sniff_seal": "efbsn:97f9fda7d6be4aa3e0659bbe4d031d002029d5417c2e0fe41c232583497562f9"
+        }
+      ],
+      "shape_checks": [
+        {
+          "schema": "compose_core.efb_shape_check/1",
+          "shape_check_id": "shp-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "declared_format": "yaml",
+          "status": "contradictory",
+          "detail": "Shape checked under declared format.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "shape_check_seal": "efbsh:f58bad445229c746dd6e31896ce8777784d31d97c2377e55e14d0d9e07dbc8f5"
+        }
+      ],
+      "parsed_nodes": [
+        {
+          "schema": "compose_core.efb_parsed_node/1",
+          "node_id": "nd-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "path": "$",
+          "value_type": "unknown",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "efbnd:0956f92df0167694259e1d87a0b4470e54f83b89541f0313da65c15ac820a68f"
+        }
+      ],
+      "contradictions_records": [
+        {
+          "schema": "compose_core.efb_contradiction/1",
+          "contradiction_id": "cnt-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "kind": "declared_yaml_contains_json_subset",
+          "detail": "Declared yaml contains strict JSON subset.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "contradiction_seal": "efbcn:f2f4068817782f1efc26bf64c2523c4cae9d83d3f91100bf4d219a7d1ec1930f"
+        }
+      ],
+      "unknown_formats": [
+        {
+          "schema": "compose_core.efb_unknown_format/1",
+          "unknown_format_id": "unk-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "raw_format": "yaml",
+          "reason": "non_stdlib_format_descoped",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "unknown_format_seal": "efbun:26d9f5b707c8c00c4290777172b50a90a80ace2faa8c655ca0b00370bea3cc1f"
+        }
+      ],
+      "config_defaults": [],
+      "downstream_provenance": [
+        {
+          "schema": "compose_core.efb_downstream_provenance/1",
+          "provenance_id": "dpv-1",
+          "binding_run_id": "efb-f-blocked-shape-contra",
+          "document_id": "doc-1",
+          "downstream_surface": "portal_hub",
+          "source_digest": "sha256:f9d86028c6e0d64e225186f96acb69338b2c59764df79162107f5c4bb34d1310",
+          "declared_format": "yaml",
+          "determination": "explicit",
+          "format_binding_seal": "efbbnd:98f976adb647300a31699feedf97c5857bb479182f7619754da88b5c0ff102be",
+          "has_provenance": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "provenance_seal": "efbdp:7a088122c56456448d1acd95f3a79d1c3681a02feb18e10ca64f5e03074ca196"
+        }
+      ],
+      "stale_bindings": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false
+    }
+  ]
+}
