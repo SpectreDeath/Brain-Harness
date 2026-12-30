@@ -849,11 +849,11 @@
           "source_format": "json",
           "target_format": "ini",
           "converter_version": "1.0.0",
-          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
-          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_digest": "sha256:7a2709be3450c6e9f81c4adb85e59a07d7fcbed2f20d7b2c9be708607c681fc1",
+          "target_digest": "sha256:7a2709be3450c6e9f81c4adb85e59a07d7fcbed2f20d7b2c9be708607c681fc1",
           "round_trip_claimed": true,
           "round_trip_status": "equal",
-          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_digest": "sha256:7a2709be3450c6e9f81c4adb85e59a07d7fcbed2f20d7b2c9be708607c681fc1",
           "source_payload": {
             "nested": {
               "key": "value"
@@ -878,7 +878,7 @@
           "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
           "recorded_at_utc": "2026-12-29T18:45:00Z",
           "expected_present": true,
-          "document_seal": "clldoc:505466befbc86f944a7e87b7b6ec6a99443a679dfbf37eb00fbff4b5be91e6ae"
+          "document_seal": "clldoc:6a015929951beaa9137d98e99ab22caa68d77bf94e5eb9fc7de22d562e067300"
         }
       ],
       "nodes": [
@@ -887,26 +887,26 @@
           "node_id": "node-1",
           "audit_id": "cll-e-blocked-unrepresentable",
           "document_id": "doc-1",
-          "path": "$.id",
-          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
-          "node_type": "str",
+          "path": "$.nested",
+          "source_digest": "sha256:7a2709be3450c6e9f81c4adb85e59a07d7fcbed2f20d7b2c9be708607c681fc1",
+          "node_type": "object",
           "disposition": "preserved",
           "recorded_at_utc": "2026-12-29T18:45:00Z",
           "expected_present": true,
-          "node_seal": "cllnod:9291598cf1bfcc18617ba40581555d6539b799f34ce0976f093c79574755f355"
+          "node_seal": "cllnod:0a0ec51edf057437a8056b3775a538d280d9ec2cbdb78dc8ad8b71782b086933"
         },
         {
           "schema": "compose_core.cll_node/1",
           "node_id": "node-2",
           "audit_id": "cll-e-blocked-unrepresentable",
           "document_id": "doc-1",
-          "path": "$.name",
-          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "path": "$.nested.key",
+          "source_digest": "sha256:7a2709be3450c6e9f81c4adb85e59a07d7fcbed2f20d7b2c9be708607c681fc1",
           "node_type": "str",
-          "disposition": "preserved",
+          "disposition": "unrepresentable",
           "recorded_at_utc": "2026-12-29T18:45:00Z",
           "expected_present": true,
-          "node_seal": "cllnod:2b043fbf7b483853bada6caea46af38c9a98117a20f7f9d3d2cc116123b856ab"
+          "node_seal": "cllnod:39d9ebd47bbb3675e370df8b531e55753368192f5f2226bd1c4073fb71e0a545"
         }
       ],
       "loss_records": [],

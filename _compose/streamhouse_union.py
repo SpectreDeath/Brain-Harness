@@ -48,6 +48,10 @@ import math
 import re
 from typing import Any
 
+from .record_binding_guard import (
+    guard_surface_complete as _rbg_guard_surface_complete,
+    sanitize_declared_label as _rbg_sanitize_declared_label,
+)
 from .scope_tokens import is_fleet_whole_scope
 
 POLICY_SCHEMA = "streamhouse_union.policy/1"
@@ -1534,9 +1538,36 @@ def evaluate_streamhouse_union(
         claim_blocked = True
         partial = True
     else:
-        verdict = "streamhouse_complete_verified"
-        claim_blocked = False
-        partial = False
+        _rbg_v, _rbg_fs, _rbg_lbl, _rbg_red = _rbg_guard_surface_complete(
+            surface="streamhouse_union",
+            candidate_verdict="streamhouse_complete_verified",
+            records={
+                "snapshots": snapshots,
+                "rows": rows,
+            },
+            as_of_utc=as_of_utc,
+            declared_label=eff_lbl,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_incomplete",
+        )
+        verdict = _rbg_v
+        if _rbg_red:
+            eff_lbl = _rbg_lbl
+            contradictions.append("identifier_label_redacted")
+        if _rbg_v != "streamhouse_complete_verified":
+            claim_blocked = True
+            partial = True
+            for _rf in _rbg_fs:
+                reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+                if _rf.severity == "block":
+                    contradictions.append(f"record_binding:{_rf.collection}:{_rf.field}:{_rf.reason}")
+        else:
+            claim_blocked = False
+            partial = False
+
+    eff_lbl, _eff_lbl_red = _rbg_sanitize_declared_label(eff_lbl)
+    if _eff_lbl_red:
+        contradictions.append("identifier_label_redacted")
 
     if eff_lbl is not None and _norm_key(eff_lbl) in FAVOURABLE_LABELS and verdict != "streamhouse_complete_verified":
         contradictions.append(f"favourable_label_{_norm_key(eff_lbl)}_contradicts_{verdict}")

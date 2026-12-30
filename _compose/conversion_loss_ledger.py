@@ -55,7 +55,10 @@ from .record_binding_guard import (
     verify_record_bindings as _rbg_verify,
 )
 from .scope_tokens import is_fleet_whole_scope
-from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
+from .secret_shape_guard import (
+    redact_identifier_label as _shared_redact_identifier_label,
+    scan_secret_shapes as _shared_scan_secret_shapes,
+)
 
 # ---------------------------------------------------------------------------
 # Schemas, constants, closed enums
@@ -1054,6 +1057,51 @@ def _payload_has_null(obj: Any) -> bool:
     return False
 
 
+def _strict_type_name(val: Any) -> str:
+    if val is None:
+        return "null"
+    if type(val) is bool:
+        return "bool"
+    if type(val) is int:
+        return "int"
+    if type(val) is float:
+        return "float"
+    if type(val) is str:
+        return "str"
+    if isinstance(val, Mapping):
+        return "object"
+    if isinstance(val, list):
+        return "array"
+    return type(val).__name__
+
+
+_NODE_TYPE_ALIASES: dict[str, str] = {
+    "str": "str", "string": "str",
+    "int": "int", "integer": "int",
+    "float": "float", "number": "float",
+    "bool": "bool", "boolean": "bool",
+    "null": "null", "none": "null",
+    "dict": "object", "map": "object", "object": "object",
+    "list": "array", "array": "array",
+}
+
+
+def _payload_digest(obj: Any) -> str:
+    return "sha256:" + hashlib.sha256(_canonical_json(obj).encode("utf-8")).hexdigest()
+
+
+def _collect_json_paths(obj: Any, path: str = "$") -> dict[str, tuple[str, Any]]:
+    """Return ``{json_path: (strict_type_name, value)}`` for every node in ``obj``."""
+    out: dict[str, tuple[str, Any]] = {path: (_strict_type_name(obj), obj)}
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            out.update(_collect_json_paths(v, f"{path}.{k}"))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            out.update(_collect_json_paths(v, f"{path}[{i}]"))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Core evaluator
 # ---------------------------------------------------------------------------
@@ -1109,17 +1157,30 @@ def evaluate_conversion_loss_ledger(
     if declared_label is not None:
         lbl_str = _require_str(declared_label, "declared_label", max_len=256)
         _scan_text(lbl_str, "declared_label")
-        _, _, lbl_unk = decode_obfuscated_variants(lbl_str)
-        if lbl_unk:
-            reasons.append("obfuscated_declared_label")
-            caveats.append("obfuscated_declared_label")
+        safe_lbl, lbl_redacted = _shared_redact_identifier_label(lbl_str)
+        if lbl_redacted:
+            lbl_str = safe_lbl
+            refusals.append("identifier_label_refused")
+            contradictions.append("identifier_label_redacted:declared_label")
+        else:
+            _, _, lbl_unk = decode_obfuscated_variants(lbl_str)
+            if lbl_unk:
+                reasons.append("obfuscated_declared_label")
+                caveats.append("obfuscated_declared_label")
     else:
         lbl_str = None
 
     if declared_scope is not None:
         scope_str = _require_str(declared_scope, "declared_scope", max_len=256)
         _scan_text(scope_str, "declared_scope")
-        whole_scope_claimed = is_fleet_whole_scope(scope_str)
+        safe_scope, scope_redacted = _shared_redact_identifier_label(scope_str)
+        if scope_redacted:
+            scope_str = safe_scope
+            refusals.append("identifier_label_refused")
+            contradictions.append("identifier_label_redacted:declared_scope")
+            whole_scope_claimed = False
+        else:
+            whole_scope_claimed = is_fleet_whole_scope(scope_str)
     else:
         scope_str = None
         whole_scope_claimed = False
@@ -1381,6 +1442,11 @@ def evaluate_conversion_loss_ledger(
         clbl = _opt_str(m.get("claimed_label"), f"documents[{idx}].claimed_label", max_len=128)
         if clbl:
             _scan_text(clbl, f"claimed_label:{did}")
+            safe_clbl, clbl_red = _shared_redact_identifier_label(clbl)
+            if clbl_red:
+                clbl = safe_clbl
+                refusals.append("identifier_label_refused")
+                contradictions.append(f"identifier_label_redacted:claimed_label:{did}")
         rtxt = _require_str(m.get("rationale_text"), f"documents[{idx}].rationale_text", max_len=512)
         _scan_text(rtxt, f"rationale_text:{did}")
         if _pg_is_degenerate_text(rtxt):
@@ -1442,10 +1508,14 @@ def evaluate_conversion_loss_ledger(
             reasons.append("unaccounted_nodes")
             caveats.append(f"node_mismatch:{did}:in={n_in},out={n_out},drop={d_cnt},trn={t_cnt}")
 
-        # Inline payload unrepresentability checks (shape governs over labels!)
+        # Inline payload unrepresentability & binding checks (shape governs over labels!)
         src_p = m.get("source_payload")
+        tgt_p = m.get("target_payload")
         rt_p = m.get("round_trip_payload")
         if src_p is not None:
+            if _payload_digest(src_p) != src_dig:
+                refusals.append("source_payload_digest_mismatch_refused")
+                contradictions.append(f"source_payload_digest_mismatch:{did}")
             if tf_norm == "ini" and _payload_has_nested_map(src_p):
                 blocked_unrep_count += 1
                 reasons.append("unrepresentable_nested_map_to_ini")
@@ -1458,6 +1528,31 @@ def evaluate_conversion_loss_ledger(
                 blocked_unrep_count += 1
                 reasons.append("unrepresentable_null_to_toml")
                 caveats.append(f"null_to_toml:{did}")
+        if tgt_p is not None:
+            tgt_p_dig = _payload_digest(tgt_p)
+            if tgt_dig is not None and tgt_p_dig != tgt_dig:
+                refusals.append("target_payload_digest_mismatch_refused")
+                contradictions.append(f"target_payload_digest_mismatch:{did}")
+            elif tgt_dig is None:
+                reasons.append("target_payload_missing_digest")
+                caveats.append(f"target_payload_unbound_digest:{did}")
+            if tf_norm == "ini" and _payload_has_nested_map(tgt_p):
+                blocked_unrep_count += 1
+                reasons.append("unrepresentable_nested_map_to_ini")
+                caveats.append(f"target_nested_map_to_ini:{did}")
+            if tf_norm == "xml" and _payload_has_non_string_xml_leaf(tgt_p) and d_cnt == 0 and t_cnt == 0:
+                blocked_unrep_count += 1
+                reasons.append("unrepresentable_non_string_xml_leaf")
+                caveats.append(f"target_non_string_xml_leaf:{did}")
+            if tf_norm == "toml" and _payload_has_null(tgt_p):
+                blocked_unrep_count += 1
+                reasons.append("unrepresentable_null_to_toml")
+                caveats.append(f"target_null_to_toml:{did}")
+            if src_p is not None:
+                tgt_diffs = _semantic_diffs(src_p, tgt_p)
+                if tgt_diffs and dst == "converted" and d_cnt == 0 and t_cnt == 0:
+                    refusals.append("target_payload_diff_unaccounted_refused")
+                    contradictions.append(f"target_payload_diff:{did}:{tgt_diffs[0]['path']}")
 
         # Round-trip checks
         inline_rt_diffs: list[dict[str, str]] = []
@@ -1650,6 +1745,95 @@ def evaluate_conversion_loss_ledger(
     if len(trn_map) != total_transformed:
         reasons.append("transformed_record_count_mismatch")
 
+    # Build per-document payload path maps & loss/drop/transform/unrep indexes for full node binding.
+    src_paths_by_doc: dict[str, dict[str, tuple[str, Any]]] = {}
+    tgt_paths_by_doc: dict[str, dict[str, tuple[str, Any]]] = {}
+    for did, dobj in doc_map.items():
+        if dobj.get("source_payload") is not None:
+            src_paths_by_doc[did] = _collect_json_paths(dobj["source_payload"])
+        if dobj.get("target_payload") is not None:
+            tgt_paths_by_doc[did] = _collect_json_paths(dobj["target_payload"])
+
+    drop_node_ids = {r.get("node_id") for r in drop_map.values() if r.get("node_id")}
+    drop_doc_paths = {(r.get("document_id"), r.get("path")) for r in drop_map.values()}
+    loss_node_ids = {r.get("node_id") for r in loss_map.values() if r.get("node_id")}
+    loss_doc_paths = {(r.get("document_id"), r.get("path")) for r in loss_map.values()}
+    trn_node_ids = {r.get("node_id") for r in trn_map.values() if r.get("node_id")}
+    trn_doc_paths = {(r.get("document_id"), r.get("path")) for r in trn_map.values()}
+    unr_node_ids = {r.get("node_id") for r in unr_map.values() if r.get("node_id")}
+    unr_doc_paths = {(r.get("document_id"), r.get("path")) for r in unr_map.values()}
+
+    doc_node_disps: dict[str, dict[str, int]] = {
+        did: {"preserved": 0, "dropped": 0, "transformed": 0, "unrepresentable": 0}
+        for did in doc_map
+    }
+    for nid, nrec in node_map.items():
+        did = nrec["document_id"]
+        npath = _require_str(nrec.get("path"), f"nodes.{nid}.path", max_len=256)
+        ntype_raw = _pg_normalize_surface(_require_str(nrec.get("node_type"), f"nodes.{nid}.node_type", max_len=64))
+        ntype_canon = _NODE_TYPE_ALIASES.get(ntype_raw)
+        disp = _pg_normalize_surface(_require_str(nrec.get("disposition"), f"nodes.{nid}.disposition"))
+        if disp in doc_node_disps.get(did, {}):
+            doc_node_disps[did][disp] += 1
+        if ntype_canon is None:
+            refusals.append("out_of_inventory_node_type_refused")
+            contradictions.append(f"invalid_node_type:{nid}")
+        # Bind path & strict type against source_payload when present
+        if did in src_paths_by_doc:
+            if npath not in src_paths_by_doc[did]:
+                refusals.append("node_path_not_in_source_refused")
+                contradictions.append(f"node_path_unbound_source:{nid}")
+            elif ntype_canon is not None:
+                actual_src_t, _ = src_paths_by_doc[did][npath]
+                if ntype_canon != actual_src_t:
+                    refusals.append("node_type_mismatch_refused")
+                    contradictions.append(f"node_type_mismatch_source:{nid}")
+        # Bind preserved node path/type/value against target_payload when present
+        if did in tgt_paths_by_doc and disp == "preserved":
+            if npath not in tgt_paths_by_doc[did]:
+                refusals.append("preserved_node_missing_in_target_refused")
+                contradictions.append(f"node_path_unbound_target:{nid}")
+            else:
+                actual_tgt_t, actual_tgt_v = tgt_paths_by_doc[did][npath]
+                if ntype_canon is not None and ntype_canon != actual_tgt_t:
+                    refusals.append("node_type_mismatch_target_refused")
+                    contradictions.append(f"node_type_mismatch_target:{nid}")
+                if did in src_paths_by_doc and npath in src_paths_by_doc[did]:
+                    actual_src_t, actual_src_v = src_paths_by_doc[did][npath]
+                    if actual_src_t != actual_tgt_t or actual_src_v != actual_tgt_v:
+                        refusals.append("preserved_node_value_mutated_refused")
+                        contradictions.append(f"node_value_mutated:{nid}")
+        # Disposition <-> loss/drop/transform/unrepresentable record binding
+        if disp == "dropped":
+            has_drop = nid in drop_node_ids or (did, npath) in drop_doc_paths
+            has_loss = nid in loss_node_ids or (did, npath) in loss_doc_paths
+            if not has_drop or not has_loss:
+                reasons.append("dropped_node_missing_loss_record")
+                contradictions.append(f"dropped_node_unaccounted:{nid}")
+        elif disp == "transformed":
+            if nid not in trn_node_ids and (did, npath) not in trn_doc_paths:
+                reasons.append("transformed_node_missing_record")
+                contradictions.append(f"transformed_node_unaccounted:{nid}")
+        elif disp == "unrepresentable":
+            if nid not in unr_node_ids and (did, npath) not in unr_doc_paths:
+                reasons.append("unrepresentable_node_missing_record")
+                contradictions.append(f"unrepresentable_node_unaccounted:{nid}")
+
+    # Per-document node inventory count reconciliation when node records exist for the doc.
+    for did, dcounts in doc_node_disps.items():
+        total_doc_nodes = sum(dcounts.values())
+        if total_doc_nodes == 0:
+            continue
+        dobj = doc_map[did]
+        if total_doc_nodes != dobj["nodes_in"]:
+            reasons.append("doc_node_inventory_count_mismatch")
+        if dcounts["preserved"] != dobj["nodes_out"]:
+            reasons.append("doc_node_preserved_count_mismatch")
+        if dcounts["dropped"] != dobj["dropped_count"]:
+            reasons.append("doc_node_dropped_count_mismatch")
+        if dcounts["transformed"] != dobj["transformed_count"]:
+            reasons.append("doc_node_transformed_count_mismatch")
+
     # Contradictions on round_trip_diffs vs doc round_trip_status == 'equal'
     for rrec in rtd_map.values():
         dobj = doc_map.get(rrec["document_id"])
@@ -1674,6 +1858,12 @@ def evaluate_conversion_loss_ledger(
     if (global_fav or doc_fav) and (has_any_loss or blocked_unrep_count > 0 or has_any_failure or has_any_blocked_doc):
         refusals.append("seamless_label_contradicted_refused")
         contradictions.append("favourable_label_contradicted_by_recorded_loss_or_failure")
+    elif global_fav or doc_fav:
+        # Even when zero loss is declared on a faithful complete conversion, a favourable
+        # label such as "seamless" or "lossless" must NOT stand uncontradicted.
+        contradictions.append("favourable_label_cannot_stand_uncontradicted")
+        if zero_loss_expected and missing_inv_count == 0 and not label_only_inv and inv_map is not None:
+            refusals.append("seamless_label_refused")
 
     # Empty loss set on claimed faithful/seamless conversion requires zero_loss_expected + reconciled inventory
     unverified_no_loss = False
@@ -1712,6 +1902,14 @@ def evaluate_conversion_loss_ledger(
         or "obfuscated_declared_label" in reasons
         or "stale_or_future_timestamp" in reasons
         or "toml_write_unsupported" in reasons
+        or "target_payload_missing_digest" in reasons
+        or "dropped_node_missing_loss_record" in reasons
+        or "transformed_node_missing_record" in reasons
+        or "unrepresentable_node_missing_record" in reasons
+        or "doc_node_inventory_count_mismatch" in reasons
+        or "doc_node_preserved_count_mismatch" in reasons
+        or "doc_node_dropped_count_mismatch" in reasons
+        or "doc_node_transformed_count_mismatch" in reasons
         or has_any_failure
         or has_any_partial_doc
     ):

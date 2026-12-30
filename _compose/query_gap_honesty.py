@@ -46,6 +46,10 @@ from .polarity_guard import (
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
+from .record_binding_guard import (
+    guard_surface_complete as _rbg_guard_surface_complete,
+    sanitize_declared_label as _rbg_sanitize_declared_label,
+)
 from .scope_tokens import is_fleet_whole_scope
 from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
 
@@ -1925,10 +1929,40 @@ def evaluate_query_gap_honesty(
         partial = True
         complete_eligible = False
     else:
-        verdict = "query_gap_complete_verified"
-        claim_blocked = False
-        partial = False
-        complete_eligible = True
+        _rbg_v, _rbg_fs, _rbg_lbl, _rbg_red = _rbg_guard_surface_complete(
+            surface="query_gap_honesty",
+            candidate_verdict="query_gap_complete_verified",
+            records={
+                "sub_questions": sub_questions,
+                "source_peers": source_peers,
+                "evidence_items": evidence_items,
+            },
+            as_of_utc=as_of_utc,
+            declared_label=eff_label,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_incomplete",
+            blocked_verdict="blocked_query_gap_violation",
+        )
+        verdict = _rbg_v
+        if _rbg_red:
+            eff_label = _rbg_lbl
+            contradictions.append("identifier_label_redacted")
+        if _rbg_v != "query_gap_complete_verified":
+            claim_blocked = True
+            partial = True
+            complete_eligible = False
+            for _rf in _rbg_fs:
+                reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+                if _rf.severity == "block":
+                    contradictions.append(f"record_binding:{_rf.collection}:{_rf.field}:{_rf.reason}")
+        else:
+            claim_blocked = False
+            partial = False
+            complete_eligible = True
+
+    eff_label, _eff_lbl_red = _rbg_sanitize_declared_label(eff_label)
+    if _eff_lbl_red:
+        contradictions.append("identifier_label_redacted")
 
     if eff_label_norm in FAVOURABLE_LABELS:
         label_bad = (

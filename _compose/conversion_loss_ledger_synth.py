@@ -67,7 +67,9 @@ def _base_case(
         recorded_at_utc=T_1,
     )
     sp = {"id": "Case-A", "name": "alpha"} if src_payload is None else src_payload
+    sp_dig = cll._payload_digest(sp)
     rp = sp if rt_payload is None else rt_payload
+    rt_dig_eff = sp_dig if (rt_digest == DIG_A and sp_dig != DIG_A) else rt_digest
     doc = cll.build_document_record(
         document_id="doc-1",
         audit_id=audit_id,
@@ -78,11 +80,11 @@ def _base_case(
         source_format=src_fmt,
         target_format=tgt_fmt,
         converter_version="1.0.0",
-        source_digest=DIG_A,
-        target_digest=DIG_A,
+        source_digest=sp_dig,
+        target_digest=sp_dig,
         round_trip_claimed=rt_claimed,
         round_trip_status=rt_status,
-        round_trip_digest=rt_digest,
+        round_trip_digest=rt_dig_eff,
         source_payload=sp,
         target_payload=sp,
         round_trip_payload=rp,
@@ -95,13 +97,19 @@ def _base_case(
         rationale_text=rationale_text,
         recorded_at_utc=T_1,
     )
+    if src_payload is None:
+        n1_path, n1_type = "$.id", "str"
+        n2_path, n2_type = "$.name", "str"
+    else:
+        n1_path, n1_type = "$.nested", "object"
+        n2_path, n2_type = "$.nested.key", "str"
     n1 = cll.build_node_record(
         node_id="node-1",
         audit_id=audit_id,
         document_id="doc-1",
-        path="$.id",
-        source_digest=DIG_A,
-        node_type="str",
+        path=n1_path,
+        source_digest=sp_dig,
+        node_type=n1_type,
         disposition="preserved",
         recorded_at_utc=T_1,
     )
@@ -109,10 +117,10 @@ def _base_case(
         node_id="node-2",
         audit_id=audit_id,
         document_id="doc-1",
-        path="$.name",
-        source_digest=DIG_A,
-        node_type="str",
-        disposition="dropped" if dropped_count else "preserved",
+        path=n2_path,
+        source_digest=sp_dig,
+        node_type=n2_type,
+        disposition="dropped" if dropped_count else ("unrepresentable" if unrepresentable_records else "preserved"),
         recorded_at_utc=T_1,
     )
     losses = loss_records or []

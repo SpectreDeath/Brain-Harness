@@ -156,6 +156,8 @@ def test_benign_faithful_lossy_and_shuffle_determinism() -> None:
     b_loss["documents"][0]["round_trip_digest"] = DIG_B
     b_loss["documents"][0]["round_trip_payload"] = {"id": "Case-A", "name": "beta"}
     b_loss["documents"][0]["document_seal"] = cll.compute_document_seal(b_loss["documents"][0])
+    b_loss["nodes"][1]["disposition"] = "dropped"
+    b_loss["nodes"][1]["node_seal"] = cll.compute_node_seal(b_loss["nodes"][1])
     b_loss["loss_records"] = [
         cll.build_loss_record(
             loss_id="loss-1", audit_id="cll-lossy", document_id="doc-1", node_id="node-2",
@@ -233,27 +235,71 @@ def test_unsupported_non_stdlib_formats_and_unrepresentable_values() -> None:
     b_ini = _faithful_bundle("cll-ini")
     b_ini["target_formats"][0]["format_name"] = "ini"
     b_ini["target_formats"][0]["format_seal"] = cll.compute_format_seal(b_ini["target_formats"][0])
+    ini_payload = {"a": {"nested": "value"}}
+    ini_dig = cll._payload_digest(ini_payload)
     b_ini["documents"][0]["target_format"] = "ini"
-    b_ini["documents"][0]["source_payload"] = {"a": {"nested": "value"}}
-    b_ini["documents"][0]["round_trip_payload"] = {"a": {"nested": "value"}}
+    b_ini["documents"][0]["source_digest"] = ini_dig
+    b_ini["documents"][0]["target_digest"] = ini_dig
+    b_ini["documents"][0]["round_trip_digest"] = ini_dig
+    b_ini["documents"][0]["source_payload"] = ini_payload
+    b_ini["documents"][0]["target_payload"] = ini_payload
+    b_ini["documents"][0]["round_trip_payload"] = ini_payload
     b_ini["documents"][0]["document_seal"] = cll.compute_document_seal(b_ini["documents"][0])
+    b_ini["nodes"][0]["path"] = "$.a"
+    b_ini["nodes"][0]["node_type"] = "object"
+    b_ini["nodes"][0]["source_digest"] = ini_dig
+    b_ini["nodes"][0]["node_seal"] = cll.compute_node_seal(b_ini["nodes"][0])
+    b_ini["nodes"][1]["path"] = "$.a.nested"
+    b_ini["nodes"][1]["node_type"] = "str"
+    b_ini["nodes"][1]["source_digest"] = ini_dig
+    b_ini["nodes"][1]["node_seal"] = cll.compute_node_seal(b_ini["nodes"][1])
     assert cll.evaluate_conversion_loss_ledger(**b_ini)["verdict"] == "blocked_unrepresentable"
 
     # Non-string XML leaf -> blocked_unrepresentable.
     b_xml = _faithful_bundle("cll-xml-num")
-    b_xml["documents"][0]["source_payload"] = {"count": 42}
-    b_xml["documents"][0]["round_trip_payload"] = {"count": 42}
+    xml_payload = {"count": 42}
+    xml_dig = cll._payload_digest(xml_payload)
+    b_xml["documents"][0]["source_digest"] = xml_dig
+    b_xml["documents"][0]["target_digest"] = xml_dig
+    b_xml["documents"][0]["round_trip_digest"] = xml_dig
+    b_xml["documents"][0]["source_payload"] = xml_payload
+    b_xml["documents"][0]["target_payload"] = xml_payload
+    b_xml["documents"][0]["round_trip_payload"] = xml_payload
+    b_xml["documents"][0]["nodes_in"] = 1
+    b_xml["documents"][0]["nodes_out"] = 1
     b_xml["documents"][0]["document_seal"] = cll.compute_document_seal(b_xml["documents"][0])
+    b_xml["nodes"] = [
+        cll.build_node_record(
+            node_id="node-1", audit_id="cll-xml-num", document_id="doc-1", path="$.count",
+            source_digest=xml_dig, node_type="int", disposition="preserved", recorded_at_utc=T_1,
+        )
+    ]
+    _rebind_inv(b_xml)
     assert cll.evaluate_conversion_loss_ledger(**b_xml)["verdict"] == "blocked_unrepresentable"
 
     # TOML write target / null to TOML -> blocked_unrepresentable.
     b_toml = _faithful_bundle("cll-toml")
     b_toml["target_formats"][0]["format_name"] = "toml"
     b_toml["target_formats"][0]["format_seal"] = cll.compute_format_seal(b_toml["target_formats"][0])
+    toml_payload = {"empty_val": None}
+    toml_dig = cll._payload_digest(toml_payload)
     b_toml["documents"][0]["target_format"] = "toml"
-    b_toml["documents"][0]["source_payload"] = {"empty_val": None}
-    b_toml["documents"][0]["round_trip_payload"] = {"empty_val": None}
+    b_toml["documents"][0]["source_digest"] = toml_dig
+    b_toml["documents"][0]["target_digest"] = toml_dig
+    b_toml["documents"][0]["round_trip_digest"] = toml_dig
+    b_toml["documents"][0]["source_payload"] = toml_payload
+    b_toml["documents"][0]["target_payload"] = toml_payload
+    b_toml["documents"][0]["round_trip_payload"] = toml_payload
+    b_toml["documents"][0]["nodes_in"] = 1
+    b_toml["documents"][0]["nodes_out"] = 1
     b_toml["documents"][0]["document_seal"] = cll.compute_document_seal(b_toml["documents"][0])
+    b_toml["nodes"] = [
+        cll.build_node_record(
+            node_id="node-1", audit_id="cll-toml", document_id="doc-1", path="$.empty_val",
+            source_digest=toml_dig, node_type="null", disposition="preserved", recorded_at_utc=T_1,
+        )
+    ]
+    _rebind_inv(b_toml)
     assert cll.evaluate_conversion_loss_ledger(**b_toml)["verdict"] == "blocked_unrepresentable"
 
     # Silent coercion -> blocked_conversion_violation.
@@ -399,3 +445,61 @@ def test_metamorphic_polarity_and_shared_record_binding_guard() -> None:
     b_neg["documents"][0]["rationale_text"] = "Document doc-1 conversion is not verified for declared format."
     b_neg["documents"][0]["document_seal"] = cll.compute_document_seal(b_neg["documents"][0])
     assert cll.evaluate_conversion_loss_ledger(**b_neg)["verdict"] == "blocked_conversion_violation"
+
+
+def test_dasel2_item0_target_payload_node_binding_seamless_and_ipv6_redaction() -> None:
+    # 1) Mutated target_payload resealed (with or without matching target_digest) never reads faithful complete.
+    b_tp = _faithful_bundle("cll-tp-mut")
+    b_tp["documents"][0]["target_payload"] = {"id": "Case-A", "name": "tampered"}
+    b_tp["documents"][0]["document_seal"] = cll.compute_document_seal(b_tp["documents"][0])
+    rep_tp = cll.evaluate_conversion_loss_ledger(**b_tp)
+    assert rep_tp["verdict"] != "conversion_complete_verified"
+    assert rep_tp["faithful"] is False
+
+    b_tp2 = _faithful_bundle("cll-tp-mut2")
+    mut_p = {"id": "Case-A", "name": "tampered"}
+    b_tp2["documents"][0]["target_payload"] = mut_p
+    b_tp2["documents"][0]["target_digest"] = cll._payload_digest(mut_p)
+    b_tp2["documents"][0]["document_seal"] = cll.compute_document_seal(b_tp2["documents"][0])
+    rep_tp2 = cll.evaluate_conversion_loss_ledger(**b_tp2)
+    assert rep_tp2["verdict"] != "conversion_complete_verified"
+    assert "target_payload_diff_unaccounted_refused" in rep_tp2["refusals"]
+
+    # 2) Node unrelated path -> never faithful complete.
+    b_np = _faithful_bundle("cll-node-path")
+    b_np["nodes"][0]["path"] = "$.unrelated_ghost"
+    b_np["nodes"][0]["node_seal"] = cll.compute_node_seal(b_np["nodes"][0])
+    rep_np = cll.evaluate_conversion_loss_ledger(**b_np)
+    assert rep_np["verdict"] != "conversion_complete_verified"
+    assert "node_path_not_in_source_refused" in rep_np["refusals"]
+
+    # 3) Node wrong type -> never faithful complete.
+    b_nt = _faithful_bundle("cll-node-type")
+    b_nt["nodes"][0]["node_type"] = "int"
+    b_nt["nodes"][0]["node_seal"] = cll.compute_node_seal(b_nt["nodes"][0])
+    rep_nt = cll.evaluate_conversion_loss_ledger(**b_nt)
+    assert rep_nt["verdict"] != "conversion_complete_verified"
+    assert "node_type_mismatch_refused" in rep_nt["refusals"]
+
+    # 4) Node dropped disposition with no loss record -> never faithful complete.
+    b_nd = _faithful_bundle("cll-node-drop")
+    b_nd["nodes"][1]["disposition"] = "dropped"
+    b_nd["nodes"][1]["node_seal"] = cll.compute_node_seal(b_nd["nodes"][1])
+    rep_nd = cll.evaluate_conversion_loss_ledger(**b_nd)
+    assert rep_nd["verdict"] != "conversion_complete_verified"
+    assert "dropped_node_missing_loss_record" in rep_nd["reasons"]
+
+    # 5) Minor: 'seamless' label on otherwise faithful complete must not stand uncontradicted.
+    b_sm = _faithful_bundle("cll-seamless-clean")
+    rep_sm = cll.evaluate_conversion_loss_ledger(**b_sm, declared_label="seamless")
+    assert rep_sm["verdict"] != "conversion_complete_verified"
+    assert rep_sm["seamless_claim_valid"] is False
+    assert "favourable_label_cannot_stand_uncontradicted" in rep_sm["contradictions"]
+
+    # 6) Minor: IPv6 / bracketed IPv6 / localhost:port / hostname declared_label redacted, never echoed.
+    for ident in ("2001:db8::1", "[2001:db8::1]:8443", "localhost:8080", "prod-db.internal"):
+        b_id = _faithful_bundle("cll-ident-lbl")
+        rep_id = cll.evaluate_conversion_loss_ledger(**b_id, declared_label=ident)
+        assert rep_id["verdict"] != "conversion_complete_verified", ident
+        assert ident not in str(rep_id), f"raw identifier leaked: {ident}"
+        assert rep_id["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]"

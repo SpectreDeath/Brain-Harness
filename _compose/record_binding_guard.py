@@ -50,7 +50,12 @@ from .polarity_guard import (
     is_degenerate_text,
     normalize_surface,
 )
-from .secret_shape_guard import scan_secret_shapes
+from .secret_shape_guard import (
+    REDACTED_IDENTIFIER_LABEL,
+    contains_identifier_label,
+    redact_identifier_label,
+    scan_secret_shapes,
+)
 
 GUARD_VERSION = "record_binding_guard/1"
 
@@ -88,21 +93,9 @@ _GENERIC_ID_PREFIXES: frozenset[str] = frozenset(
     }
 )
 
-# Non-onto *_complete_verified surfaces that are explicitly de-scoped from
-# Item 0's retrofit (documented in CARD both copies; tested that they cannot
-# emit complete unguarded through guard_complete_verdict).
-UNRETROFITTED_DESCOPED_SURFACES: tuple[str, ...] = (
-    "anti_rationalization_ledger",
-    "contradiction_resolver",
-    "export_eligibility_guard",
-    "federated_hub_query",
-    "ingest_scope_gate",
-    "knowledge_lifecycle",
-    "query_gap_honesty",
-    "retraction_derived_copies",
-    "streamhouse_union",
-    "trust_tier_promotion",
-)
+# All *_complete_verified surfaces in _compose are now retrofitted through the
+# shared record-binding guard. Retained as an empty tuple for backwards imports.
+UNRETROFITTED_DESCOPED_SURFACES: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -293,15 +286,38 @@ def _norm_id(raw: Any) -> str:
     return raw.strip()
 
 
+_COMPOUND_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]+(?:\+[A-Za-z0-9_.\-]+)+$")
+
+
+def _is_degenerate_identity(val: str) -> bool:
+    s = val.strip()
+    if _COMPOUND_KEY_RE.match(s):
+        parts = s.split("+")
+        if len(parts) != len(set(parts)):
+            return True
+        return any(is_degenerate_text(p.replace("_", " ")) for p in parts)
+    return is_degenerate_text(val)
+
+
 _URL_SCHEME_RE = re.compile(r"^(?:https?|urn):", re.IGNORECASE)
 _EXPLICIT_ESC_RE = re.compile(r"(?:%[0-9a-fA-F]{2}|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|&#(?:x[0-9a-fA-F]+|\d+);|&[a-zA-Z]{2,8};)")
+
+
+_PLAIN_ASCII_ID_RE = re.compile(r"^[A-Za-z0-9._:/+\-]+$")
 
 
 def _check_identity_obfuscation(val: str) -> bool:
     """Return True if an identity/IRI string contains unknown obfuscation."""
     if any(ord(ch) > 127 for ch in val):
         return True
-    if _URL_SCHEME_RE.match(val.strip()) and not _EXPLICIT_ESC_RE.search(val):
+    s = val.strip()
+    if _EXPLICIT_ESC_RE.search(s):
+        return True
+    if _URL_SCHEME_RE.match(s):
+        return False
+    # Benign ASCII slugs, file paths (landing/case_a/batch_01.jsonl), and compound
+    # key expressions (subject_id+event_id) are never base64-obfuscated payloads.
+    if _PLAIN_ASCII_ID_RE.match(s) and ("_" in s or "/" in s or "+" in s or "." in s or "-" in s):
         return False
     _, _, unk_enc = decode_obfuscated_variants(val)
     return unk_enc
@@ -449,6 +465,50 @@ def _record_label_raw_words(rec: Mapping[str, Any], spec: RecordShapeSpec | None
         if type(val) is str and val.strip():
             out.append(val)
     return out
+
+
+_CLOSED_LABEL_SLUG_TOKENS: tuple[str, ...] = (
+    "all", "steps", "ingest", "complete", "datasets", "sources", "records",
+    "fleet", "wide", "bounded", "case", "subject", "consumption", "validated",
+    "raw", "gold", "silver", "bronze", "verified", "clean", "tier", "scope",
+    "ledger", "audit", "report", "summary", "full", "transform", "aggregate",
+    "validate", "extract", "load", "stage", "curated", "primary", "secondary",
+    "resolved", "active", "exported", "federated", "union", "retracted",
+    "backfilled", "checked", "portal", "hub", "model", "gateway", "policy",
+)
+
+
+def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -> tuple[str, str] | None:
+    """Closed-set polarity + identifier + degenerate check for labels. Returns ``(severity, reason)`` or None."""
+    if contains_identifier_label(raw_txt):
+        return ("block", "identifier_shaped_label")
+    if scan_secret_shapes(raw_txt):
+        return ("block", "secret_shape_in_label")
+    if is_degenerate_text(raw_txt):
+        return ("block", "degenerate_label")
+    norm_lbl = normalize_surface(raw_txt)
+    if _PLAIN_NEG_RE.search(norm_lbl):
+        return ("block", "negated_label")
+    is_slug = bool(re.match(r"^[a-z0-9]+(?:[_\-][a-z0-9]+)+$", raw_txt.strip().lower()))
+    mod_txt = raw_txt.replace("_", " ").replace("-", " ") if is_slug else raw_txt
+    mod = has_hedge_or_privative_modifier(mod_txt, allow_question_mark=False)
+    if mod is not None:
+        return ("unknown", f"label_modifier:{mod}")
+    extra = _CLOSED_LABEL_SLUG_TOKENS if (is_slug or allow_slug_id) else ()
+    pol = analyze_closed_polarity(
+        mod_txt,
+        role="generic",
+        extra_allowed_terms=extra,
+        strict_affirmed=True,
+        allow_question_mark=False,
+    )
+    if pol.polarity == "negated":
+        return ("block", f"negated_label:{pol.shape}")
+    if pol.polarity == "degenerate":
+        return ("block", "degenerate_label")
+    if pol.polarity != "affirmed":
+        return ("unknown", f"unknown_label_polarity:{pol.shape}")
+    return None
 
 
 def verify_record_bindings(
@@ -604,9 +664,13 @@ def verify_record_bindings(
                         RecordBindingFinding("identity", "unknown", spec.collection, rid, idf, "obfuscated_identity_field")
                     )
                     continue
-                if is_degenerate_text(val):
+                if _is_degenerate_identity(val):
                     findings.append(
                         RecordBindingFinding("identity", "block", spec.collection, rid, idf, "degenerate_identity_field")
+                    )
+                elif idf in ("declared_label", "claimed_label") and contains_identifier_label(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identifier_shaped_label")
                     )
 
             for idf in spec.optional_identity_fields:
@@ -628,9 +692,13 @@ def verify_record_bindings(
                         RecordBindingFinding("identity", "unknown", spec.collection, rid, idf, "obfuscated_identity_field")
                     )
                     continue
-                if is_degenerate_text(val):
+                if _is_degenerate_identity(val):
                     findings.append(
                         RecordBindingFinding("identity", "block", spec.collection, rid, idf, "degenerate_identity_field")
+                    )
+                elif idf in ("declared_label", "claimed_label") and contains_identifier_label(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identifier_shaped_label")
                     )
 
             # Axis 1b: Label <-> IRI/ID/definition structural binding (catches substituted
@@ -864,6 +932,15 @@ def verify_record_bindings(
                             findings.append(
                                 RecordBindingFinding("polarity", "unknown", spec.collection, rid, tspec.field, f"question_unknown_polarity:{pol.shape}")
                             )
+                elif tspec.mode == "declared_label_strict":
+                    lbl_err = _check_declared_label_strict(
+                        raw_txt,
+                        allow_slug_id=(tspec.field == "transform_id"),
+                    )
+                    if lbl_err is not None:
+                        sev, rsn = lbl_err
+                        axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                        findings.append(RecordBindingFinding(axis, sev, spec.collection, rid, tspec.field, rsn))
                 elif tspec.mode == "descriptive_bound":
                     cands = [raw_txt] + decoded_parts
                     for c in cands:
@@ -1669,4 +1746,497 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    # -----------------------------------------------------------------------
+    # Non-onto *_complete_verified surfaces (universal Item 0 retrofit)
+    # -----------------------------------------------------------------------
+    "anti_rationalization_ledger": SurfaceBindingContract(
+        surface="anti_rationalization_ledger",
+        complete_verdicts=frozenset({"complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("required_steps",),
+        collections=(
+            RecordShapeSpec(
+                collection="excuse_registry",
+                id_field="entry_id",
+                identity_fields=("skill_id", "step_id", "excuse_class"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                    TextFieldSpec("rebuttal_requirement", mode="descriptive_bound", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="required_steps",
+                id_field="step_record_id",
+                identity_fields=("run_id", "skill_id", "step_id"),
+                optional_identity_fields=("evidence_digest", "declared_label"),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                state_enums=(
+                    StateEnumSpec("status", frozenset({"completed", "skipped", "failed", "pending", "unknown"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="skip_claims",
+                id_field="claim_id",
+                identity_fields=("run_id", "skill_id", "step_id"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "contradiction_resolver": SurfaceBindingContract(
+        surface="contradiction_resolver",
+        complete_verdicts=frozenset({"resolution_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        collections=(
+            RecordShapeSpec(
+                collection="conflicts",
+                id_field="conflict_id",
+                identity_fields=("run_id", "page_id", "page_digest"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="edit_proposals",
+                id_field="proposal_id",
+                identity_fields=("run_id", "page_id", "bound_page_digest"),
+                ref_fields=(RefFieldSpec("conflict_id", "conflicts", required=True),),
+                identity_matches=(
+                    IdentityMatchSpec("page_id", "conflict_id", "conflicts", "page_id", required=True),
+                    IdentityMatchSpec("bound_page_digest", "conflict_id", "conflicts", "page_digest", required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="approvals",
+                id_field="approval_id",
+                identity_fields=("run_id", "page_id", "approver_id", "approved_page_digest"),
+                ref_fields=(
+                    RefFieldSpec("proposal_id", "edit_proposals", required=True),
+                    RefFieldSpec("conflict_id", "conflicts", required=True),
+                ),
+                identity_matches=(
+                    IdentityMatchSpec("page_id", "conflict_id", "conflicts", "page_id", required=True),
+                    IdentityMatchSpec("approved_page_digest", "conflict_id", "conflicts", "page_digest", required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                ref_time_orders=(
+                    RefTimeOrderSpec("recorded_at_utc", "proposal_id", "edit_proposals", "recorded_at_utc", op="ge"),
+                ),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="executions",
+                id_field="execution_id",
+                identity_fields=("run_id", "page_id", "pre_write_snapshot_digest", "post_edit_digest"),
+                ref_fields=(
+                    RefFieldSpec("conflict_id", "conflicts", required=True),
+                    RefFieldSpec("proposal_id", "edit_proposals", required=True),
+                    RefFieldSpec("approval_id", "approvals", required=True),
+                ),
+                identity_matches=(
+                    IdentityMatchSpec("page_id", "conflict_id", "conflicts", "page_id", required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                ref_time_orders=(
+                    RefTimeOrderSpec("recorded_at_utc", "approval_id", "approvals", "recorded_at_utc", op="ge"),
+                ),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "export_eligibility_guard": SurfaceBindingContract(
+        surface="export_eligibility_guard",
+        complete_verdicts=frozenset({"export_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("pages",),
+        collections=(
+            RecordShapeSpec(
+                collection="pages",
+                id_field="page_id",
+                identity_fields=("run_id", "content_digest"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="format_specs",
+                id_field="format_name",
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="destinations",
+                id_field="destination_id",
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="bundle_entries",
+                id_field="entry_id",
+                ref_fields=(RefFieldSpec("page_id", "pages", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "federated_hub_query": SurfaceBindingContract(
+        surface="federated_hub_query",
+        complete_verdicts=frozenset({"federated_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("catalog", "results"),
+        collections=(
+            RecordShapeSpec(
+                collection="catalog",
+                id_field="source_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc", "observed_at_utc"),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="results",
+                id_field="result_id",
+                ref_fields=(RefFieldSpec("source_id", "catalog", required=True),),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc", "observed_at_utc"),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "ingest_scope_gate": SurfaceBindingContract(
+        surface="ingest_scope_gate",
+        complete_verdicts=frozenset({"ingest_scope_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("sources",),
+        collections=(
+            RecordShapeSpec(
+                collection="sources",
+                id_field="source_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="derived_pages",
+                id_field="page_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="derived_claims",
+                id_field="claim_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "knowledge_lifecycle": SurfaceBindingContract(
+        surface="knowledge_lifecycle",
+        complete_verdicts=frozenset({"lifecycle_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("records",),
+        collections=(
+            RecordShapeSpec(
+                collection="records",
+                id_field="record_id",
+                optional_identity_fields=("declared_label", "content_digest"),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc", "created_at_utc", "updated_at_utc"),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="transitions",
+                id_field="transition_id",
+                ref_fields=(RefFieldSpec("record_id", "records", required=True),),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "query_gap_honesty": SurfaceBindingContract(
+        surface="query_gap_honesty",
+        complete_verdicts=frozenset({"query_gap_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("sub_questions", "source_peers"),
+        collections=(
+            RecordShapeSpec(
+                collection="sub_questions",
+                id_field="sub_question_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="source_peers",
+                id_field="source_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="evidence_items",
+                id_field="evidence_id",
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "retraction_derived_copies": SurfaceBindingContract(
+        surface="retraction_derived_copies",
+        complete_verdicts=frozenset({"retraction_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("pages",),
+        collections=(
+            RecordShapeSpec(
+                collection="pages",
+                id_field="page_id",
+                identity_fields=("run_id", "content_digest"),
+                timestamp_fields=("modified_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="derived_copies",
+                id_field="copy_id",
+                identity_fields=("copy_kind", "content_digest"),
+                ref_fields=(RefFieldSpec("page_id", "pages", required=True),),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="scan",
+                id_field="scan_id",
+                is_singleton=True,
+                identity_fields=("run_id",),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="confirmation",
+                id_field="confirmation_id",
+                is_singleton=True,
+                identity_fields=("run_id", "approver_id", "scan_digest"),
+                ref_fields=(RefFieldSpec("scan_id", "scan", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="apply",
+                id_field="apply_id",
+                is_singleton=True,
+                identity_fields=("run_id",),
+                optional_identity_fields=("declared_label",),
+                ref_fields=(
+                    RefFieldSpec("scan_id", "scan", required=True),
+                    RefFieldSpec("confirmation_id", "confirmation", required=True),
+                ),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="post_scan",
+                id_field="post_scan_id",
+                is_singleton=True,
+                identity_fields=("run_id",),
+                optional_identity_fields=("declared_label",),
+                ref_fields=(RefFieldSpec("apply_id", "apply", required=True),),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "streamhouse_union": SurfaceBindingContract(
+        surface="streamhouse_union",
+        complete_verdicts=frozenset({"streamhouse_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("snapshots", "rows"),
+        collections=(
+            RecordShapeSpec(
+                collection="snapshots",
+                id_field="snapshot_id",
+                identity_fields=("source_id", "key_range_id", "lane"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("observed_at_utc",),
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="rows",
+                id_field="row_id",
+                identity_fields=("source_id", "key_range_id", "lane", "business_key", "event_id", "payload_digest"),
+                optional_identity_fields=("declared_label",),
+                text_fields=(
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                timestamp_fields=("event_time_utc",),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
+    "trust_tier_promotion": SurfaceBindingContract(
+        surface="trust_tier_promotion",
+        complete_verdicts=frozenset({"tier_promotion_complete_verified", "complete_verified"}),
+        require_inventory=False,
+        require_non_empty_collections=("records",),
+        collections=(
+            RecordShapeSpec(
+                collection="records",
+                id_field="record_id",
+                identity_fields=("dataset_id", "batch_id", "transform_id", "transform_version", "source_digest"),
+                optional_identity_fields=("source_file", "dedupe_rule", "declared_label", "claimed_tier"),
+                text_fields=(
+                    TextFieldSpec("transform_id", mode="declared_label_strict", allow_empty=False),
+                    TextFieldSpec("declared_label", mode="declared_label_strict", allow_empty=True),
+                ),
+                state_enums=(
+                    StateEnumSpec("declared_tier", frozenset({"raw", "validated", "consumption"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc", "ingested_at_utc"),
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
 }
+
+# Universal alias so callers are not restricted to ontology surfaces.
+SURFACE_BINDING_CONTRACTS: dict[str, SurfaceBindingContract] = ONTOLOGY_SURFACE_CONTRACTS
+
+
+def sanitize_declared_label(label: str | None) -> tuple[str | None, bool]:
+    """Redact identifier-shaped labels (IPv4/IPv6/localhost:port/hostname/email/user-ID)."""
+    return redact_identifier_label(label)
+
+
+def guard_surface_complete(
+    *,
+    surface: str,
+    candidate_verdict: str,
+    records: Mapping[str, Any],
+    inventory: Mapping[str, Any] | None = None,
+    as_of_utc: str | None = None,
+    declared_label: str | None = None,
+    unknown_verdict: str = "unknown_incomplete",
+    polarity_unknown_verdict: str = "unknown_polarity",
+    blocked_verdict: str | None = None,
+) -> tuple[str, list[RecordBindingFinding], str | None, bool]:
+    """Universal fail-closed helper for every ``*_complete_verified`` surface.
+
+    Returns ``(verdict, findings, safe_declared_label, label_redacted)``.
+    """
+    safe_lbl, lbl_redacted = redact_identifier_label(declared_label)
+    contract = SURFACE_BINDING_CONTRACTS.get(surface)
+    if contract is None:
+        v, fs = guard_complete_verdict(
+            surface=surface,
+            candidate_verdict=candidate_verdict,
+            complete_verdicts=frozenset({candidate_verdict}),
+            binding_result=None,
+            unknown_verdict=unknown_verdict,
+            polarity_unknown_verdict=polarity_unknown_verdict,
+            blocked_verdict=blocked_verdict,
+        )
+        return v, fs, safe_lbl, lbl_redacted
+
+    extra_findings: list[RecordBindingFinding] = []
+    if lbl_redacted:
+        extra_findings.append(
+            RecordBindingFinding("identity", "block", "_root", "_root", "declared_label", "identifier_shaped_label")
+        )
+    elif type(declared_label) is str and declared_label.strip():
+        lbl_err = _check_declared_label_strict(declared_label.strip())
+        if lbl_err is not None:
+            sev, rsn = lbl_err
+            axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+            extra_findings.append(
+                RecordBindingFinding(axis, sev, "_root", "_root", "declared_label", rsn)
+            )
+            if rsn == "secret_shape_in_label":
+                safe_lbl = REDACTED_IDENTIFIER_LABEL
+                lbl_redacted = True
+
+    res = verify_record_bindings(contract, records, inventory=inventory, as_of_utc=as_of_utc)
+    if extra_findings:
+        all_f = res.findings + tuple(extra_findings)
+        res = RecordBindingResult(
+            surface=res.surface,
+            input_digest=res.input_digest,
+            guard_version=res.guard_version,
+            ok=False,
+            has_block=any(f.severity == "block" for f in all_f),
+            has_unknown=any(f.severity == "unknown" for f in all_f),
+            findings=all_f,
+            checked_counts=res.checked_counts,
+            declared_counts=res.declared_counts,
+        )
+    v, fs = guard_complete_verdict(
+        surface=surface,
+        candidate_verdict=candidate_verdict,
+        complete_verdicts=contract.complete_verdicts,
+        binding_result=res,
+        expected_input_digest=res.input_digest,
+        unknown_verdict=unknown_verdict,
+        polarity_unknown_verdict=polarity_unknown_verdict,
+        blocked_verdict=blocked_verdict,
+    )
+    return v, fs, safe_lbl, lbl_redacted

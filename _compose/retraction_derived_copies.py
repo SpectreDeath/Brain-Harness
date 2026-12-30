@@ -41,6 +41,10 @@ import math
 import re
 from typing import Any
 
+from .record_binding_guard import (
+    guard_surface_complete as _rbg_guard_surface_complete,
+    sanitize_declared_label as _rbg_sanitize_declared_label,
+)
 from .scope_tokens import is_fleet_whole_scope
 
 # ---------------------------------------------------------------------------
@@ -2414,10 +2418,43 @@ def evaluate_retraction(
         partial = True
         promotion_eligible = False
     else:
-        verdict = "retraction_complete_verified"
-        claim_blocked = False
-        partial = False
-        promotion_eligible = True
+        _rbg_v, _rbg_fs, _rbg_lbl, _rbg_red = _rbg_guard_surface_complete(
+            surface="retraction_derived_copies",
+            candidate_verdict="retraction_complete_verified",
+            records={
+                "pages": pages,
+                "derived_copies": derived_copies,
+                "scan": scan,
+                "confirmation": confirmation,
+                "apply": apply,
+                "post_scan": post_scan,
+            },
+            as_of_utc=as_of_utc,
+            declared_label=eff_label,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_incomplete",
+            blocked_verdict="blocked_retraction_violation",
+        )
+        verdict = _rbg_v
+        if _rbg_red:
+            eff_label = _rbg_lbl
+            contradictions.append("identifier_label_redacted")
+        if _rbg_v != "retraction_complete_verified":
+            claim_blocked = True
+            partial = True
+            promotion_eligible = False
+            for _rf in _rbg_fs:
+                reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+                if _rf.severity == "block":
+                    contradictions.append(f"record_binding:{_rf.collection}:{_rf.field}:{_rf.reason}")
+        else:
+            claim_blocked = False
+            partial = False
+            promotion_eligible = True
+
+    eff_label, _eff_lbl_red = _rbg_sanitize_declared_label(eff_label)
+    if _eff_lbl_red:
+        contradictions.append("identifier_label_redacted")
 
     # Label-vs-shape contradiction check on overall declared_label.
     if eff_label_norm in FAVOURABLE_LABELS and verdict != "retraction_complete_verified":

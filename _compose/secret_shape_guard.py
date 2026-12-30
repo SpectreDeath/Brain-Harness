@@ -13,6 +13,7 @@ raw matched values — callers receive only sorted pattern class names.
 
 from __future__ import annotations
 
+import ipaddress as _ipaddress
 import re
 
 from .polarity_guard import _QUOTE_TRANS, decode_obfuscated_variants
@@ -129,3 +130,80 @@ def scan_secret_shapes(text: str) -> list[str]:
 def contains_secret_shape(text: str) -> bool:
     """Return True iff any secret pattern class matches ``text``."""
     return bool(scan_secret_shapes(text))
+
+
+# ---------------------------------------------------------------------------
+# Shared identifier-shaped label detector & redactor (never echo IPv6/hosts)
+# ---------------------------------------------------------------------------
+
+REDACTED_IDENTIFIER_LABEL = "[REDACTED_IDENTIFIER_LABEL]"
+
+_IDENTIFIER_LABEL_RE = re.compile(
+    r"(?:\b(?:user|acct|account|cust|customer|client|patient|person|emp|employee)[_\-\s][A-Za-z0-9]{2,}\b"
+    r"|\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b"
+    r"|\b\d{3}-\d{2}-\d{4}\b"
+    r"|\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?::\d{1,5})?\b"
+    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|jump|bastion|laptop|desktop|workstation|macbook|thinkpad|imac|win|ip|ec2|k8s|kube|devbox|wrk|pc)[_\-][A-Za-z0-9][A-Za-z0-9.\-]*\b"
+    r"|\b(?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|build|runner|laptop|desktop|workstation|macbook|wrk|pc)\d+\b"
+    r"|\b(?:prod|staging|stage|dev|qa|uat|corp|edge|core)[_\-](?:host|srv|server|node|pod|vm|db|gw|svc|box|web|app|api|worker|cache|proxy|sql|redis|kafka|k8s|jump|bastion|laptop|desktop|workstation)[A-Za-z0-9.\-]*\b"
+    r"|\blocalhost(?::\d{1,5})?\b"
+    r"|\[(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?:%[A-Za-z0-9_.\-]+)?\](?::\d{1,5})?"
+    r"|(?<![A-Za-z0-9:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,7}:|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|:(?:(?::[0-9A-Fa-f]{1,4}){1,7}|:)|fe80:(?::[0-9A-Fa-f]{0,4}){0,4}%[0-9A-Za-z]{1,}|::(?:ffff(?::0{1,4})?:)?(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d)|(?:[0-9A-Fa-f]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1?\d)?\d)\.){3}(?:25[0-5]|(?:2[0-4]|1?\d)?\d))(?![A-Za-z0-9:])"
+    r"|\b[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*\."
+    r"(?:local|internal|lan|home|corp|priv|localdomain|arpa|com|net|org|io|dev|gov|edu|co|ai|cloud|app|svc|cluster|example|ts|mesh|k8s|localnet)(?::\d{1,5})?\b)",
+    re.IGNORECASE,
+)
+_BARE_IPV6_TOKEN_RE = re.compile(r"\[?([0-9A-Fa-f:]{2,}(?:%[A-Za-z0-9_.\-]+)?)\]?(?::\d{1,5})?")
+_STRICT_HOST_LABEL_RE = re.compile(
+    r"^(?:[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}(?::\d{1,5})?$"
+)
+
+
+def _has_ip_literal(text: str) -> bool:
+    for m in _BARE_IPV6_TOKEN_RE.finditer(text):
+        tok = m.group(1)
+        if ":" not in tok:
+            continue
+        bare = tok.split("%", 1)[0]
+        try:
+            _ipaddress.IPv6Address(bare)
+            return True
+        except ValueError:
+            continue
+    return False
+
+
+def contains_identifier_label(text: str) -> bool:
+    """Return True if ``text`` contains an IPv4/IPv6, localhost[:port], hostname, email, or user-ID label.
+
+    Checks raw, quote-normalized, and decoded obfuscation variants so encoded
+    identifiers cannot evade redaction.
+    """
+    if type(text) is not str or not text.strip():
+        return False
+    decoded_parts, _, _ = decode_obfuscated_variants(text)
+    candidates = [text.translate(_QUOTE_TRANS)] + decoded_parts
+    for cand in candidates:
+        s = cand.strip()
+        if scan_secret_shapes(s):
+            return True
+        if _IDENTIFIER_LABEL_RE.search(s):
+            return True
+        if _has_ip_literal(s):
+            return True
+        # Whole-string FQDN-shaped hostname (catches uncommon TLDs like .xyz/.shop/.tech).
+        if _STRICT_HOST_LABEL_RE.match(s) and not re.match(r"^[0-9]+(?:\.[0-9]+)+$", s):
+            return True
+    return False
+
+
+def redact_identifier_label(text: str | None) -> tuple[str | None, bool]:
+    """Redact identifier-shaped labels so IPv6/hostnames are never echoed verbatim.
+
+    Returns ``(safe_value, was_redacted)``.
+    """
+    if text is None or type(text) is not str:
+        return text, False
+    if contains_identifier_label(text):
+        return REDACTED_IDENTIFIER_LABEL, True
+    return text, False

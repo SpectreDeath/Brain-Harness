@@ -1287,7 +1287,7 @@
       "path": "harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
       "read_only": true,
       "description": "Bound fixture harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
-      "expected_sha256": "f417df09cbfb2d2641ffc34b2d72c74cfac292ba7d25e24ad858d3651a0611e3",
+      "expected_sha256": "90c7dd625698ac6b9d796bf0e82fa3dd44da3a7f03a0226ddade2667dd35e3ec",
       "bound_at_utc": "2026-12-30T12:30:00Z"
     }
   ]

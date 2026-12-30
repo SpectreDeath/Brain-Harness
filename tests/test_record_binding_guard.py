@@ -272,3 +272,94 @@ def test_shared_guard_all_five_axes_and_substituted_identity_across_onto_surface
 def test_onto_modules_expose_shared_guard_import() -> None:
     for mod in (ve, ra, lrh, cqs, tbi, vom, gcp, rpe):
         assert hasattr(mod, "_rbg_verify") and hasattr(mod, "_rbg_guard_complete")
+
+
+def test_every_complete_verified_surface_is_retrofitted_through_shared_guard() -> None:
+    """Dynamically enumerate every *_complete_verified emitter in _compose/*.py (no hand list)."""
+    import re
+
+    assert rbg.UNRETROFITTED_DESCOPED_SURFACES == ()
+    compose_dir = _REPO_ROOT / "_compose"
+    emit_rx = re.compile(r'verdict\s*=\s*"([a-z0-9_]*complete_verified)"')
+    discovered: list[tuple[str, str]] = []
+    for p in sorted(compose_dir.glob("*.py")):
+        if p.name == "record_binding_guard.py":
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for tok in sorted(set(emit_rx.findall(txt))):
+            discovered.append((p.stem, tok))
+            assert "record_binding_guard" in txt, f"{p.name} emits {tok} without record_binding_guard!"
+            assert p.stem in rbg.SURFACE_BINDING_CONTRACTS, f"{p.stem} missing contract in SURFACE_BINDING_CONTRACTS!"
+            assert tok in rbg.SURFACE_BINDING_CONTRACTS[p.stem].complete_verdicts, (
+                f"{tok} not registered in {p.stem} contract complete_verdicts!"
+            )
+    # Sanity floor: at least the 18 known *_complete_verified emitters discovered.
+    assert len(discovered) >= 18
+
+
+def test_unnamed_surface_trust_tier_promotion_and_ipv6_hostname_redaction() -> None:
+    from _compose import trust_tier_promotion as ttp
+
+    fixture = json.loads((FIXTURES / "trust_tier_promotion_manifest.json").read_text(encoding="utf-8"))
+    as_of = fixture["as_of_utc"]
+    base = copy.deepcopy(fixture["cases"][0])
+    # Benign control completes cleanly.
+    rep_ok = ttp.evaluate_trust_tier_promotion(
+        run_id=base["run_id"],
+        surface=base["surface"],
+        node_id=fixture["node_id"],
+        records=base["records"],
+        current_source_digests=base["current_source_digests"],
+        as_of_utc=as_of,
+        policy=base.get("policy"),
+        declared_total_datasets=base.get("declared_total_datasets"),
+    )
+    assert rep_ok["verdict"] == "tier_promotion_complete_verified"
+
+    # Substituted-identity / TODO / hedged / privative declared_label must NOT complete.
+    for bad_lbl in ("Quantum Banana", "TODO", "maybe complete", "orphaned", "provisional"):
+        rep_bad = ttp.evaluate_trust_tier_promotion(
+            run_id=base["run_id"],
+            surface=base["surface"],
+            node_id=fixture["node_id"],
+            records=base["records"],
+            current_source_digests=base["current_source_digests"],
+            as_of_utc=as_of,
+            policy=base.get("policy"),
+            declared_total_datasets=base.get("declared_total_datasets"),
+            declared_label=bad_lbl,
+        )
+        assert rep_bad["verdict"] != "tier_promotion_complete_verified", f"label leaked: {bad_lbl!r}"
+
+    # TODO source_file (resealed) must NOT complete.
+    sf_bad = copy.deepcopy(base)
+    sf_bad["records"][0]["source_file"] = "TODO"
+    sf_bad["records"][0]["record_seal"] = ttp.compute_record_seal(sf_bad["records"][0])
+    rep_sf = ttp.evaluate_trust_tier_promotion(
+        run_id=sf_bad["run_id"],
+        surface=sf_bad["surface"],
+        node_id=fixture["node_id"],
+        records=sf_bad["records"],
+        current_source_digests=sf_bad["current_source_digests"],
+        as_of_utc=as_of,
+        policy=sf_bad.get("policy"),
+        declared_total_datasets=sf_bad.get("declared_total_datasets"),
+    )
+    assert rep_sf["verdict"] != "tier_promotion_complete_verified"
+
+    # IPv6 / bracketed IPv6 / localhost:port / hostname labels NEVER echoed verbatim.
+    for ident in ("2001:db8::1", "[2001:db8::1]:8443", "localhost:8080", "prod-db.internal"):
+        rep_id = ttp.evaluate_trust_tier_promotion(
+            run_id=base["run_id"],
+            surface=base["surface"],
+            node_id=fixture["node_id"],
+            records=base["records"],
+            current_source_digests=base["current_source_digests"],
+            as_of_utc=as_of,
+            policy=base.get("policy"),
+            declared_total_datasets=base.get("declared_total_datasets"),
+            declared_label=ident,
+        )
+        assert rep_id["verdict"] != "tier_promotion_complete_verified", ident
+        assert ident not in str(rep_id), f"raw identifier leaked on trust_tier_promotion: {ident}"
+        assert rep_id["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]"
