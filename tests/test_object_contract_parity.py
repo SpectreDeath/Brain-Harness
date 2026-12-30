@@ -687,3 +687,196 @@ def test_policy_floors_seals_resealed_flips_and_projections() -> None:
     # Boundary-at-floor policy accepted
     floor_pol = {**ocp.DEFAULT_POLICY, "max_contracts": 1, "max_transports": 3, "max_handles": 3, "min_version_floor": "1.2.0"}
     assert ocp.evaluate_object_contract_parity(**{**_clean_case(), "policy": floor_pol})["verdict"] == ocp.VERDICT_PARITY_COMPLETE
+
+
+def test_item0_call_matrix_denominator_enforced() -> None:
+    # 1a. Zero calls -> unknown, 0/3 probed (never parity)
+    c_zero = _clean_case()
+    c_zero["calls"] = []
+    _re_inv(c_zero)
+    r_zero = ocp.evaluate_object_contract_parity(**c_zero)
+    assert r_zero["verdict"] == ocp.VERDICT_UNKNOWN
+    assert r_zero["transport_denominator"] == {"total": 3, "probed": 0, "unprobed_unknown": 3, "reconciled": True}
+    assert r_zero["call_matrix_denominator"] == {"total": 18, "present": 0, "missing_or_unknown": 18, "reconciled": True}
+    assert "empty_call_matrix" in r_zero["reasons"]
+
+    # 1b. Only 3 calls on a single transport -> unknown, 0/3 probed
+    c_one = _clean_case()
+    c_one["calls"] = [
+        _mk_call("call-1", "in_memory", "read", "accessible"),
+        _mk_call("call-2", "in_memory", "write", "accessible"),
+        _mk_call("call-3", "in_memory", "use", "accessible"),
+    ]
+    _re_inv(c_one)
+    r_one = ocp.evaluate_object_contract_parity(**c_one)
+    assert r_one["verdict"] == ocp.VERDICT_UNKNOWN
+    assert r_one["transport_denominator"]["probed"] == 0
+    assert r_one["transport_denominator"]["unprobed_unknown"] == 3
+    assert r_one["call_matrix_denominator"]["present"] == 3
+    assert r_one["call_matrix_denominator"]["missing_or_unknown"] == 15
+
+    # 1c. Full matrix on 1 transport only, 0 on other 2 -> unknown, 1/3 probed
+    c_sub = _clean_case()
+    c_sub["calls"] = [c for c in c_sub["calls"] if c["transport"] == "in_memory"]
+    _re_inv(c_sub)
+    r_sub = ocp.evaluate_object_contract_parity(**c_sub)
+    assert r_sub["verdict"] == ocp.VERDICT_UNKNOWN
+    assert r_sub["transport_denominator"] == {"total": 3, "probed": 1, "unprobed_unknown": 2, "reconciled": True}
+
+    # 1d. Drop held-out cell combinations across all transports (no write; no private; no denied+missing)
+    for drop_desc, pred in (
+        ("no_write", lambda c: c["operation"] == "write"),
+        ("no_private", lambda c: c["target_state"] == "private"),
+        ("no_denied_or_missing", lambda c: c["operation"] in ("denied", "missing") and c["target_state"] != "private"),
+        ("no_read_or_use", lambda c: c["operation"] in ("read", "use")),
+    ):
+        c_drop = _clean_case()
+        c_drop["calls"] = [c for c in c_drop["calls"] if not pred(c)]
+        _re_inv(c_drop)
+        r_drop = ocp.evaluate_object_contract_parity(**c_drop)
+        assert r_drop["verdict"] == ocp.VERDICT_UNKNOWN, drop_desc
+        assert r_drop["transport_denominator"]["probed"] == 0, drop_desc
+        assert r_drop["call_matrix_denominator"]["missing_or_unknown"] > 0, drop_desc
+        assert r_drop["call_matrix_denominator"]["reconciled"] is True, drop_desc
+
+    # 1e. Asymmetric drop (missing write on ipc only) -> partial, ipc NOT probed (2/3)
+    c_asym = _clean_case()
+    c_asym["calls"] = [c for c in c_asym["calls"] if not (c["transport"] == "ipc" and c["operation"] == "write")]
+    _re_inv(c_asym)
+    r_asym = ocp.evaluate_object_contract_parity(**c_asym)
+    assert r_asym["verdict"] == ocp.VERDICT_PARTIAL
+    assert r_asym["transport_denominator"] == {"total": 3, "probed": 2, "unprobed_unknown": 1, "reconciled": True}
+    assert r_asym["per_transport_verdicts"]["ipc"] == "unknown"
+    assert r_asym["call_matrix_by_transport"]["ipc"]["missing_cells"] == ["write"]
+
+    # 1f. Resealed report claiming parity with missing call_matrix_by_transport cell rejected
+    r_ok = ocp.evaluate_object_contract_parity(**_clean_case())
+    bad_cm = copy.deepcopy(r_ok)
+    bad_cm["call_matrix_by_transport"]["ipc"]["present"] = 5
+    bad_cm["call_matrix_by_transport"]["ipc"]["missing_or_unknown"] = 1
+    bad_cm["call_matrix_by_transport"]["ipc"]["missing_cells"] = ["write"]
+    bad_cm["report_seal"] = ocp.compute_report_seal(bad_cm)
+    with pytest.raises(ocp.ObjectContractParityFailure, match="verdict_contradiction"):
+        ocp.export_ocp_kg_triples(bad_cm)
+
+
+def test_item0_unknown_transport_never_dropped_and_handles_bound() -> None:
+    # 2a. carrier_pigeon observation with inventory shrunk to 2 known transports -> NEVER dropped, denom >= 3
+    c_cp = _clean_case()
+    c_cp["transport_observations"] = [
+        _mk_tr("in_memory"),
+        _mk_tr("ipc"),
+        _mk_tr("carrier_pigeon"),
+    ]
+    c_cp["calls"] = [c for c in c_cp["calls"] if c["transport"] != "websocket"]
+    c_cp["handles"] = [h for h in c_cp["handles"] if h["transport"] != "websocket"]
+    _re_inv(c_cp)
+    # _re_inv shrinks declared_transports to 2 known transports ("in_memory", "ipc")
+    assert c_cp["inventory"]["declared_transport_count"] == 2
+    r_cp = ocp.evaluate_object_contract_parity(**c_cp)
+    assert r_cp["verdict"] != ocp.VERDICT_PARITY_COMPLETE
+    assert r_cp["verdict"] == ocp.VERDICT_BLOCKED
+    assert r_cp["transport_denominator"]["total"] == 3
+    assert r_cp["transport_denominator"]["probed"] == 2
+    assert r_cp["transport_denominator"]["unprobed_unknown"] == 1
+    assert r_cp["per_transport_verdicts"]["unknown:carrier_pigeon"] == "unknown"
+    assert any("unknown_transport_observation" in x for x in r_cp["reasons"])
+    assert any("out_of_inventory_items" in x for x in r_cp["reasons"])
+
+    # 2b. carrier_pigeon also declared in inventory -> still unknown cell, never parity
+    c_cp2 = copy.deepcopy(c_cp)
+    inv_body = {k: v for k, v in c_cp2["inventory"].items() if k != "inventory_seal"}
+    inv_body["declared_transport_count"] = 3
+    inv_body["declared_transports"] = ["in_memory", "ipc", "carrier_pigeon"]
+    c_cp2["inventory"] = _seal(inv_body, ocp.compute_inventory_seal, "inventory_seal")
+    r_cp2 = ocp.evaluate_object_contract_parity(**c_cp2)
+    assert r_cp2["verdict"] == ocp.VERDICT_UNKNOWN
+    assert r_cp2["transport_denominator"]["total"] == 3
+    assert r_cp2["transport_denominator"]["unprobed_unknown"] == 1
+
+    # 3a. Handle with ghost contract_id -> unknown, never counted live_declared
+    c_hg = _clean_case()
+    c_hg["handles"][1] = _mk_handle("hd-2", "ipc", "live_declared", contract_id="ct-ghost", release_count=0)
+    _re_inv(c_hg)
+    r_hg = ocp.evaluate_object_contract_parity(**c_hg)
+    assert r_hg["verdict"] == ocp.VERDICT_UNKNOWN
+    assert r_hg["handle_denominator"]["live_declared"] == 0
+    assert r_hg["handle_denominator"]["invalid_or_unknown"] == 1
+    assert any("handle_unknown_contract" in x for x in r_hg["reasons"])
+
+    # 3b. Handle with undeclared contract_version 9.9.9 -> blocked, never counted live_declared
+    c_hv = _clean_case()
+    c_hv["handles"][1] = _mk_handle("hd-2", "ipc", "live_declared", contract_id="ct-a", version="9.9.9", release_count=0)
+    _re_inv(c_hv)
+    r_hv = ocp.evaluate_object_contract_parity(**c_hv)
+    assert r_hv["verdict"] == ocp.VERDICT_BLOCKED
+    assert r_hv["handle_denominator"]["live_declared"] == 0
+    assert r_hv["handle_denominator"]["invalid_or_unknown"] == 1
+    assert any("handle_contract_version_mismatch" in x for x in r_hv["reasons"])
+
+    # 3c. Handle with contract_version below floor (0.9.0) -> blocked, never counted live_declared
+    c_hf = _clean_case()
+    c_hf["handles"][1] = _mk_handle("hd-2", "ipc", "live_declared", contract_id="ct-a", version="0.9.0", release_count=0)
+    _re_inv(c_hf)
+    r_hf = ocp.evaluate_object_contract_parity(**c_hf)
+    assert r_hf["verdict"] == ocp.VERDICT_BLOCKED
+    assert r_hf["handle_denominator"]["live_declared"] == 0
+    assert r_hf["handle_denominator"]["invalid_or_unknown"] == 1
+
+
+def test_item0_completeness_shape_probes() -> None:
+    # Zero denominator + whole-scope label -> unknown
+    c_zd = _clean_case()
+    c_zd["transport_observations"] = []
+    c_zd["calls"] = []
+    c_zd["declared_scope"] = "entire_fleet"
+    _re_inv(c_zd)
+    r_zd = ocp.evaluate_object_contract_parity(**c_zd)
+    assert r_zd["verdict"] == ocp.VERDICT_UNKNOWN
+    assert "whole_scope_label_with_zero_denominator" in r_zd["reasons"]
+
+    # Declared-vs-present mismatch both directions (decl > actual AND decl < actual)
+    c_hi = _clean_case()
+    inv_hi = {k: v for k, v in c_hi["inventory"].items() if k != "inventory_seal"}
+    inv_hi["declared_transport_count"] = 5
+    c_hi["inventory"] = _seal(inv_hi, ocp.compute_inventory_seal, "inventory_seal")
+    r_hi = ocp.evaluate_object_contract_parity(**c_hi)
+    assert r_hi["verdict"] != ocp.VERDICT_PARITY_COMPLETE
+    assert any("inventory_count_mismatch:declared_transport_count:declared=5:present=3" in x for x in r_hi["contradictions"])
+
+    c_lo = _clean_case()
+    inv_lo = {k: v for k, v in c_lo["inventory"].items() if k != "inventory_seal"}
+    inv_lo["declared_transport_count"] = 1
+    c_lo["inventory"] = _seal(inv_lo, ocp.compute_inventory_seal, "inventory_seal")
+    r_lo = ocp.evaluate_object_contract_parity(**c_lo)
+    assert r_lo["verdict"] == ocp.VERDICT_BLOCKED
+    assert any("inventory_count_mismatch:declared_transport_count:declared=1:present=3" in x for x in r_lo["contradictions"])
+
+    # Evidence-by-label and alias variants
+    for lbl in ("none", "skip", "todo", "looks_good", "lgtm", "assumed_parity", "rubber_stamped", "declared_done", "same_as_last_time"):
+        c_lbl = _clean_case()
+        c_lbl["declared_label"] = lbl
+        assert ocp.evaluate_object_contract_parity(**c_lbl)["verdict"] != ocp.VERDICT_PARITY_COMPLETE, lbl
+
+    # Absent/degenerate supporting counts on sealed export surface
+    rep = ocp.evaluate_object_contract_parity(**_clean_case())
+    for _mut_desc, mutate in (
+        ("missing_call_matrix_total", lambda r: r["counts"].pop("call_matrix_total")),
+        ("none_transports_probed", lambda r: r["counts"].__setitem__("transports_probed", None)),
+        ("bool_fields_matched", lambda r: r["counts"].__setitem__("fields_matched", True)),
+        ("neg_handles_leaked", lambda r: r["counts"].__setitem__("handles_leaked", -1)),
+    ):
+        bad = copy.deepcopy(rep)
+        mutate(bad)
+        bad["report_seal"] = ocp.compute_report_seal(bad)
+        with pytest.raises(ocp.ObjectContractParityFailure):
+            ocp.export_ocp_kg_triples(bad)
+
+    # Absent supporting count in inventory -> unknown
+    c_abs = _clean_case()
+    inv_abs = {k: v for k, v in c_abs["inventory"].items() if k != "inventory_seal"}
+    inv_abs["declared_call_count"] = None
+    c_abs["inventory"] = _seal(inv_abs, ocp.compute_inventory_seal, "inventory_seal")
+    r_abs = ocp.evaluate_object_contract_parity(**c_abs)
+    assert r_abs["verdict"] == ocp.VERDICT_UNKNOWN
+    assert "absent_declared_call_count" in r_abs["reasons"]

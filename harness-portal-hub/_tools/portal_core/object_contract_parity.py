@@ -137,6 +137,7 @@ def evaluate_ocp_manifest(manifest: dict[str, Any], *, as_of_utc: str | None = N
                 "version_denominator": rep["version_denominator"],
                 "field_denominator": rep["field_denominator"],
                 "transport_denominator": rep["transport_denominator"],
+                "call_matrix_denominator": rep["call_matrix_denominator"],
                 "handle_denominator": rep["handle_denominator"],
                 "per_transport_verdicts": rep["per_transport_verdicts"],
                 "reasons": rep["reasons"],

@@ -137,6 +137,7 @@ _TRANSPORT_ALIASES: dict[str, str] = {
 }
 
 CALL_OPERATIONS: frozenset[str] = frozenset({"read", "write", "use", "denied", "missing"})
+REQUIRED_CALL_MATRIX_CELLS: frozenset[str] = frozenset({"read", "write", "use", "denied", "missing", "private"})
 _OPERATION_ALIASES: dict[str, str] = {
     "read": "read",
     "get": "read",
@@ -435,6 +436,8 @@ ALLOWED_REPORT_KEYS: frozenset[str] = frozenset(
         "version_denominator",
         "field_denominator",
         "transport_denominator",
+        "call_matrix_denominator",
+        "call_matrix_by_transport",
         "handle_denominator",
         "handles_by_transport",
         "handles_by_version",
@@ -1136,12 +1139,14 @@ def _normalize_transport_obs(
         fleet = _validate_id(raw.get("fleet_id"), f"transport_observations[{idx}].fleet_id", redactions) if raw.get("fleet_id") is not None else None
         rec_at = _parse_iso_utc(raw.get("recorded_at_utc"), f"transport_observations[{idx}].recorded_at_utc")
         decl_cur = _require_strict_bool(raw.get("declared_current"), f"transport_observations[{idx}].declared_current") if raw.get("declared_current") is not None else True
-        key = tr if not tr_unk else f"unknown:{idx}"
+        raw_tr_safe, raw_tr_redacted = _sanitize_text_field(raw.get("transport"), f"transport_observations[{idx}].transport", redactions)
+        key = tr if not tr_unk else (f"unknown:{_norm_token(raw_tr_safe)}" if raw_tr_safe and not raw_tr_redacted else f"unknown:redacted:{idx}")
         if key in out:
             dups.append(f"transport:{key}")
             continue
         out[key] = {
             "transport": tr,
+            "raw_transport_key": key,
             "transport_unknown": tr_unk,
             "probe_status": pst,
             "probe_status_unknown": pst_unk,
@@ -1189,7 +1194,7 @@ def _reconcile_inventory(
     present_versions = {c["schema_version"] for c in contracts.values()}
     present_fields = {f for c in contracts.values() for f in c["fields"]}
     present_methods = {m for c in contracts.values() for m in c["methods"]}
-    present_transports = {k for k, t in transport_obs.items() if not t["transport_unknown"]}
+    present_transports = set(transport_obs.keys())
     present_handles = set(handles.keys())
     present_calls = set(calls.keys())
 
@@ -1250,7 +1255,10 @@ def _reconcile_inventory(
         for i, x in enumerate(raw):
             tr, unk = _normalize_enum_closed(x, f"inventory.{field}[{i}]", CANONICAL_TRANSPORTS, _TRANSPORT_ALIASES)
             if unk:
-                unknown_r.append(f"unknown_declared_transport:{field}")
+                raw_safe, raw_red = _sanitize_text_field(x, f"inventory.{field}[{i}]", redactions)
+                ukey = f"unknown:{_norm_token(raw_safe)}" if raw_safe and not raw_red else f"unknown:redacted:{i}"
+                unknown_r.append(f"unknown_declared_transport:{field}:{ukey}")
+                out_s.add(ukey)
             else:
                 out_s.add(tr)
         return out_s
@@ -1596,57 +1604,14 @@ def evaluate_object_contract_parity(
         "reconciled": (fd_matched + fd_drifted + fd_unknown) == fd_total,
     }
 
-    # 4) Transport parity denominator & per-transport verdict agreement
-    declared_trans = decl_sets["transports"] or {k for k, t in norm_trans.items() if not t["transport_unknown"]}
-    tr_probed = 0
-    tr_unprobed = 0
-    per_transport_verdicts: dict[str, str] = {}
-    for tr_name in sorted(declared_trans):
-        trec = norm_trans.get(tr_name)
-        if trec is None:
-            tr_unprobed += 1
-            per_transport_verdicts[tr_name] = "unknown"
-            unknown_reasons.append(f"missing_transport_probe:{tr_name}")
-            continue
-        if trec["surface"] != surf:
-            block_reasons.append(f"cross_surface_transport_replay_refused:{tr_name}")
-        if eff_fleet is not None and trec["fleet_id"] is not None and trec["fleet_id"] != eff_fleet:
-            block_reasons.append(f"cross_fleet_transport_replay_refused:{tr_name}")
-        if trec["declared_current"] and trec["recorded_at_utc"] > as_of_dt:
-            block_reasons.append(f"future_dated_transport:{tr_name}")
-        if trec["probe_status_unknown"] or trec["probe_status"] in ("unprobed", "unknown"):
-            tr_unprobed += 1
-            per_transport_verdicts[tr_name] = "unknown"
-            unknown_reasons.append(f"unprobed_transport:{tr_name}")
-        else:
-            tr_probed += 1
-            per_transport_verdicts[tr_name] = "unknown" if trec["declared_verdict_unknown"] else trec["declared_verdict"]
-            if trec["declared_verdict_unknown"] or trec["declared_verdict"] == "unknown":
-                unknown_reasons.append(f"unknown_transport_verdict:{tr_name}")
-    tr_total = len(declared_trans)
-    if tr_unprobed > 0 and tr_probed > 0:
-        partial_reasons.append(f"transport_subset_parity_refused:unprobed={tr_unprobed}")
-    probed_verdict_set = {v for k, v in per_transport_verdicts.items() if k in norm_trans and norm_trans[k]["probe_status"] == "probed"}
-    if len(probed_verdict_set) > 1:
-        partial_reasons.append("transport_verdict_disagreement")
-    probed_tr_versions = {t["contract_version"] for t in norm_trans.values() if t["probe_status"] == "probed" and not t["transport_unknown"]}
-    if len(probed_tr_versions) > 1:
-        partial_reasons.append("transport_contract_version_disagreement")
-    transport_denom = {
-        "total": tr_total,
-        "probed": tr_probed,
-        "unprobed_unknown": tr_unprobed,
-        "reconciled": (tr_probed + tr_unprobed) == tr_total,
-    }
-
-    # 5) Calls: caller version mismatch, principal stamp, existence-hiding oracle
+    # 4) Calls & call-matrix cells (caller version mismatch, principal stamp, existence-hiding oracle)
+    #    Evaluated BEFORE transport_denominator so per-transport probed is derived from reconciled call-matrix cells.
     hidden_shapes_by_transport: dict[str, dict[str, set[tuple[Any, ...]]]] = {}
-    ops_by_transport: dict[str, set[str]] = {}
+    cells_by_transport: dict[str, set[str]] = {}
     for call_id, crec in sorted(norm_calls.items()):
         if crec["transport_unknown"] or crec["operation_unknown"] or crec["target_state_unknown"]:
             unknown_reasons.append(f"unknown_call_field:{call_id}")
             continue
-        ops_by_transport.setdefault(crec["transport"], set()).add(crec["operation"])
         ct = norm_contracts.get(crec["contract_id"])
         if ct is None:
             unknown_reasons.append(f"call_unknown_contract:{call_id}")
@@ -1656,6 +1621,20 @@ def evaluate_object_contract_parity(
                 block_reasons.append(f"caller_version_mismatch_refused:{call_id}")
             if crec["caller_version_tuple"] < floor_tuple:
                 block_reasons.append(f"caller_version_below_floor:{call_id}")
+            # Record reconciled call-matrix cell only when bound to a declared contract
+            ts = crec["target_state"]
+            op = crec["operation"]
+            cell: str | None = None
+            if ts == "private":
+                cell = "private"
+            elif ts == "missing" or op == "missing":
+                cell = "missing"
+            elif ts == "forbidden" or op == "denied":
+                cell = "denied"
+            elif op in ("read", "write", "use") and ts == "accessible":
+                cell = op
+            if cell is not None:
+                cells_by_transport.setdefault(crec["transport"], set()).add(cell)
         # Principal stamp checks
         if crec["principal_redacted"]:
             principal_violations.append(f"redacted_principal_stamp:{call_id}")
@@ -1698,22 +1677,150 @@ def evaluate_object_contract_parity(
         existence_hiding_leaks.append("cross_transport_oracle_leak")
         block_reasons.append("existence_hiding_oracle_leak:cross_transport")
 
-    if len(ops_by_transport) > 1:
-        op_sets = {frozenset(v) for v in ops_by_transport.values()}
-        if len(op_sets) > 1:
-            partial_reasons.append("transport_call_matrix_mismatch")
+    # 5) Transport parity denominator & call-matrix denominator
+    #    Unknown transport observations are NEVER dropped and NEVER shrink the denominator.
+    #    Per-transport ``probed`` is DERIVED from reconciled call-matrix cells.
+    unknown_transport_obs_keys = {k for k, t in norm_trans.items() if t["transport_unknown"]}
+    declared_trans = (decl_sets["transports"] | unknown_transport_obs_keys) if decl_sets["transports"] else set(norm_trans.keys())
+    if not norm_calls:
+        unknown_reasons.append("empty_call_matrix")
+
+    call_matrix_by_transport: dict[str, dict[str, Any]] = {}
+    cm_total = 0
+    cm_present = 0
+    cm_missing = 0
+    known_declared_trans = sorted(t for t in declared_trans if t in CANONICAL_TRANSPORTS)
+    observed_cell_sets_by_known_tr: dict[str, frozenset[str]] = {
+        t: frozenset(REQUIRED_CALL_MATRIX_CELLS & cells_by_transport.get(t, set()))
+        for t in known_declared_trans
+    }
+    distinct_cell_sets = set(observed_cell_sets_by_known_tr.values())
+    has_asymmetric_matrix = len(distinct_cell_sets) > 1 and any(bool(s) for s in distinct_cell_sets)
+
+    tr_probed = 0
+    tr_unprobed = 0
+    per_transport_verdicts: dict[str, str] = {}
+    for tr_name in sorted(declared_trans):
+        present_cells = sorted(REQUIRED_CALL_MATRIX_CELLS & cells_by_transport.get(tr_name, set()))
+        missing_cells = sorted(REQUIRED_CALL_MATRIX_CELLS - set(present_cells))
+        tr_cm_total = len(REQUIRED_CALL_MATRIX_CELLS)
+        cm_total += tr_cm_total
+        cm_present += len(present_cells)
+        cm_missing += len(missing_cells)
+        call_matrix_by_transport[tr_name] = {
+            "declared": tr_cm_total,
+            "present": len(present_cells),
+            "missing_or_unknown": len(missing_cells),
+            "missing_cells": missing_cells,
+            "reconciled": (len(present_cells) + len(missing_cells)) == tr_cm_total,
+        }
+
+        trec = norm_trans.get(tr_name)
+        if tr_name in unknown_transport_obs_keys or tr_name not in CANONICAL_TRANSPORTS:
+            tr_unprobed += 1
+            per_transport_verdicts[tr_name] = "unknown"
+            unknown_reasons.append(f"unknown_transport_observation:{tr_name}")
+            if trec is not None:
+                if trec["surface"] != surf:
+                    block_reasons.append(f"cross_surface_transport_replay_refused:{tr_name}")
+                if eff_fleet is not None and trec["fleet_id"] is not None and trec["fleet_id"] != eff_fleet:
+                    block_reasons.append(f"cross_fleet_transport_replay_refused:{tr_name}")
+                if trec["declared_current"] and trec["recorded_at_utc"] > as_of_dt:
+                    block_reasons.append(f"future_dated_transport:{tr_name}")
+            continue
+        if trec is None:
+            tr_unprobed += 1
+            per_transport_verdicts[tr_name] = "unknown"
+            unknown_reasons.append(f"missing_transport_probe:{tr_name}")
+            continue
+        if trec["surface"] != surf:
+            block_reasons.append(f"cross_surface_transport_replay_refused:{tr_name}")
+        if eff_fleet is not None and trec["fleet_id"] is not None and trec["fleet_id"] != eff_fleet:
+            block_reasons.append(f"cross_fleet_transport_replay_refused:{tr_name}")
+        if trec["declared_current"] and trec["recorded_at_utc"] > as_of_dt:
+            block_reasons.append(f"future_dated_transport:{tr_name}")
+        if trec["probe_status_unknown"] or trec["probe_status"] in ("unprobed", "unknown"):
+            tr_unprobed += 1
+            per_transport_verdicts[tr_name] = "unknown"
+            unknown_reasons.append(f"unprobed_transport:{tr_name}")
+        elif len(present_cells) == 0:
+            tr_unprobed += 1
+            per_transport_verdicts[tr_name] = "unknown"
+            unknown_reasons.append(f"zero_call_matrix_for_transport:{tr_name}")
+        elif missing_cells:
+            tr_unprobed += 1
+            per_transport_verdicts[tr_name] = "unknown"
+            if has_asymmetric_matrix:
+                partial_reasons.append(f"incomplete_call_matrix:{tr_name}:missing={','.join(missing_cells)}")
+            else:
+                unknown_reasons.append(f"incomplete_call_matrix:{tr_name}:missing={','.join(missing_cells)}")
+        else:
+            tr_probed += 1
+            per_transport_verdicts[tr_name] = "unknown" if trec["declared_verdict_unknown"] else trec["declared_verdict"]
+            if trec["declared_verdict_unknown"] or trec["declared_verdict"] == "unknown":
+                unknown_reasons.append(f"unknown_transport_verdict:{tr_name}")
+
+    tr_total = len(declared_trans)
+    if tr_unprobed > 0 and tr_probed > 0:
+        partial_reasons.append(f"transport_subset_parity_refused:unprobed={tr_unprobed}")
+    if has_asymmetric_matrix:
+        partial_reasons.append("transport_call_matrix_mismatch")
+    probed_verdict_set = {
+        v for k, v in per_transport_verdicts.items()
+        if k in norm_trans and not norm_trans[k]["transport_unknown"] and norm_trans[k]["probe_status"] == "probed" and v != "unknown"
+    }
+    if len(probed_verdict_set) > 1:
+        partial_reasons.append("transport_verdict_disagreement")
+    probed_tr_versions = {t["contract_version"] for t in norm_trans.values() if t["probe_status"] == "probed" and not t["transport_unknown"]}
+    if len(probed_tr_versions) > 1:
+        partial_reasons.append("transport_contract_version_disagreement")
+    transport_denom = {
+        "total": tr_total,
+        "probed": tr_probed,
+        "unprobed_unknown": tr_unprobed,
+        "reconciled": (tr_probed + tr_unprobed) == tr_total,
+    }
+    call_matrix_denom = {
+        "total": cm_total,
+        "present": cm_present,
+        "missing_or_unknown": cm_missing,
+        "reconciled": (cm_present + cm_missing) == cm_total,
+    }
 
     # 6) Handle reference lifecycle accounting (overall + per transport + per version)
+    #    Every handle is bound to a declared contract and matching version; ghost contracts
+    #    or undeclared/mismatched versions are invalid_or_unknown (never live_declared/released).
     h_rel = 0
     h_live = 0
     h_leak = 0
     h_bad = 0
+    h_unbound = 0
     handles_by_transport: dict[str, int] = {}
     handles_by_version: dict[str, int] = {}
     for hid, hrec in sorted(norm_handles.items()):
         if hrec["transport_unknown"] or hrec["state_unknown"]:
             unknown_reasons.append(f"unknown_handle_state:{hid}")
             h_bad += 1
+            h_unbound += 1
+            continue
+        h_ct = norm_contracts.get(hrec["contract_id"])
+        if h_ct is None:
+            unknown_reasons.append(f"handle_unknown_contract:{hid}:{hrec['contract_id']}")
+            h_bad += 1
+            h_unbound += 1
+            continue
+        _, hver_t = _parse_semver(hrec["contract_version"], f"handles[{hid}].contract_version")
+        if hver_t < floor_tuple:
+            block_reasons.append(f"handle_version_below_floor:{hid}:{hrec['contract_version']}")
+            h_bad += 1
+            h_unbound += 1
+            continue
+        if hrec["contract_version"] != h_ct["schema_version"] or (declared_vers and hrec["contract_version"] not in declared_vers):
+            block_reasons.append(
+                f"handle_contract_version_mismatch:{hid}:{hrec['contract_version']}!={h_ct['schema_version']}"
+            )
+            h_bad += 1
+            h_unbound += 1
             continue
         handles_by_transport[hrec["transport"]] = handles_by_transport.get(hrec["transport"], 0) + 1
         handles_by_version[hrec["contract_version"]] = handles_by_version.get(hrec["contract_version"], 0) + 1
@@ -1734,9 +1841,9 @@ def evaluate_object_contract_parity(
             h_bad += 1
             unknown_reasons.append(f"unclassified_handle_state:{hid}")
     h_opened = len(norm_handles)
-    if sum(handles_by_transport.values()) != h_opened - sum(1 for h in norm_handles.values() if h["transport_unknown"] or h["state_unknown"]):
+    if sum(handles_by_transport.values()) != h_opened - h_unbound:
         contradictions.append("handles_by_transport_mismatch_total")
-    if sum(handles_by_version.values()) != h_opened - sum(1 for h in norm_handles.values() if h["transport_unknown"] or h["state_unknown"]):
+    if sum(handles_by_version.values()) != h_opened - h_unbound:
         contradictions.append("handles_by_version_mismatch_total")
     handle_denom = {
         "opened": h_opened,
@@ -1782,6 +1889,9 @@ def evaluate_object_contract_parity(
         and transport_denom["reconciled"]
         and transport_denom["total"] >= 1
         and transport_denom["unprobed_unknown"] == 0
+        and call_matrix_denom["reconciled"]
+        and call_matrix_denom["total"] >= len(REQUIRED_CALL_MATRIX_CELLS)
+        and call_matrix_denom["missing_or_unknown"] == 0
         and handle_denom["reconciled"]
         and handle_denom["leaked"] == 0
         and handle_denom["invalid_or_unknown"] == 0
@@ -1856,6 +1966,9 @@ def evaluate_object_contract_parity(
         "transports_total": transport_denom["total"],
         "transports_probed": transport_denom["probed"],
         "transports_unprobed_unknown": transport_denom["unprobed_unknown"],
+        "call_matrix_total": call_matrix_denom["total"],
+        "call_matrix_present": call_matrix_denom["present"],
+        "call_matrix_missing_or_unknown": call_matrix_denom["missing_or_unknown"],
         "handles_opened": handle_denom["opened"],
         "handles_released": handle_denom["released"],
         "handles_live_declared": handle_denom["live_declared"],
@@ -1897,6 +2010,8 @@ def evaluate_object_contract_parity(
         "version_denominator": version_denom,
         "field_denominator": field_denom,
         "transport_denominator": transport_denom,
+        "call_matrix_denominator": call_matrix_denom,
+        "call_matrix_by_transport": dict(sorted(call_matrix_by_transport.items())),
         "handle_denominator": handle_denom,
         "handles_by_transport": dict(sorted(handles_by_transport.items())),
         "handles_by_version": dict(sorted(handles_by_version.items())),
@@ -1938,6 +2053,9 @@ _REQUIRED_REPORT_COUNT_KEYS: frozenset[str] = frozenset(
         "transports_total",
         "transports_probed",
         "transports_unprobed_unknown",
+        "call_matrix_total",
+        "call_matrix_present",
+        "call_matrix_missing_or_unknown",
         "handles_opened",
         "handles_released",
         "handles_live_declared",
@@ -1980,6 +2098,13 @@ _DENOMINATOR_SPECS: tuple[DenominatorSpec, ...] = (
         require_zero_keys_when_complete=("unprobed_unknown",),
     ),
     DenominatorSpec(
+        section="call_matrix_denominator",
+        total_key="total",
+        component_keys=("present", "missing_or_unknown"),
+        require_positive_when_complete=True,
+        require_zero_keys_when_complete=("missing_or_unknown",),
+    ),
+    DenominatorSpec(
         section="handle_denominator",
         total_key="opened",
         component_keys=("released", "live_declared", "leaked", "invalid_or_unknown"),
@@ -1998,6 +2123,9 @@ _SUMMARY_COUNT_BINDINGS: tuple[tuple[str, str, str], ...] = (
     ("transports_total", "transport_denominator", "total"),
     ("transports_probed", "transport_denominator", "probed"),
     ("transports_unprobed_unknown", "transport_denominator", "unprobed_unknown"),
+    ("call_matrix_total", "call_matrix_denominator", "total"),
+    ("call_matrix_present", "call_matrix_denominator", "present"),
+    ("call_matrix_missing_or_unknown", "call_matrix_denominator", "missing_or_unknown"),
     ("handles_opened", "handle_denominator", "opened"),
     ("handles_released", "handle_denominator", "released"),
     ("handles_live_declared", "handle_denominator", "live_declared"),
@@ -2031,12 +2159,27 @@ def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
 
     complete_preds: list[tuple[str, bool]] = []
     if verdict in COMPLETE_VERDICTS:
+        cm_bt = report.get("call_matrix_by_transport") if isinstance(report.get("call_matrix_by_transport"), Mapping) else {}
         complete_preds.extend(
             [
                 ("all_transports_parity_ok", bool(ptv) and all(v == "parity_ok" for v in ptv.values())),
                 ("no_downgrade_direction", all(isinstance(d, Mapping) and d.get("direction") != "downgrade" for d in vdirs)),
                 ("handles_by_transport_reconciled", all(type(v) is int and v >= 0 for v in hbt.values()) and sum(hbt.values()) == counts.get("handles_opened")),
                 ("handles_by_version_reconciled", all(type(v) is int and v >= 0 for v in hbv.values()) and sum(hbv.values()) == counts.get("handles_opened")),
+                (
+                    "call_matrix_by_transport_complete",
+                    bool(cm_bt)
+                    and set(cm_bt.keys()) == set(ptv.keys())
+                    and all(
+                        isinstance(entry, Mapping)
+                        and entry.get("declared") == len(REQUIRED_CALL_MATRIX_CELLS)
+                        and entry.get("present") == len(REQUIRED_CALL_MATRIX_CELLS)
+                        and entry.get("missing_or_unknown") == 0
+                        and entry.get("reconciled") is True
+                        and entry.get("missing_cells") == []
+                        for entry in cm_bt.values()
+                    ),
+                ),
                 ("label_not_redacted", report.get("declared_label_redacted") is False),
             ]
         )
@@ -2056,13 +2199,14 @@ def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
             summary_bindings=_SUMMARY_COUNT_BINDINGS,
             list_count_bindings=_LIST_COUNT_BINDINGS,
             denominator_specs=_DENOMINATOR_SPECS,
-            required_positive_counts_when_complete=frozenset({"contracts_total", "versions_total", "transports_total"}),
+            required_positive_counts_when_complete=frozenset({"contracts_total", "versions_total", "transports_total", "call_matrix_total"}),
             zero_required_counts_when_complete=frozenset(
                 {
                     "versions_unprobed_unknown",
                     "fields_drifted",
                     "fields_unknown",
                     "transports_unprobed_unknown",
+                    "call_matrix_missing_or_unknown",
                     "handles_leaked",
                     "handles_invalid_or_unknown",
                     "derived_state_disagreements_count",
@@ -2204,6 +2348,8 @@ def project_to_portal_hub(
         "version_denominator": dict(report["version_denominator"]),
         "field_denominator": dict(report["field_denominator"]),
         "transport_denominator": dict(report["transport_denominator"]),
+        "call_matrix_denominator": dict(report["call_matrix_denominator"]),
+        "call_matrix_by_transport": dict(report["call_matrix_by_transport"]),
         "handle_denominator": dict(report["handle_denominator"]),
         "per_transport_verdicts": dict(report["per_transport_verdicts"]),
         "verification_mode": ver["verification_mode"],
@@ -2247,6 +2393,7 @@ def project_to_policy_compile(
         and c["fields_drifted"] == 0
         and c["fields_unknown"] == 0
         and c["transports_unprobed_unknown"] == 0
+        and c["call_matrix_missing_or_unknown"] == 0
         and c["handles_leaked"] == 0
         and c["handles_invalid_or_unknown"] == 0
         and c["existence_hiding_leaks_count"] == 0
