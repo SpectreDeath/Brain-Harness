@@ -1,0 +1,678 @@
+{
+  "schema": "portal_core.csm_manifest/1",
+  "case_id": "trend3-3-csm-fixture",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "csm-hub-a",
+  "notes": "Offline generic synthetic fixture for Trend3 #3 contract-strength mutation & proof perimeter.",
+  "cases": [
+    {
+      "strength_run_id": "case-a-complete-strong",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.csm_inventory/1",
+        "declared_scope": "whole_surface",
+        "declared_contract_ids": [
+          "ctr-1"
+        ],
+        "declared_contract_count": 1,
+        "declared_mutation_ids": [
+          "mut-1",
+          "mut-2"
+        ],
+        "declared_mutation_count": 2,
+        "declared_control_ids": [
+          "ctl-1"
+        ],
+        "declared_control_count": 1,
+        "declared_perimeter_ids": [
+          "per-1"
+        ],
+        "declared_perimeter_count": 1,
+        "claimed_proved_count": 1,
+        "claimed_killed_count": 2,
+        "claimed_survived_count": 0,
+        "claimed_strength_complete": true,
+        "inventory_seal": "csminv:8e44435569121ad601d3d905c8855f205c805b1e844c0cbc8b551b26af2bdf4b"
+      },
+      "contracts": [
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-1",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "proved",
+          "claimed_proved": true,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:d94a78ccbdee737d58d8183998b93d2c24e6c3a5407b892dc476684df4420018"
+        }
+      ],
+      "mutations": [
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-1",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "dropped_bound",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:da5c254a795472930207cd3c15d1cefbed852dd239ed8233e271acd45d489e23"
+        },
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-2",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "removed_postcondition",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:466bbbff5af4adcdff37c33a60b6887b82d8cbe8005fea1be9c35e0e1988fd4a"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.csm_control/1",
+          "control_id": "ctl-1",
+          "contract_id": "ctr-1",
+          "mutation_id": "mut-1",
+          "bug_id": "bug-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "expected_failure_code": "bound_violated",
+          "actual_failure_code": "bound_violated",
+          "exit_code": 1,
+          "control_outcome": "failed_expected_reason",
+          "claimed_outcome": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "csmctl:038825d472932e28c97b57519b85c53821fc4b6c018b4af1c1bf9f12bcfe103a"
+        }
+      ],
+      "perimeter_items": [
+        {
+          "schema": "compose_core.csm_perimeter/1",
+          "perimeter_id": "per-1",
+          "perimeter_kind": "verified_boundary",
+          "perimeter_state": "proved",
+          "claimed_covered": true,
+          "claimed_trusted": false,
+          "bound_contract_id": "ctr-1",
+          "bound_control_id": "ctl-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "perimeter_seal": "csmper:d3bee1d2fd1bc4442f02505622f2237a0e79b8b7b4764da16bfcbec5cdfe633c"
+        }
+      ],
+      "declared_scope": "whole_surface",
+      "declared_label": "verified"
+    },
+    {
+      "strength_run_id": "case-b-partial-unproved-surface",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.csm_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_contract_ids": [
+          "ctr-1",
+          "ctr-2"
+        ],
+        "declared_contract_count": 2,
+        "declared_mutation_ids": [
+          "mut-1",
+          "mut-2"
+        ],
+        "declared_mutation_count": 2,
+        "declared_control_ids": [
+          "ctl-1"
+        ],
+        "declared_control_count": 1,
+        "declared_perimeter_ids": [
+          "per-1"
+        ],
+        "declared_perimeter_count": 1,
+        "claimed_proved_count": null,
+        "claimed_killed_count": null,
+        "claimed_survived_count": null,
+        "claimed_strength_complete": null,
+        "inventory_seal": "csminv:eddf4e0149e608769eaf89bc231c7885c1d844ae5ba85008c9df0668e43e8624"
+      },
+      "contracts": [
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-1",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "proved",
+          "claimed_proved": true,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:d94a78ccbdee737d58d8183998b93d2c24e6c3a5407b892dc476684df4420018"
+        },
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-2",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:36dbb8c26054b9f01d72dc95330cefd913627daf113c2b05047f3d4b309b74ee",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "unproved",
+          "claimed_proved": false,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:8dbbd5b02efe992e49f212f196a83518a90b77c67883241d266baace003a1d4f"
+        }
+      ],
+      "mutations": [
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-1",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "dropped_bound",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:da5c254a795472930207cd3c15d1cefbed852dd239ed8233e271acd45d489e23"
+        },
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-2",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "removed_postcondition",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:466bbbff5af4adcdff37c33a60b6887b82d8cbe8005fea1be9c35e0e1988fd4a"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.csm_control/1",
+          "control_id": "ctl-1",
+          "contract_id": "ctr-1",
+          "mutation_id": "mut-1",
+          "bug_id": "bug-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "expected_failure_code": "bound_violated",
+          "actual_failure_code": "bound_violated",
+          "exit_code": 1,
+          "control_outcome": "failed_expected_reason",
+          "claimed_outcome": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "csmctl:038825d472932e28c97b57519b85c53821fc4b6c018b4af1c1bf9f12bcfe103a"
+        }
+      ],
+      "perimeter_items": [
+        {
+          "schema": "compose_core.csm_perimeter/1",
+          "perimeter_id": "per-1",
+          "perimeter_kind": "verified_boundary",
+          "perimeter_state": "proved",
+          "claimed_covered": true,
+          "claimed_trusted": false,
+          "bound_contract_id": "ctr-1",
+          "bound_control_id": "ctl-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "perimeter_seal": "csmper:d3bee1d2fd1bc4442f02505622f2237a0e79b8b7b4764da16bfcbec5cdfe633c"
+        }
+      ],
+      "declared_scope": "bounded_case",
+      "declared_label": null
+    },
+    {
+      "strength_run_id": "case-c-unknown-missing-control",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.csm_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_contract_ids": [
+          "ctr-1"
+        ],
+        "declared_contract_count": 1,
+        "declared_mutation_ids": [
+          "mut-1",
+          "mut-2"
+        ],
+        "declared_mutation_count": 2,
+        "declared_control_ids": [],
+        "declared_control_count": 0,
+        "declared_perimeter_ids": [],
+        "declared_perimeter_count": 0,
+        "claimed_proved_count": null,
+        "claimed_killed_count": null,
+        "claimed_survived_count": null,
+        "claimed_strength_complete": null,
+        "inventory_seal": "csminv:4d2afcf49f3842659d3c0a930193df2746f51d6954b82dcbac137a1215753daf"
+      },
+      "contracts": [
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-1",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "proved",
+          "claimed_proved": true,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:d94a78ccbdee737d58d8183998b93d2c24e6c3a5407b892dc476684df4420018"
+        }
+      ],
+      "mutations": [
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-1",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "dropped_bound",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:da5c254a795472930207cd3c15d1cefbed852dd239ed8233e271acd45d489e23"
+        },
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-2",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "removed_postcondition",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:466bbbff5af4adcdff37c33a60b6887b82d8cbe8005fea1be9c35e0e1988fd4a"
+        }
+      ],
+      "controls": [],
+      "perimeter_items": [],
+      "declared_scope": "bounded_case",
+      "declared_label": null
+    },
+    {
+      "strength_run_id": "case-d-blocked-weak-contract-passes-bug",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.csm_inventory/1",
+        "declared_scope": "whole_surface",
+        "declared_contract_ids": [
+          "ctr-1"
+        ],
+        "declared_contract_count": 1,
+        "declared_mutation_ids": [
+          "mut-1",
+          "mut-2"
+        ],
+        "declared_mutation_count": 2,
+        "declared_control_ids": [
+          "ctl-1"
+        ],
+        "declared_control_count": 1,
+        "declared_perimeter_ids": [
+          "per-1"
+        ],
+        "declared_perimeter_count": 1,
+        "claimed_proved_count": 1,
+        "claimed_killed_count": 2,
+        "claimed_survived_count": 0,
+        "claimed_strength_complete": true,
+        "inventory_seal": "csminv:8e44435569121ad601d3d905c8855f205c805b1e844c0cbc8b551b26af2bdf4b"
+      },
+      "contracts": [
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-1",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "proved",
+          "claimed_proved": true,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:d94a78ccbdee737d58d8183998b93d2c24e6c3a5407b892dc476684df4420018"
+        }
+      ],
+      "mutations": [
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-1",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "dropped_bound",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:d46b40b7d07eae85cdb955e1c9afa318348bf8411313c4c8b7abb1e6fbff6470"
+        },
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-2",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "removed_postcondition",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:466bbbff5af4adcdff37c33a60b6887b82d8cbe8005fea1be9c35e0e1988fd4a"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.csm_control/1",
+          "control_id": "ctl-1",
+          "contract_id": "ctr-1",
+          "mutation_id": "mut-1",
+          "bug_id": "bug-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "expected_failure_code": "bound_violated",
+          "actual_failure_code": "bound_violated",
+          "exit_code": 1,
+          "control_outcome": "failed_expected_reason",
+          "claimed_outcome": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "csmctl:038825d472932e28c97b57519b85c53821fc4b6c018b4af1c1bf9f12bcfe103a"
+        }
+      ],
+      "perimeter_items": [
+        {
+          "schema": "compose_core.csm_perimeter/1",
+          "perimeter_id": "per-1",
+          "perimeter_kind": "verified_boundary",
+          "perimeter_state": "proved",
+          "claimed_covered": true,
+          "claimed_trusted": false,
+          "bound_contract_id": "ctr-1",
+          "bound_control_id": "ctl-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "perimeter_seal": "csmper:d3bee1d2fd1bc4442f02505622f2237a0e79b8b7b4764da16bfcbec5cdfe633c"
+        }
+      ],
+      "declared_scope": "whole_surface",
+      "declared_label": "verified"
+    },
+    {
+      "strength_run_id": "case-e-blocked-perimeter-hole-as-whole",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.csm_inventory/1",
+        "declared_scope": "whole_surface",
+        "declared_contract_ids": [
+          "ctr-1"
+        ],
+        "declared_contract_count": 1,
+        "declared_mutation_ids": [
+          "mut-1",
+          "mut-2"
+        ],
+        "declared_mutation_count": 2,
+        "declared_control_ids": [
+          "ctl-1"
+        ],
+        "declared_control_count": 1,
+        "declared_perimeter_ids": [
+          "per-1",
+          "per-hole"
+        ],
+        "declared_perimeter_count": 2,
+        "claimed_proved_count": null,
+        "claimed_killed_count": null,
+        "claimed_survived_count": null,
+        "claimed_strength_complete": null,
+        "inventory_seal": "csminv:9b570880cf9871fa1476acb07698e5c473012f6699fa44224f7f20eec7b80751"
+      },
+      "contracts": [
+        {
+          "schema": "compose_core.csm_contract/1",
+          "contract_id": "ctr-1",
+          "contract_kind": "postcondition",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "bound_spec": "0<=x<=10",
+          "proof_state": "proved",
+          "claimed_proved": true,
+          "declared_pure": true,
+          "declared_effects": [
+            "pure"
+          ],
+          "observed_effects": [
+            "pure"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "contract_seal": "csmctr:d94a78ccbdee737d58d8183998b93d2c24e6c3a5407b892dc476684df4420018"
+        }
+      ],
+      "mutations": [
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-1",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "dropped_bound",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:da5c254a795472930207cd3c15d1cefbed852dd239ed8233e271acd45d489e23"
+        },
+        {
+          "schema": "compose_core.csm_mutation/1",
+          "mutation_id": "mut-2",
+          "contract_id": "ctr-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "mutation_kind": "removed_postcondition",
+          "derived_outcome": "killed",
+          "claimed_outcome": null,
+          "wrong_impl_passed": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mutation_seal": "csmmut:466bbbff5af4adcdff37c33a60b6887b82d8cbe8005fea1be9c35e0e1988fd4a"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.csm_control/1",
+          "control_id": "ctl-1",
+          "contract_id": "ctr-1",
+          "mutation_id": "mut-1",
+          "bug_id": "bug-1",
+          "contract_version": "2.0",
+          "contract_digest": "sha256:c49c3f14ca6269db7147f8bb8e81fd9b372b25650a738d9200aea90265f0fae9",
+          "expected_failure_code": "bound_violated",
+          "actual_failure_code": "bound_violated",
+          "exit_code": 1,
+          "control_outcome": "failed_expected_reason",
+          "claimed_outcome": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "csmctl:038825d472932e28c97b57519b85c53821fc4b6c018b4af1c1bf9f12bcfe103a"
+        }
+      ],
+      "perimeter_items": [
+        {
+          "schema": "compose_core.csm_perimeter/1",
+          "perimeter_id": "per-1",
+          "perimeter_kind": "verified_boundary",
+          "perimeter_state": "proved",
+          "claimed_covered": true,
+          "claimed_trusted": false,
+          "bound_contract_id": "ctr-1",
+          "bound_control_id": "ctl-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "perimeter_seal": "csmper:d3bee1d2fd1bc4442f02505622f2237a0e79b8b7b4764da16bfcbec5cdfe633c"
+        },
+        {
+          "schema": "compose_core.csm_perimeter/1",
+          "perimeter_id": "per-hole",
+          "perimeter_kind": "known_hole",
+          "perimeter_state": "proved",
+          "claimed_covered": true,
+          "claimed_trusted": false,
+          "bound_contract_id": null,
+          "bound_control_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "perimeter_seal": "csmper:417ca9cd29a0fdd9ed38676b590fa37b46f75462bf85cb00972414dd6ec98984"
+        }
+      ],
+      "declared_scope": "whole_surface",
+      "declared_label": "verified"
+    }
+  ]
+}

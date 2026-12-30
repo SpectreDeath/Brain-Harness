@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "contract_strength_mutation_kg_chain",
+  "description": "Evaluate offline Trend3 #3 contract-strength mutation & proof perimeter (contract, mutation, planted-bug control, perimeter, and effect denominators, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify contract-strength mutation & proof-perimeter invariants (mutation survival blocking, expected-reason planted-bug controls, perimeter hole coverage bound to records, closed effect sets, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "contract-strength-mutation",
+      "trend3",
+      "mutation-testing",
+      "planted-bug-controls",
+      "proof-perimeter",
+      "effect-closure",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T23:40:00Z",
+    "last_receipt_id": "compb:a5fe68c3dc1ada894ff956eacf0afb735f0a3ebfad17f53e2b02e8d9f0aad51a",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "contract_strength_mutation",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "contract-strength-mutation",
+        "conn:portal-hub-contract-strength-mutation-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "contract_strength_mutation_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "contract-strength-mutation",
+        "conn:portal-hub-contract-strength-mutation-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #3 contract-strength mutation & proof-perimeter verdicts, all five denominators, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.contract_strength_mutation.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "csm_triples": {
+          "from": "contract_strength_mutation.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #3 contract-strength mutation & proof-perimeter verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

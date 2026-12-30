@@ -2482,7 +2482,8 @@
         "invite-link-principal",
         "lazy-tool-disclosure",
         "dependency-culprit-bisect",
-        "cited-context-compiler"
+        "cited-context-compiler",
+        "contract-strength-mutation"
       ],
       "domain_tags": [
         "portal",
@@ -9210,6 +9211,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "contract_strength_mutation_kg_chain",
+      "path": "recipes/contract_strength_mutation_kg_chain.json",
+      "description": "Evaluate offline Trend3 #3 contract-strength mutation & proof perimeter (contract, mutation, planted-bug control, perimeter, and effect denominators, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16841,5 +16853,5 @@
       }
     }
   ],
-  "landscape_sha256": "ef50ff86d5b48e3d6a4afb637e01de87ee80e19531fe4be0f05825955ed36453"
+  "landscape_sha256": "5aeb624af25c6f27d6e2346020152415370f757770fe628a49ac8016c3be7e5b"
 }

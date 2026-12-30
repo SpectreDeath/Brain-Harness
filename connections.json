@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 138,
+  "connection_count": 139,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1476,6 +1476,17 @@
       "description": "Offline generic synthetic fixture for Trend3 #2 cited context compiler & supersession.",
       "expected_sha256": "768b4272fadd10a4be6a37e164bbc63c39103f46baf1806121d916898f7e3089",
       "bound_at_utc": "2026-12-30T22:55:00Z"
+    },
+    {
+      "name": "portal-hub-contract-strength-mutation-manifest-json",
+      "ref": "conn:portal-hub-contract-strength-mutation-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/contract_strength_mutation_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Trend3 #3 contract-strength mutation & proof perimeter.",
+      "expected_sha256": "06ecb95a320fec87fac10c79e7f4382656d30ae0cb8e9497f19aab0696105f26",
+      "bound_at_utc": "2026-12-30T23:40:00Z"
     }
   ]
 }
