@@ -58,6 +58,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "degradation_mode.policy/1"
 DECLARATION_SCHEMA = "degradation_mode.declaration/1"
@@ -1374,6 +1375,18 @@ def _derive_core_decision(
         promo_ok = True
         claim_blocked = False
 
+    _orig_verdict = verdict
+    verdict, _rbg_fav_fs, _, _ = _rbg_guard_favourable(
+        surface="degradation_mode",
+        candidate_verdict=verdict,
+        records={"mode_label": mode_label, "effective_mode": effective_mode, "complete_inputs": complete_inputs},
+        unknown_verdict="unknown",
+        polarity_unknown_verdict="unknown",
+    )
+    if verdict != _orig_verdict:
+        full_ok = False
+        promo_ok = False
+        claim_blocked = True
     return {
         "verdict": verdict,
         "is_degraded": is_degraded,

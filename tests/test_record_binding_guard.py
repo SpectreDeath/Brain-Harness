@@ -363,3 +363,94 @@ def test_unnamed_surface_trust_tier_promotion_and_ipv6_hostname_redaction() -> N
         assert rep_id["verdict"] != "tier_promotion_complete_verified", ident
         assert ident not in str(rep_id), f"raw identifier leaked on trust_tier_promotion: {ident}"
         assert rep_id["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]"
+
+
+def test_every_favourable_verdict_surface_in_compose_routes_through_shared_guard() -> None:
+    """Class-based (NOT spelling-bound) check derived dynamically from _compose/*.py."""
+    import re
+
+    compose_dir = _REPO_ROOT / "_compose"
+    assign_rx = re.compile(
+        r'(?:^\s*(?:overall_)?verdict\s*=|\bcandidate_verdict\s*=)\s*"([a-z][a-z0-9_]*)"',
+        re.MULTILINE,
+    )
+    skip = {"record_binding_guard.py", "polarity_guard.py", "secret_shape_guard.py"}
+    discovered: list[tuple[str, str]] = []
+    unguarded: list[tuple[str, str]] = []
+
+    for p in sorted(compose_dir.glob("*.py")):
+        if p.name in skip or p.name.endswith("_synth.py"):
+            continue
+        txt = p.read_text(encoding="utf-8")
+        for tok in sorted(set(assign_rx.findall(txt))):
+            if not rbg.is_favourable_verdict(tok):
+                continue
+            discovered.append((p.stem, tok))
+            if "record_binding_guard" not in txt:
+                unguarded.append((p.stem, tok))
+            if p.stem not in rbg.SURFACE_BINDING_CONTRACTS and p.stem not in rbg.FAVOURABLE_SURFACE_REGISTRY:
+                unguarded.append((p.stem, f"unregistered:{tok}"))
+
+    assert len(discovered) >= 45, f"Expected broad favourable-verdict coverage, got {len(discovered)}"
+    assert unguarded == [], f"Unguarded favourable-verdict emitters found: {unguarded}"
+
+    # An unregistered/unnamed favourable spelling CANNOT emit unguarded (fails closed).
+    v, fs, safe_lbl, lbl_red = rbg.guard_favourable_verdict(
+        surface="mystery_future_surface",
+        candidate_verdict="mystery_pristine_approved",
+        records={"items": [{"item_id": "i-1"}]},
+        declared_label="/home/alice/secret/report.json",
+    )
+    assert v == "unknown_incomplete"
+    assert fs and fs[0].reason == "unregistered_surface_contract"
+    assert lbl_red is True and safe_lbl == "[REDACTED_IDENTIFIER_LABEL]"
+    assert "/home/alice" not in str(safe_lbl)
+
+
+def test_retrofitted_non_complete_verified_spellings_block_abuse_and_preserve_benign() -> None:
+    """Verify complete_clean_verified (design_slop_detector) and complete_fidelity_verified (doc_roundtrip_fidelity)."""
+    from _compose import design_slop_detector as dsd
+    from _compose import doc_roundtrip_fidelity as drf
+
+    # 1) design_slop_detector: complete_clean_verified
+    dsd_fx = json.loads((FIXTURES / "design_slop_detector_manifest.json").read_text(encoding="utf-8"))
+    dc = copy.deepcopy(dsd_fx["cases"][0])
+    dsd_kw = dict(
+        run_id=dc["run_id"],
+        surface=dc["surface"],
+        node_id=dsd_fx["node_id"],
+        contexts=dc["contexts"],
+        surfaces=dc["surfaces"],
+        findings=dc["findings"],
+        moves=dc["moves"],
+        declared_total_surfaces=dc["declared_total_surfaces"],
+        as_of_utc=dsd_fx["as_of_utc"],
+        policy=dc.get("policy"),
+    )
+    assert dsd.evaluate_design_slop_audit(**dsd_kw)["verdict"] == "complete_clean_verified"
+    for bad_lbl in ("TODO", "/home/alice/design/page.html", "Quantum Banana", "maybe clean", "2001:db8::1"):
+        rep = dsd.evaluate_design_slop_audit(**dsd_kw, declared_label=bad_lbl)
+        assert rep["verdict"] != "complete_clean_verified", f"design_slop_detector leaked {bad_lbl!r}"
+        if "/" in bad_lbl or ":" in bad_lbl:
+            assert bad_lbl not in str(rep), f"raw identifier leaked in design_slop_detector: {bad_lbl}"
+
+    # 2) doc_roundtrip_fidelity: complete_fidelity_verified
+    drf_fx = json.loads((FIXTURES / "doc_roundtrip_fidelity_manifest.json").read_text(encoding="utf-8"))
+    rc = copy.deepcopy(drf_fx["cases"][0])
+    drf_kw = dict(
+        run_id=rc["run_id"],
+        surface=rc["surface"],
+        node_id=drf_fx["node_id"],
+        transforms=rc["transforms"],
+        parts=rc["parts"],
+        spot_checks=rc["spot_checks"],
+        declared_total_transforms=rc["declared_total_transforms"],
+        as_of_utc=drf_fx["as_of_utc"],
+        policy=rc.get("policy"),
+    )
+    assert drf.evaluate_doc_roundtrip_fidelity(**drf_kw)["verdict"] == "complete_fidelity_verified"
+    for bad_lbl in ("TODO", r"C:\Users\alice\doc.docx", "Quantum Banana"):
+        rep = drf.evaluate_doc_roundtrip_fidelity(**drf_kw, declared_label=bad_lbl)
+        assert rep["verdict"] != "complete_fidelity_verified", f"doc_roundtrip_fidelity leaked {bad_lbl!r}"
+        if "\\" in bad_lbl:
+            assert bad_lbl not in str(rep)

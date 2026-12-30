@@ -53,6 +53,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "capability_meter.policy/1"
 SURFACE_DECL_SCHEMA = "capability_meter.external_surface/1"
@@ -1243,6 +1244,22 @@ def _evaluate_events_and_derive(
         complete = True
         claim_blocked = False
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="capability_meter",
+        candidate_verdict=verdict,
+        records={"events": event_list},
+        as_of_utc=as_of_utc,
+        declared_label=eff_lbl,
+        unknown_verdict="unknown",
+        polarity_unknown_verdict="unknown",
+        allowed_declared_labels=frozenset({"sandboxed"}),
+    )
+    if _rbg_lbl_red and type(eff_lbl) is str:
+        eff_lbl = _rbg_safe_lbl
+    if verdict != "completed_metered":
+        complete = False
+        partial = True
+        claim_blocked = True
     if eff_lbl is not None and eff_lbl.lower() in FAVOURABLE_LABELS and verdict != "completed_metered":
         contradictions.append(f"favourable_label_{eff_lbl.lower()}_contradicts_{verdict}")
 

@@ -784,36 +784,84 @@ def _parse_csv_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]]
     return out, dups, None
 
 
-def _xml_elem_to_obj(elem: ET.Element, path: str, dups: list[tuple[str, str, int]]) -> Any:
+_XML_SECRET_ATTR_RE = re.compile(
+    r"(?:^|[_\-\.])(?:secret|password|passwd|pwd|token|api[_\-]?key|secret[_\-]?key|access[_\-]?key|private[_\-]?key|credential|auth[_\-]?token|bearer|client[_\-]?secret)(?:$|[_\-\.])",
+    re.IGNORECASE,
+)
+_REDACTED_SECRET = "[REDACTED_SECRET]"
+
+
+def _xml_elem_to_obj(
+    elem: ET.Element,
+    path: str,
+    dups: list[tuple[str, str, int]],
+    xml_meta: dict[str, Any],
+) -> Any:
     children = list(elem)
+    attrs: dict[str, str] = {}
+    for ak, av in sorted(elem.attrib.items()):
+        xml_meta["attribute_count"] += 1
+        is_secret_name = bool(_XML_SECRET_ATTR_RE.search(ak))
+        is_secret_val = bool(_shared_scan_secret_shapes(av))
+        if is_secret_name or is_secret_val:
+            xml_meta["redacted_attribute_count"] += 1
+            xml_meta["secret_attr_names"].append(ak)
+            attrs[f"@{ak}"] = _REDACTED_SECRET
+        else:
+            attrs[f"@{ak}"] = av
+
     if not children:
-        return elem.text if elem.text is not None else ""
+        txt = elem.text if elem.text is not None else ""
+        if not attrs:
+            return txt
+        out_leaf: dict[str, Any] = dict(attrs)
+        if txt != "":
+            out_leaf["#text"] = txt
+        return out_leaf
+
     tag_counts: dict[str, int] = {}
     for c in children:
         tag_counts[c.tag] = tag_counts.get(c.tag, 0) + 1
     for tag, cnt in sorted(tag_counts.items()):
         if cnt > 1:
             dups.append((path, tag, cnt))
-    out: dict[str, Any] = {}
+
+    mixed_segs: list[str] = []
+    if elem.text is not None and elem.text.strip():
+        mixed_segs.append(elem.text.strip())
+    out: dict[str, Any] = dict(attrs)
     for c in children:
-        cval = _xml_elem_to_obj(c, f"{path}.{c.tag}", dups)
+        cval = _xml_elem_to_obj(c, f"{path}.{c.tag}", dups, xml_meta)
         if tag_counts[c.tag] > 1:
             out.setdefault(c.tag, []).append(cval)
         else:
             out[c.tag] = cval
+        if c.tail is not None and c.tail.strip():
+            mixed_segs.append(c.tail.strip())
+
+    if mixed_segs:
+        xml_meta["mixed_text_count"] += len(mixed_segs)
+        out["#text"] = mixed_segs[0] if len(mixed_segs) == 1 else mixed_segs
     return out
 
 
-def _parse_xml_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None]:
+def _parse_xml_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None, dict[str, Any]]:
+    xml_meta: dict[str, Any] = {
+        "attribute_count": 0,
+        "mixed_text_count": 0,
+        "dropped_count": 0,
+        "redacted_attribute_count": 0,
+        "secret_attr_names": [],
+    }
     if "<!ENTITY" in source_text.upper() or "<!DOCTYPE" in source_text.upper():
-        return None, [], "xml_dtd_or_entity_refused"
+        return None, [], "xml_dtd_or_entity_refused", xml_meta
     try:
         root = ET.fromstring(source_text)
     except ET.ParseError as exc:
-        return None, [], f"xml_parse_error:{type(exc).__name__}"
+        return None, [], f"xml_parse_error:{type(exc).__name__}", xml_meta
     dups: list[tuple[str, str, int]] = []
-    obj = {root.tag: _xml_elem_to_obj(root, f"$.{root.tag}", dups)}
-    return obj, dups, None
+    obj = {root.tag: _xml_elem_to_obj(root, f"$.{root.tag}", dups, xml_meta)}
+    return obj, dups, None, xml_meta
 
 
 def _parse_ini_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None]:
@@ -833,20 +881,31 @@ def _parse_ini_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]]
     return out, [], None
 
 
-def _parse_document(fmt: str, source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None]:
+def _parse_document(fmt: str, source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None, dict[str, Any]]:
+    empty_meta: dict[str, Any] = {
+        "attribute_count": 0,
+        "mixed_text_count": 0,
+        "dropped_count": 0,
+        "redacted_attribute_count": 0,
+        "secret_attr_names": [],
+    }
     if fmt in NON_STDLIB_DESCOPED_FORMATS:
-        return None, [], f"non_stdlib_format_descoped:{fmt}"
+        return None, [], f"non_stdlib_format_descoped:{fmt}", empty_meta
     if fmt == "json":
-        return _parse_json_strict(source_text)
+        d, dups, err = _parse_json_strict(source_text)
+        return d, dups, err, empty_meta
     if fmt == "toml":
-        return _parse_toml_strict(source_text)
+        d, dups, err = _parse_toml_strict(source_text)
+        return d, dups, err, empty_meta
     if fmt == "csv":
-        return _parse_csv_strict(source_text)
+        d, dups, err = _parse_csv_strict(source_text)
+        return d, dups, err, empty_meta
     if fmt == "xml":
         return _parse_xml_strict(source_text)
     if fmt == "ini":
-        return _parse_ini_strict(source_text)
-    return None, [], f"undeclared_format:{fmt}"
+        d, dups, err = _parse_ini_strict(source_text)
+        return d, dups, err, empty_meta
+    return None, [], f"undeclared_format:{fmt}", empty_meta
 
 
 # ---------------------------------------------------------------------------
@@ -1666,6 +1725,11 @@ def evaluate_unified_selector(
     detected_parse_fail_docs: set[str] = set()
     detected_stale_docs: set[str] = set()
     detected_match_docs: set[str] = set()
+    derived_match_tuples: dict[str, list[tuple[str, str]]] = {}
+    total_xml_attr_count = 0
+    total_xml_mixed_text_count = 0
+    total_xml_dropped_count = 0
+    total_xml_redacted_attr_count = 0
     doc_fav_claimed = False
 
     for idx, m in enumerate(doc_raw):
@@ -1749,6 +1813,13 @@ def evaluate_unified_selector(
         matches_out: list[dict[str, Any]] = []
         ambiguous = False
         parse_err: str | None = None
+        xml_meta: dict[str, Any] = {
+            "attribute_count": 0,
+            "mixed_text_count": 0,
+            "dropped_count": 0,
+            "redacted_attribute_count": 0,
+            "secret_attr_names": [],
+        }
 
         if is_stale:
             bucket = "failed"
@@ -1770,7 +1841,15 @@ def evaluate_unified_selector(
             reasons.append("unknown_unsupported_selector")
             detected_parse_fail_docs.add(did)
         else:
-            parsed_doc, dups_found, parse_err = _parse_document(fmt_norm, src_text)
+            parsed_doc, dups_found, parse_err, xml_meta = _parse_document(fmt_norm, src_text)
+            total_xml_attr_count += int(xml_meta.get("attribute_count", 0))
+            total_xml_mixed_text_count += int(xml_meta.get("mixed_text_count", 0))
+            total_xml_dropped_count += int(xml_meta.get("dropped_count", 0))
+            total_xml_redacted_attr_count += int(xml_meta.get("redacted_attribute_count", 0))
+            if xml_meta.get("redacted_attribute_count", 0) > 0:
+                refusals.append("secret_shape_detected_refused")
+                for san in sorted(set(xml_meta.get("secret_attr_names", []))):
+                    contradictions.append(f"secret_shape:xml_attr:{did}:{san}")
             if dups_found:
                 detected_dup_docs.add(did)
                 reasons.append("duplicate_keys_detected")
@@ -1786,6 +1865,9 @@ def evaluate_unified_selector(
                 ambiguous = bool(exec_res["ambiguous"])
                 if bucket == "matched":
                     detected_match_docs.add(did)
+                    derived_match_tuples[did] = [
+                        (str(mo["path"]), str(mo["value_type"])) for mo in matches_out
+                    ]
                 if ambiguous:
                     detected_ambig_docs.add(did)
                     reasons.append("ambiguous_multiple_matches")
@@ -1809,6 +1891,10 @@ def evaluate_unified_selector(
                 "duplicate_key_count": len(dups_found),
                 "parse_error": parse_err,
                 "stale_digest": is_stale,
+                "xml_attribute_count": int(xml_meta.get("attribute_count", 0)),
+                "xml_mixed_text_count": int(xml_meta.get("mixed_text_count", 0)),
+                "xml_dropped_count": int(xml_meta.get("dropped_count", 0)),
+                "xml_redacted_attribute_count": int(xml_meta.get("redacted_attribute_count", 0)),
                 "absence_claimable": False,
             }
         )
@@ -1816,6 +1902,45 @@ def evaluate_unified_selector(
     # Cross-check auxiliary bucket/dup/ambig/parse/stale records against derived detections!
     def _doc_ids_of(mp: dict[str, dict[str, Any]]) -> set[str]:
         return {str(r.get("document_id")) for r in mp.values()}
+
+    # Item 0 #1: Reconcile every matched_paths record (document_id, path, value_type)
+    # against actual derived matches sitting in the declared document!
+    supplied_match_tuples: dict[str, list[tuple[str, str]]] = {}
+    for mid, mrec in mat_map.items():
+        m_did = str(mrec.get("document_id") or "")
+        m_path = _require_str(mrec.get("path"), f"matched_paths[{mid}].path", max_len=256)
+        m_vtype = _require_str(mrec.get("value_type"), f"matched_paths[{mid}].value_type", max_len=32)
+        if m_did not in doc_map:
+            refusals.append("matched_path_binding_refused")
+            contradictions.append(f"matched_path_ghost_doc:{mid}:{m_did}")
+            continue
+        supplied_match_tuples.setdefault(m_did, []).append((m_path, m_vtype))
+        allowed_tuples = derived_match_tuples.get(m_did, [])
+        if (m_path, m_vtype) not in allowed_tuples:
+            refusals.append("matched_path_binding_refused")
+            contradictions.append(f"matched_path_mismatch:{mid}:{m_did}:{m_path}:{m_vtype}")
+    for d_id, d_tuples in derived_match_tuples.items():
+        s_tuples = sorted(supplied_match_tuples.get(d_id, []))
+        if len(s_tuples) != len(set(s_tuples)):
+            refusals.append("matched_path_binding_refused")
+            contradictions.append(f"matched_path_duplicate:{d_id}")
+        # Allow a single summary matched_path record only when all derived tuples match;
+        # require exact binding when non-ambiguous (1 match) or when supplied count matches.
+        if len(d_tuples) == 1 and s_tuples != sorted(d_tuples):
+            reasons.append("matched_path_records_mismatch")
+
+    # Also cross-check bucket label on missing/null/empty/wrong_type records.
+    for expected_bkt, bmap in (
+        ("missing", mis_map),
+        ("null", nul_map),
+        ("empty", emp_map),
+        ("wrong_type", wtp_map),
+    ):
+        for iid, irec in bmap.items():
+            raw_b = _opt_str(irec.get("bucket"), f"{expected_bkt}_records[{iid}].bucket", max_len=32)
+            if raw_b is None or _norm_bucket(raw_b) != expected_bkt:
+                refusals.append("bucket_reclassification_refused")
+                contradictions.append(f"bucket_record_mismatch:{iid}:expected={expected_bkt}")
 
     if _doc_ids_of(mis_map) != {r["document_id"] for r in doc_results if r["bucket"] == "missing"}:
         reasons.append("missing_bucket_records_mismatch")
@@ -1943,6 +2068,7 @@ def evaluate_unified_selector(
                 "formats": fmt_raw,
                 "ast_nodes": ast_raw,
                 "documents": doc_raw,
+                "matched_paths": mat_raw,
             },
             inventory=inv_map,
             as_of_utc=as_of_utc,
@@ -1976,6 +2102,10 @@ def evaluate_unified_selector(
         "ambiguous_match_doc_count": len(detected_ambig_docs),
         "parse_failure_doc_count": len(detected_parse_fail_docs),
         "stale_digest_doc_count": len(detected_stale_docs),
+        "xml_attribute_count": total_xml_attr_count,
+        "xml_mixed_text_count": total_xml_mixed_text_count,
+        "xml_dropped_count": total_xml_dropped_count,
+        "xml_redacted_attribute_count": total_xml_redacted_attr_count,
         "format_count": len(fmt_map),
         "ast_node_count": len(ordered_ast),
         "reconciled": denominator_reconciled,

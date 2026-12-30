@@ -22,6 +22,7 @@ import unicodedata
 from typing import Any
 
 from .io_guard import canonical_json, sha256_hex, utc_now_iso
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 SHIELD_ENVELOPE_SCHEMA = "compose_core.untrusted_output_envelope/1"
 SHIELD_FRAME_SCHEMA = "compose_core.untrusted_frame/1"
@@ -690,6 +691,17 @@ def wrap_untrusted_output(
     else:
         verdict = "clean"
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="injection_shield",
+        candidate_verdict=verdict,
+        records={"source_label": source_label, "kind": kind, "trust_class": norm_trust},
+        as_of_utc=as_of_utc,
+        declared_label=source_label,
+        unknown_verdict="unknown",
+        polarity_unknown_verdict="unknown",
+    )
+    if _rbg_lbl_red and type(source_label) is str:
+        source_label = _rbg_safe_lbl
     # Quarantine: flag + fence (never silently delete)
     if verdict == "flagged":
         quarantined = not allow_effective

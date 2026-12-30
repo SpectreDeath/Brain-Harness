@@ -47,6 +47,7 @@ import re
 from typing import Any, Callable
 import unicodedata
 from urllib.parse import quote
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 REGISTRY_SCHEMA = "probe_certify.registry/1"
 POLICY_SCHEMA = "probe_certify.policy/1"
@@ -565,6 +566,17 @@ def _aggregate_surface_metrics(
         verdict = "certified"
         reasons.append("certified_within_probe_set_scope")
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="probe_certify",
+        candidate_verdict=verdict,
+        records={"cases": cases, "surface_label": surface_label},
+        declared_label=surface_label,
+        unknown_verdict="inconclusive",
+        polarity_unknown_verdict="inconclusive",
+        allowed_declared_labels=frozenset({"strict-labelled"}),
+    )
+    if _rbg_lbl_red and type(surface_label) is str:
+        surface_label = _rbg_safe_lbl
     if has_duplicates:
         reasons.append("duplicate_cases_detected")
     if declared_finding_hits > 0:

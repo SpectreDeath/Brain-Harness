@@ -2203,6 +2203,18 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
                 timestamp_fields=("recorded_at_utc",),
                 expected_inventory_field="expected_document_ids",
             ),
+            RecordShapeSpec(
+                collection="matched_paths",
+                id_field="match_id",
+                identity_fields=("path", "value_type"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("value_type", frozenset({"str", "int", "float", "bool", "null", "object", "array"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_matched_path_ids",
+                check_label_iri_binding=False,
+            ),
         ),
     ),
 }
@@ -2246,6 +2258,8 @@ def guard_surface_complete(
         )
         return v, fs, safe_lbl, lbl_redacted
 
+
+
     extra_findings: list[RecordBindingFinding] = []
     if lbl_redacted:
         extra_findings.append(
@@ -2281,6 +2295,394 @@ def guard_surface_complete(
         surface=surface,
         candidate_verdict=candidate_verdict,
         complete_verdicts=contract.complete_verdicts,
+        binding_result=res,
+        expected_input_digest=res.input_digest,
+        unknown_verdict=unknown_verdict,
+        polarity_unknown_verdict=polarity_unknown_verdict,
+        blocked_verdict=blocked_verdict,
+    )
+    return v, fs, safe_lbl, lbl_redacted
+
+
+# ---------------------------------------------------------------------------
+# Universal class-based favourable-verdict guard (covers ALL spellings, not
+# just *_complete_verified). Surfaces that skip the guard fail closed.
+# ---------------------------------------------------------------------------
+
+_FAVOURABLE_CLASS_RE = re.compile(
+    r"(?:^|_)(?:complete|completed|clean|cleaned|faithful|approved|verified|reconciled|"
+    r"certified|healthy|eligible|lossless|provenanced|compliant|isolated|minimal|exact_match|"
+    r"aggregated|metered|valid|incremental)(?:_|$)",
+    re.IGNORECASE,
+)
+_NON_FAVOURABLE_CLASS_RE = re.compile(
+    r"(?:^|_)(?:unknown|incomplete|partial|blocked|refused|unverified|invalid|failed|error|"
+    r"denied|stale|infeasible|unapproved|unclean|unredacted|non|warn|warning|degraded|"
+    r"flagged|halted|stopped|violation|mismatch|breach|disabled|inconclusive|not|cannot|"
+    r"missing|dropped|excluded|disallowed|forbidden|pending|skipped|deferred|unscanned|"
+    r"unprovenanced|revoked|expired|truncated|overrun|dangling|quarantined|contradict|"
+    r"unparseable|lossy|drifted|drift|broken|corrupted|rejected|ambiguous|untrusted|"
+    r"unbounded|unsealed|absent|available_only|lan_trust|nulled_honest|no_consent_needed|"
+    r"gate_disabled)(?:_|$)",
+    re.IGNORECASE,
+)
+
+# Registry of ALL _compose favourable-verdict surfaces beyond the strict
+# declarative ONTOLOGY_SURFACE_CONTRACTS/SURFACE_BINDING_CONTRACTS above.
+FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
+    {
+        "adaptive_selector",
+        "adversarial_demotion_gate",
+        "background_job_lifecycle",
+        "capability_contracts",
+        "capability_meter",
+        "checkpointed_stream_ingest",
+        "claim_citation_audit",
+        "compression_fidelity",
+        "degradation_mode",
+        "derived_recompute",
+        "describe_before_query",
+        "design_slop_detector",
+        "doc_roundtrip_fidelity",
+        "edge_provenance_tiers",
+        "guided_tour_coverage",
+        "idempotent_merge",
+        "injection_shield",
+        "known_catch_doctor",
+        "lod_aggregation",
+        "metric_caveat_semantics",
+        "oracle_task",
+        "plan_bound_consent",
+        "port_exposure_audit",
+        "preflight_plan",
+        "probe_certify",
+        "queue_scheduler",
+        "reuse_ladder_audit",
+        "session_surface_isolation",
+        "skill_trigger_eval",
+        "snapshot_asof",
+        "spatial_provenance",
+        "speculative_draft",
+        "tabular_quarantine",
+        "three_way_update",
+        "unattended_recovery",
+    }
+)
+
+_GENERIC_IDENTITY_KEYS: frozenset[str] = frozenset(
+    {
+        "declared_label", "claimed_label", "label", "title", "name",
+        "surface_label", "case_label", "item_label", "record_label",
+        "document_label", "inventory_label", "actor_label", "source_label",
+    }
+)
+_GENERIC_PROSE_KEYS: frozenset[str] = frozenset(
+    {
+        "rationale_text", "rationale", "reason_text", "evidence_text",
+        "note_text", "description", "summary", "justification", "explanation",
+        "claim_text", "review_note", "audit_note", "decision_note",
+    }
+)
+_GENERIC_SKIP_TEXT_KEYS: frozenset[str] = frozenset(
+    {
+        "source_text", "raw_text", "content", "payload", "body", "excerpt",
+        "quote", "command", "path", "locator", "url", "uri", "iri", "href",
+        "digest", "hash", "seal", "signature", "schema", "version", "id",
+        "recorded_at_utc", "observed_at_utc", "updated_at_utc", "created_at_utc",
+        "started_at_utc", "ended_at_utc", "completed_at_utc", "timestamp_utc",
+    }
+)
+_GENERIC_MAX_WALK = 2000
+
+
+def is_favourable_verdict(verdict: Any) -> bool:
+    """Return True iff ``verdict`` belongs to the favourable-verdict class under any spelling."""
+    if type(verdict) is not str:
+        return False
+    v = verdict.strip().lower()
+    if not v or not re.match(r"^[a-z][a-z0-9_]*$", v):
+        return False
+    if _NON_FAVOURABLE_CLASS_RE.search(v):
+        return False
+    return bool(_FAVOURABLE_CLASS_RE.search(v))
+
+
+def _scan_generic_record_node(
+    node: Any,
+    *,
+    collection: str,
+    record_id: str,
+    as_of_dt: datetime | None,
+    findings: list[RecordBindingFinding],
+    counter: list[int],
+    depth: int = 0,
+    check_text_polarity: bool = True,
+) -> None:
+    if counter[0] >= _GENERIC_MAX_WALK or depth > 12:
+        return
+    counter[0] += 1
+
+    if isinstance(node, Mapping):
+        rec_id = record_id
+        for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id"):
+            iv = node.get(idk)
+            if type(iv) is str and iv.strip():
+                rec_id = iv.strip()
+                break
+        for k, v in node.items():
+            if type(k) is not str:
+                continue
+            kl = k.lower()
+            if kl in _GENERIC_SKIP_TEXT_KEYS:
+                if kl.endswith("_at_utc") and type(v) is str and v.strip():
+                    dt = _parse_iso_utc(v)
+                    if dt is None:
+                        findings.append(
+                            RecordBindingFinding("state", "block", collection, rec_id, k, "invalid_timestamp")
+                        )
+                    elif as_of_dt is not None and dt > as_of_dt and kl not in ("valid_to_utc", "valid_from_utc"):
+                        findings.append(
+                            RecordBindingFinding("state", "unknown", collection, rec_id, k, "timestamp_after_as_of")
+                        )
+                continue
+            if kl in _GENERIC_IDENTITY_KEYS and type(v) is str and v.strip():
+                if contains_identifier_label(v):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", collection, rec_id, k, "identifier_shaped_label")
+                    )
+                elif scan_secret_shapes(v):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_identity")
+                    )
+                elif _is_degenerate_identity(v):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", collection, rec_id, k, "degenerate_identity_field")
+                    )
+                elif _check_identity_obfuscation(v):
+                    findings.append(
+                        RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_identity_field")
+                    )
+                continue
+            if check_text_polarity and kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
+                if scan_secret_shapes(v):
+                    findings.append(
+                        RecordBindingFinding("text_binding", "block", collection, rec_id, k, "secret_shape_in_text")
+                    )
+                    continue
+                if is_degenerate_text(v):
+                    findings.append(
+                        RecordBindingFinding("text_binding", "block", collection, rec_id, k, "degenerate_text_field")
+                    )
+                    continue
+                decoded_parts, _, unk_enc = decode_obfuscated_variants(v)
+                if unk_enc:
+                    findings.append(
+                        RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "obfuscated_text_unknown")
+                    )
+                    continue
+                for cand in [v] + decoded_parts:
+                    if _PLAIN_NEG_RE.search(normalize_surface(cand)):
+                        findings.append(
+                            RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_text_field")
+                        )
+                        break
+                    mod = has_hedge_or_privative_modifier(cand, allow_question_mark=False)
+                    if mod is not None:
+                        findings.append(
+                            RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"text_modifier:{mod}")
+                        )
+                        break
+                continue
+            if isinstance(v, (Mapping, list, tuple)):
+                _scan_generic_record_node(
+                    v,
+                    collection=f"{collection}.{k}" if collection != "_root" else k,
+                    record_id=rec_id,
+                    as_of_dt=as_of_dt,
+                    findings=findings,
+                    counter=counter,
+                    depth=depth + 1,
+                    check_text_polarity=check_text_polarity,
+                )
+    elif isinstance(node, (list, tuple)):
+        for idx, elem in enumerate(node):
+            if isinstance(elem, (Mapping, list, tuple)):
+                _scan_generic_record_node(
+                    elem,
+                    collection=collection,
+                    record_id=f"{record_id}[{idx}]",
+                    as_of_dt=as_of_dt,
+                    findings=findings,
+                    counter=counter,
+                    depth=depth + 1,
+                    check_text_polarity=check_text_polarity,
+                )
+
+
+def verify_generic_favourable_records(
+    surface: str,
+    records: Mapping[str, Any] | Sequence[Any] | None,
+    *,
+    declared_label: str | None = None,
+    as_of_utc: str | None = None,
+    require_non_empty: bool = True,
+    check_text_polarity: bool = True,
+    allowed_declared_labels: frozenset[str] = frozenset(),
+) -> RecordBindingResult:
+    """Universal whole-record binding check for registered non-onto favourable-verdict surfaces."""
+    findings: list[RecordBindingFinding] = []
+    if surface not in FAVOURABLE_SURFACE_REGISTRY and surface not in SURFACE_BINDING_CONTRACTS:
+        findings.append(
+            RecordBindingFinding("contract", "unknown", "_contract", surface, "surface", "unregistered_surface_contract")
+        )
+        return RecordBindingResult(
+            surface=surface,
+            input_digest=canonical_input_digest({"surface": surface, "unregistered": True}),
+            guard_version=GUARD_VERSION,
+            ok=False,
+            has_block=False,
+            has_unknown=True,
+            findings=tuple(findings),
+        )
+
+    if records is None or not isinstance(records, (Mapping, list, tuple)):
+        findings.append(
+            RecordBindingFinding("contract", "unknown", "_root", surface, "records", "missing_or_invalid_records")
+        )
+        return RecordBindingResult(
+            surface=surface,
+            input_digest=canonical_input_digest({"surface": surface, "missing": True}),
+            guard_version=GUARD_VERSION,
+            ok=False,
+            has_block=False,
+            has_unknown=True,
+            findings=tuple(findings),
+        )
+
+    input_digest = canonical_input_digest({"surface": surface, "records": records, "as_of_utc": as_of_utc})
+    as_of_dt = _parse_iso_utc(as_of_utc) if as_of_utc is not None else None
+    if as_of_utc is not None and as_of_dt is None:
+        findings.append(
+            RecordBindingFinding("state", "block", "_root", surface, "as_of_utc", "invalid_as_of_timestamp")
+        )
+
+    if require_non_empty and len(records) == 0:
+        findings.append(
+            RecordBindingFinding("inventory", "unknown", "_root", surface, "records", "empty_required_records")
+        )
+
+    if declared_label is not None and type(declared_label) is str and declared_label.strip():
+        _dl_norm = declared_label.strip().lower()
+        if _dl_norm not in allowed_declared_labels:
+            lbl_err = _check_declared_label_strict(declared_label.strip())
+            if lbl_err is not None:
+                sev, rsn = lbl_err
+                axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                findings.append(
+                    RecordBindingFinding(axis, sev, "_root", surface, "declared_label", rsn)
+                )
+            elif _check_identity_obfuscation(declared_label):
+                findings.append(
+                    RecordBindingFinding("identity", "unknown", "_root", surface, "declared_label", "obfuscated_label")
+                )
+
+    counter = [0]
+    _scan_generic_record_node(
+        records,
+        collection="_root",
+        record_id=surface,
+        as_of_dt=as_of_dt,
+        findings=findings,
+        counter=counter,
+        check_text_polarity=check_text_polarity,
+    )
+
+    has_block = any(f.severity == "block" for f in findings)
+    has_unknown = any(f.severity == "unknown" for f in findings)
+    return RecordBindingResult(
+        surface=surface,
+        input_digest=input_digest,
+        guard_version=GUARD_VERSION,
+        ok=not findings,
+        has_block=has_block,
+        has_unknown=has_unknown,
+        findings=tuple(findings),
+        checked_counts={"nodes_visited": counter[0]},
+        declared_counts={},
+    )
+
+
+def guard_favourable_verdict(
+    *,
+    surface: str,
+    candidate_verdict: str,
+    records: Mapping[str, Any] | Sequence[Any] | None,
+    inventory: Mapping[str, Any] | None = None,
+    as_of_utc: str | None = None,
+    declared_label: str | None = None,
+    unknown_verdict: str = "unknown_incomplete",
+    polarity_unknown_verdict: str = "unknown_polarity",
+    blocked_verdict: str | None = None,
+    require_non_empty: bool = True,
+    check_text_polarity: bool = True,
+    allowed_declared_labels: frozenset[str] = frozenset(),
+) -> tuple[str, list[RecordBindingFinding], str | None, bool]:
+    """Universal fail-closed gate for EVERY favourable-verdict spelling.
+
+    - Always redacts identifier-shaped labels (including home paths, IPv4/IPv6,
+      localhost:port, hostnames, emails, user-IDs) regardless of verdict.
+    - When ``candidate_verdict`` is in the favourable class (complete, clean,
+      faithful, approved, verified, reconciled, certified, healthy, etc.),
+      routes through ``SURFACE_BINDING_CONTRACTS`` (strict declarative shape)
+      or ``FAVOURABLE_SURFACE_REGISTRY`` (generic whole-record binding).
+    - Any unregistered surface or skipped/failing check fails closed to
+      ``unknown_verdict`` / ``polarity_unknown_verdict`` / ``blocked_verdict``.
+    """
+    safe_lbl, lbl_redacted = redact_identifier_label(declared_label)
+    if not is_favourable_verdict(candidate_verdict):
+        return candidate_verdict, [], safe_lbl, lbl_redacted
+
+    if surface in SURFACE_BINDING_CONTRACTS and isinstance(records, Mapping):
+        return guard_surface_complete(
+            surface=surface,
+            candidate_verdict=candidate_verdict,
+            records=records,
+            inventory=inventory,
+            as_of_utc=as_of_utc,
+            declared_label=declared_label,
+            unknown_verdict=unknown_verdict,
+            polarity_unknown_verdict=polarity_unknown_verdict,
+            blocked_verdict=blocked_verdict,
+        )
+
+    res = verify_generic_favourable_records(
+        surface=surface,
+        records=records,
+        declared_label=declared_label,
+        as_of_utc=as_of_utc,
+        require_non_empty=require_non_empty,
+        check_text_polarity=check_text_polarity,
+        allowed_declared_labels=allowed_declared_labels,
+    )
+    if lbl_redacted and not any(f.field == "declared_label" for f in res.findings):
+        all_f = res.findings + (
+            RecordBindingFinding("identity", "block", "_root", surface, "declared_label", "identifier_shaped_label"),
+        )
+        res = RecordBindingResult(
+            surface=res.surface,
+            input_digest=res.input_digest,
+            guard_version=res.guard_version,
+            ok=False,
+            has_block=True,
+            has_unknown=res.has_unknown,
+            findings=all_f,
+            checked_counts=res.checked_counts,
+            declared_counts=res.declared_counts,
+        )
+    v, fs = guard_complete_verdict(
+        surface=surface,
+        candidate_verdict=candidate_verdict,
+        complete_verdicts=frozenset({candidate_verdict}),
         binding_result=res,
         expected_input_digest=res.input_digest,
         unknown_verdict=unknown_verdict,

@@ -54,6 +54,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "plan_bound_consent.policy/1"
 TARGET_SCHEMA = "plan_bound_consent.target/1"
@@ -1620,6 +1621,17 @@ def evaluate_plan_consent(
     if eff_lbl is not None and _norm_key(eff_lbl) in FAVOURABLE_LABELS and not proceed_allowed:
         contradictions.append(f"favourable_label_{_norm_key(eff_lbl)}_contradicts_{verdict}")
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="plan_bound_consent",
+        candidate_verdict=verdict,
+        records={"plan": plan, "consent": consent, "requested_actions": requested_actions},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "run_id": eff_rid or "unnamed-run",

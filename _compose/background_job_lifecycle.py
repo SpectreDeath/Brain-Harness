@@ -58,6 +58,7 @@ from typing import Any
 from .plan_bound_consent import _is_secret_key as _pbc_is_secret_key, detect_secret_shape as _pbc_detect_secret_shape
 from .scope_tokens import is_fleet_whole_scope
 from .traffic_contract import _scan_text_for_secret_classes as _tc_scan_text_for_secret_classes
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "background_job_lifecycle.policy/1"
 SESSION_SCHEMA = "background_job_lifecycle.session/1"
@@ -1720,6 +1721,17 @@ def evaluate_background_job_lifecycle(
         "unsealed_record_count": unsealed_record_count,
     }
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="background_job_lifecycle",
+        candidate_verdict=verdict,
+        records={"sessions": sessions, "jobs": jobs, "events": events, "exposure_inventory": exposure_inventory},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "run_id": eff_rid_emit or "unnamed-run",

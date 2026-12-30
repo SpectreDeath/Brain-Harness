@@ -57,6 +57,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "claim_citation_audit.policy/1"
 CORPUS_INVENTORY_SCHEMA = "claim_citation_audit.corpus_inventory/1"
@@ -2212,6 +2213,18 @@ def evaluate_claim_citation_audit(
         "missing_gate_count": missing_gate_count,
     }
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="claim_citation_audit",
+        candidate_verdict=verdict,
+        records={"corpus_inventory": corpus_inventory, "claims": claims},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+        check_text_polarity=False,
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "run_id": eff_rid or "unnamed-run",

@@ -51,6 +51,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "guided_tour_coverage.policy/1"
 GRAPH_ARTIFACT_SCHEMA = "guided_tour_coverage.graph_artifact/1"
@@ -1833,6 +1834,17 @@ def evaluate_guided_tour_audit(
         "missing_gate_count": missing_gate_count,
     }
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="guided_tour_coverage",
+        candidate_verdict=verdict,
+        records={"graph_artifact": graph_artifact, "tour_steps": tour_steps, "diff_request": diff_request},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "run_id": eff_rid or "unnamed-run",

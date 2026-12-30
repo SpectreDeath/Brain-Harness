@@ -44,6 +44,7 @@ import json
 import math
 import re
 from typing import Any
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "speculative_draft.policy/1"
 DRAFT_SCHEMA = "speculative_draft.draft/1"
@@ -1483,6 +1484,17 @@ def evaluate_draft_verify(
         contradictions.append("declared_scope_fleet_on_single_fixture_subset")
 
     cost_status = "unknown" if any_unknown_cost else ("known" if batch_results else "unknown")
+    overall_verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="speculative_draft",
+        candidate_verdict=overall_verdict,
+        records={"drafts": drafts, "verifications": verifications, "repetition_observations": repetition_observations},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "case_id": eff_case,

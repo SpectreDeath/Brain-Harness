@@ -209,6 +209,8 @@ def test_stdlib_formats_non_stdlib_descoped_and_selector_ast_safety() -> None:
     # YAML / HCL / KDL stay unknown_unsupported_format (never regex-parsed).
     for bad_fmt in ("yaml", "YAML", "yml", "hcl", "kdl"):
         bf = _make_complete_bundle(f"us-{bad_fmt.lower()}", fmt_name=bad_fmt, src_text="item:\n  value: alpha\n")
+        bf["matched_paths"] = []
+        _rebind_inv(bf, zero_buckets_expected=False)
         rep = us.evaluate_unified_selector(**bf)
         assert rep["verdict"] == "unknown_unsupported_format", bad_fmt
         assert rep["complete"] is False
@@ -219,6 +221,8 @@ def test_stdlib_formats_non_stdlib_descoped_and_selector_ast_safety() -> None:
         assert err is not None, f"selector should fail: {bad_sel!r}"
     b_bad_sel = _make_complete_bundle("us-bad-sel")
     b_bad_sel["selector_expr"] = "eval('__import__(\"os\")')"
+    b_bad_sel["matched_paths"] = []
+    _rebind_inv(b_bad_sel, zero_buckets_expected=False)
     assert us.evaluate_unified_selector(**b_bad_sel)["verdict"] == "unknown_unsupported_selector"
 
     # Allowed filter with len() + ambiguous multiple matches (never first-picked!).
@@ -231,6 +235,10 @@ def test_stdlib_formats_non_stdlib_descoped_and_selector_ast_safety() -> None:
         zero_buckets_expected=False,
     )
     b_amb["ast_nodes"] = ast_f
+    b_amb["matched_paths"] = [
+        us.build_matched_path_record(match_id="mat-a0", query_id="us-ambig", document_id="doc-1", path="$.items[0]", value_type="object", recorded_at_utc=T_1),
+        us.build_matched_path_record(match_id="mat-a1", query_id="us-ambig", document_id="doc-1", path="$.items[1]", value_type="object", recorded_at_utc=T_1),
+    ]
     b_amb["ambiguous_match_records"] = [
         us.build_ambiguous_match_record(
             ambig_id="amb-1", query_id="us-ambig", document_id="doc-1",
@@ -253,6 +261,8 @@ def test_duplicate_keys_detected_and_never_last_wins_silently() -> None:
         src_text='{"key": "first", "key": "second"}',
         zero_buckets_expected=False,
     )
+    b_dup["matched_paths"][0]["path"] = "$.key"
+    b_dup["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_dup["matched_paths"][0])
     b_dup["duplicate_key_records"] = [
         us.build_duplicate_key_record(
             dup_id="dup-1", query_id="us-dup", document_id="doc-1",
@@ -373,9 +383,108 @@ def test_negative_matrix_inventory_weakening_absence_policy_forgery_polarity_and
     # 10) Favourable label ("no_missing" / "seamless") cannot stand uncontradicted.
     assert us.evaluate_unified_selector(**_make_complete_bundle("us-fav"), declared_label="no_missing")["verdict"] == "blocked_selector_violation"
 
-    # 11) IPv6 / bracketed IPv6 / localhost:port / hostname labels redacted, never echoed.
-    for ident in ("2001:db8::1", "[2001:db8::1]:8443", "localhost:8080", "prod-db.internal"):
+    # 11) IPv6 / bracketed IPv6 / localhost:port / hostname / home-path labels redacted, never echoed.
+    for ident in (
+        "2001:db8::1",
+        "[2001:db8::1]:8443",
+        "localhost:8080",
+        "prod-db.internal",
+        "/home/alice/secrets/doc.json",
+        "/Users/bob/private/cfg.toml",
+        r"C:\Users\alice\Documents\plan.json",
+        "~/notes/internal.json",
+    ):
         rid_rep = us.evaluate_unified_selector(**_make_complete_bundle("us-ident"), declared_label=ident)
         assert rid_rep["verdict"] != "selector_complete_verified", ident
         assert ident not in str(rid_rep), ident
         assert rid_rep["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]"
+
+    # 11b) Home-path declared_label is redacted even when verdict is unknown (never echoed).
+    b_unk = _make_complete_bundle("us-ident-unk")
+    b_unk["inventory"] = None
+    rep_unk = us.evaluate_unified_selector(**b_unk, declared_label="/home/subject1/work/sample.json")
+    assert rep_unk["verdict"] != "selector_complete_verified"
+    assert "/home/subject1" not in str(rep_unk)
+    assert rep_unk["declared_label"] == "[REDACTED_IDENTIFIER_LABEL]"
+
+
+def test_item0_matched_path_binding_and_xml_attributes_mixed_text() -> None:
+    # Residual #1: Resealed unrelated matched path $.zzz.qqq or wrong value_type must NEVER complete.
+    b_bad_path = _make_complete_bundle("us-bad-path")
+    b_bad_path["matched_paths"][0]["path"] = "$.zzz.qqq"
+    b_bad_path["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_bad_path["matched_paths"][0])
+    rep_bp = us.evaluate_unified_selector(**b_bad_path)
+    assert rep_bp["verdict"] == "blocked_selector_violation"
+    assert "matched_path_binding_refused" in rep_bp["refusals"]
+
+    b_bad_type = _make_complete_bundle("us-bad-type")
+    b_bad_type["matched_paths"][0]["value_type"] = "int"
+    b_bad_type["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_bad_type["matched_paths"][0])
+    rep_bt = us.evaluate_unified_selector(**b_bad_type)
+    assert rep_bt["verdict"] == "blocked_selector_violation"
+    assert "matched_path_binding_refused" in rep_bt["refusals"]
+
+    # Ghost document_id in matched_paths refused.
+    b_ghost = _make_complete_bundle("us-ghost-doc")
+    b_ghost["matched_paths"][0]["document_id"] = "doc-ghost"
+    b_ghost["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_ghost["matched_paths"][0])
+    assert us.evaluate_unified_selector(**b_ghost)["verdict"] == "blocked_selector_violation"
+
+    # Residual #3 (head-watch): XML attributes and mixed text never silently dropped;
+    # secret-shaped attribute values held/redacted and never echoed!
+    xml_obj, _, xml_err, xml_meta = us._parse_xml_strict('<root id="42"><item secret="topsecretval">alpha</item>tailtext</root>')
+    assert xml_err is None
+    assert xml_obj["root"]["@id"] == "42"
+    assert xml_obj["root"]["item"]["#text"] == "alpha"
+    assert xml_obj["root"]["item"]["@secret"] == "[REDACTED_SECRET]"
+    assert xml_obj["root"]["#text"] == "tailtext"
+    assert "topsecretval" not in str(xml_obj)
+    assert xml_meta["attribute_count"] == 2
+    assert xml_meta["mixed_text_count"] == 1
+    assert xml_meta["dropped_count"] == 0
+    assert xml_meta["redacted_attribute_count"] == 1
+
+    b_xml_sec = _make_complete_bundle(
+        "us-xml-sec",
+        selector_expr="$.root.item",
+        fmt_name="xml",
+        src_text='<root id="42"><item secret="sval-9876">alpha</item></root>',
+    )
+    b_xml_sec["matched_paths"][0]["path"] = "$.root.item"
+    b_xml_sec["matched_paths"][0]["value_type"] = "object"
+    b_xml_sec["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_xml_sec["matched_paths"][0])
+    rep_xs = us.evaluate_unified_selector(**b_xml_sec)
+    assert rep_xs["verdict"] == "blocked_selector_violation"
+    assert "secret_shape_detected_refused" in rep_xs["refusals"]
+    assert "sval-9876" not in str(rep_xs)
+    assert rep_xs["denominator"]["xml_attribute_count"] == 2
+    assert rep_xs["denominator"]["xml_redacted_attribute_count"] == 1
+
+    # Benign control 1: attribute-free XML completes unchanged.
+    b_xml_ok = _make_complete_bundle(
+        "us-xml-ok",
+        selector_expr="$.root.item",
+        fmt_name="xml",
+        src_text="<root><item>alpha</item></root>",
+    )
+    b_xml_ok["matched_paths"][0]["path"] = "$.root.item"
+    b_xml_ok["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_xml_ok["matched_paths"][0])
+    rep_xo = us.evaluate_unified_selector(**b_xml_ok)
+    assert rep_xo["verdict"] == "selector_complete_verified"
+    assert rep_xo["denominator"]["xml_attribute_count"] == 0
+    assert rep_xo["denominator"]["xml_dropped_count"] == 0
+
+    # Benign control 2: XML with non-secret attributes & mixed text fully represented & reconciled completes.
+    b_xml_attr = _make_complete_bundle(
+        "us-xml-attr",
+        selector_expr="$.root.item",
+        fmt_name="xml",
+        src_text='<root id="42"><item>alpha</item>note</root>',
+    )
+    b_xml_attr["matched_paths"][0]["path"] = "$.root.item"
+    b_xml_attr["matched_paths"][0]["match_seal"] = us.compute_matched_path_seal(b_xml_attr["matched_paths"][0])
+    rep_xa = us.evaluate_unified_selector(**b_xml_attr)
+    assert rep_xa["verdict"] == "selector_complete_verified"
+    assert rep_xa["denominator"]["xml_attribute_count"] == 1
+    assert rep_xa["denominator"]["xml_mixed_text_count"] == 1
+    assert rep_xa["denominator"]["xml_dropped_count"] == 0

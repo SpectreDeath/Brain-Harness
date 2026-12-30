@@ -45,6 +45,7 @@ from .policy_compile import (
     strict_read_policy_json,
     tool_collapsed_key,
 )
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 CAPABILITY_CONTRACT_SCHEMA = "compose_core.capability_contract/1"
 CAPABILITY_CONTRACT_CHECK_SCHEMA = "compose_core.capability_contract_check/1"
@@ -1528,6 +1529,14 @@ def check_run_against_contract(
     else:
         verdict = "compliant"
 
+    verdict, _rbg_fav_fs, _, _ = _rbg_guard_favourable(
+        surface="capability_contracts",
+        candidate_verdict=verdict,
+        records={"contract": contract, "run_record": run_record},
+        unknown_verdict="incomplete",
+        polarity_unknown_verdict="incomplete",
+        check_text_polarity=True,
+    )
     reasons = list(violations) + list(incomplete_reasons)
     core: dict[str, Any] = {
         "schema": CAPABILITY_CONTRACT_CHECK_SCHEMA,

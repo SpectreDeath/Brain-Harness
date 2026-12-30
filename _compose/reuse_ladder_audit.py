@@ -52,6 +52,7 @@ import re
 from typing import Any
 
 from .scope_tokens import is_fleet_whole_scope
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 POLICY_SCHEMA = "reuse_ladder_audit.policy/1"
 CHANGE_SCHEMA = "reuse_ladder_audit.change/1"
@@ -1773,6 +1774,17 @@ def evaluate_reuse_ladder(
     contradictions_sorted = sorted(set(contradictions))
     caveats_sorted = sorted(set(caveats))
 
+    verdict, _rbg_fav_fs, _rbg_safe_lbl, _rbg_lbl_red = _rbg_guard_favourable(
+        surface="reuse_ladder_audit",
+        candidate_verdict=verdict,
+        records={"changes": changes, "shortcuts": shortcuts, "skipped_items": skipped_items},
+        as_of_utc=as_of_utc,
+        declared_label=declared_label,
+        unknown_verdict="unknown_incomplete",
+        polarity_unknown_verdict="unknown_incomplete",
+    )
+    if _rbg_lbl_red and type(declared_label) is str:
+        declared_label = _rbg_safe_lbl
     report: dict[str, Any] = {
         "schema": EVALUATION_SCHEMA,
         "run_id": eff_rid or "unnamed-run",

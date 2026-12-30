@@ -32,6 +32,7 @@ import hashlib
 import json
 import re
 from typing import Any
+from .record_binding_guard import guard_favourable_verdict as _rbg_guard_favourable
 
 PACKET_SCHEMA = "oracle_task.packet/1"
 ORACLE_RECORD_SCHEMA = "oracle_task.oracle_record/1"
@@ -820,6 +821,14 @@ def evaluate_task_packet(
         else:
             verdict = "verified"
 
+    verdict, _rbg_fav_fs, _, _ = _rbg_guard_favourable(
+        surface="oracle_task",
+        candidate_verdict=verdict,
+        records={"packet": packet, "oracle_record": oracle_record},
+        as_of_utc=as_of_utc,
+        unknown_verdict="inconclusive",
+        polarity_unknown_verdict="inconclusive",
+    )
     # Waiver ceiling is strictly declared_unverified: NEVER upgrades to verified or clears blocked!
     waiver_applied = False
     if waiver_requested and waiver_reason and verdict in ("incomplete", "inconclusive", "not_verified"):
