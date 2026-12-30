@@ -2646,6 +2646,96 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "recursive_search_coverage": SurfaceBindingContract(
+        surface="recursive_search_coverage",
+        complete_verdicts=frozenset({"search_complete_verified", "search_complete_with_cycles_counted", "no_match_in_searched_scope"}),
+        inventory_key="inventory",
+        require_inventory=True,
+        require_non_empty_collections=("documents", "nodes", "visited_nodes", "conditions"),
+        collections=(
+            RecordShapeSpec(
+                collection="documents",
+                id_field="document_id",
+                identity_fields=("label",),
+                label_field="label",
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("document_id", "label"),
+                        extra_allowed_terms=(
+                            "recursive", "search", "searched", "coverage", "denominator",
+                            "document", "nodes", "visited", "reconciled", "verified",
+                            "bounded", "cycles", "counted", "exact", "complete", "clean",
+                            "scope", "declared", "checked", "condition", "depth", "breadth",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec("declared_format", frozenset({"json", "xml", "csv", "ini", "toml"}), required=True),
+                    StateEnumSpec("status", frozenset({"searched"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_document_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "search_run_id", "content_digest", "node_count",
+                        "is_hidden_root", "is_subset_scope", "claimed_label", "document_seal",
+                    }
+                ),
+            ),
+            RecordShapeSpec(
+                collection="nodes",
+                id_field="node_id",
+                identity_fields=("path",),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("node_kind", frozenset({"object", "array", "scalar", "alias", "hidden", "unknown_subtree"}), required=True),
+                    StateEnumSpec("disposition", frozenset({"visited", "pruned_named", "cycle_skipped"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_node_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "search_run_id", "parent_node_id", "depth", "subtree_digest",
+                        "is_hidden", "is_alias", "field_name", "value_type", "value", "is_missing",
+                        "prune_reason", "claimed_label", "node_seal",
+                    }
+                ),
+            ),
+            RecordShapeSpec(
+                collection="visited_nodes",
+                id_field="visit_id",
+                ref_fields=(RefFieldSpec("node_id", "nodes", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_visited_node_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {"schema", "search_run_id", "condition_checked", "matched", "canonical_path", "depth", "visit_seal"}
+                ),
+            ),
+            RecordShapeSpec(
+                collection="conditions",
+                id_field="condition_id",
+                identity_fields=("field_name", "op"),
+                state_enums=(
+                    StateEnumSpec("op", frozenset({"eq", "neq", "exists", "is_null", "type_is"}), required=True),
+                    StateEnumSpec("expected_type", frozenset({"string", "int", "float", "bool", "null", "missing", "object", "array", "unknown"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_condition_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {"schema", "search_run_id", "selector_expr", "expected_value", "strict_typed", "condition_seal"}
+                ),
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
