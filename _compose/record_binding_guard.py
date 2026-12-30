@@ -49,6 +49,7 @@ from .polarity_guard import (
     _PLAIN_NEG_RE,
     _WORD_RE,
     analyze_closed_polarity,
+    decode_declared_transfer_encoding,
     decode_obfuscated_variants,
     has_hedge_or_privative_modifier,
     is_degenerate_text,
@@ -561,6 +562,14 @@ _CLOSED_LABEL_SLUG_TOKENS: tuple[str, ...] = (
 )
 
 
+_EVIDENCE_BY_LABEL_RE = re.compile(
+    r"\b(?:by\s+(?:label|alias|assertion|claim|declaration|assumption|fiat|default|proxy|convention|name|title|tag)"
+    r"|self\s+(?:declared|certified|attested|approved|verified|passed|validated|cleared)"
+    r"|label\s+(?:only|alone|based)|asserted\s+only|assumed\s+only|declared\s+(?:only|done|clean|complete|pass|passed|valid|ok|safe))\b",
+    re.IGNORECASE,
+)
+
+
 def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -> tuple[str, str] | None:
     """Closed-set polarity + identifier + degenerate check for labels. Returns ``(severity, reason)`` or None."""
     if contains_identifier_label(raw_txt):
@@ -569,28 +578,42 @@ def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -
         return ("block", "secret_shape_in_label")
     if is_degenerate_text(raw_txt):
         return ("block", "degenerate_label")
+    decoded_parts, enc_detected, unk_enc = decode_obfuscated_variants(raw_txt)
+    if unk_enc:
+        return ("unknown", "obfuscated_label_unknown")
+    for cand in [raw_txt] + decoded_parts:
+        if scan_secret_shapes(cand):
+            return ("block", "secret_shape_in_label")
+        if is_degenerate_text(cand):
+            return ("block", "degenerate_label")
+        norm_cand = normalize_surface(cand)
+        if _PLAIN_NEG_RE.search(norm_cand):
+            return ("block", "negated_label")
+        if _EVIDENCE_BY_LABEL_RE.search(norm_cand.replace("_", " ").replace("-", " ")):
+            return ("block", "evidence_by_label_refused")
     norm_lbl = normalize_surface(raw_txt)
     if _PLAIN_NEG_RE.search(norm_lbl):
         return ("block", "negated_label")
-    is_slug = bool(re.match(r"^[a-z0-9]+(?:[_\-][a-z0-9]+)+$", raw_txt.strip().lower()))
+    is_slug = bool(re.match(r"^[a-z0-9]+(?:[_\-][a-z0-9]+)+$", raw_txt.strip().lower())) and not enc_detected
     mod_txt = raw_txt.replace("_", " ").replace("-", " ") if is_slug else raw_txt
     mod = has_hedge_or_privative_modifier(mod_txt, allow_question_mark=False)
     if mod is not None:
         return ("unknown", f"label_modifier:{mod}")
     extra = _CLOSED_LABEL_SLUG_TOKENS if (is_slug or allow_slug_id) else ()
-    pol = analyze_closed_polarity(
-        mod_txt,
-        role="generic",
-        extra_allowed_terms=extra,
-        strict_affirmed=True,
-        allow_question_mark=False,
-    )
-    if pol.polarity == "negated":
-        return ("block", f"negated_label:{pol.shape}")
-    if pol.polarity == "degenerate":
-        return ("block", "degenerate_label")
-    if pol.polarity != "affirmed":
-        return ("unknown", f"unknown_label_polarity:{pol.shape}")
+    for cand in [mod_txt] + decoded_parts:
+        pol = analyze_closed_polarity(
+            cand,
+            role="generic",
+            extra_allowed_terms=extra,
+            strict_affirmed=True,
+            allow_question_mark=False,
+        )
+        if pol.polarity == "negated":
+            return ("block", f"negated_label:{pol.shape}")
+        if pol.polarity == "degenerate":
+            return ("block", "degenerate_label")
+        if pol.polarity != "affirmed":
+            return ("unknown", f"unknown_label_polarity:{pol.shape}")
     return None
 
 
@@ -3300,6 +3323,66 @@ def _is_safe_hex_or_digest(val: str) -> bool:
     return bool(_HEX_DIGEST_RE.match(val.strip()))
 
 
+def _sibling_identity_tokens(node: Mapping[str, Any], *, exclude_key: str | None = None) -> set[str]:
+    other_toks: set[str] = set()
+    for ok_k, ok_v in node.items():
+        if ok_k == exclude_key or type(ok_k) is not str or type(ok_v) is not str or not ok_v.strip():
+            continue
+        okl = ok_k.lower()
+        if okl in _GENERIC_SKIP_TEXT_KEYS or okl in _GENERIC_PROSE_KEYS:
+            continue
+        other_toks.update(_raw_identity_tokens(ok_v))
+    return other_toks
+
+
+def _reconcile_decoded_text_variant(
+    dv: str,
+    *,
+    k: str,
+    node: Mapping[str, Any],
+    collection: str,
+    rec_id: str,
+    allow_domain_words: frozenset[str],
+    findings: list[RecordBindingFinding],
+    reason_prefix: str = "encoded",
+    require_bound_even_single_token: bool = False,
+) -> bool:
+    """Reconcile a decoded/canonicalized text variant. Returns True if a finding was emitted."""
+    s = dv.strip()
+    if not s:
+        return False
+    if scan_secret_shapes(s):
+        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, f"secret_shape_in_{reason_prefix}_field"))
+        return True
+    if _is_strict_placeholder(s):
+        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, f"degenerate_{reason_prefix}_field"))
+        return True
+    if _PLAIN_NEG_RE.search(normalize_surface(s)):
+        findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, f"negated_{reason_prefix}_field"))
+        return True
+    mod = has_hedge_or_privative_modifier(s, allow_words=allow_domain_words, allow_question_mark=False)
+    if mod is not None:
+        findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"{reason_prefix}_field_modifier:{mod}"))
+        return True
+    if " " in s or require_bound_even_single_token:
+        self_toks = _raw_identity_tokens(s)
+        other_toks = _sibling_identity_tokens(node, exclude_key=k)
+        pol = analyze_closed_polarity(
+            s,
+            role="generic",
+            extra_allowed_terms=tuple(allow_domain_words),
+            strict_affirmed=True,
+            allow_question_mark=False,
+        )
+        if pol.polarity == "negated":
+            findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, f"negated_{reason_prefix}_field"))
+            return True
+        if (not self_toks or not (self_toks & other_toks)) and pol.polarity != "affirmed":
+            findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, f"{reason_prefix}_field_unbound_to_record_identity"))
+            return True
+    return False
+
+
 def _scan_arbitrary_string_value(
     val: str,
     *,
@@ -3310,16 +3393,41 @@ def _scan_arbitrary_string_value(
     rec_id: str,
     allow_domain_words: frozenset[str],
     findings: list[RecordBindingFinding],
+    declared_transfer_encodings: Mapping[str, str] | None = None,
 ) -> None:
     """Field-name-independent guard for any non-skip string field on a record."""
     s = val.strip()
     if not s:
         return
-    # Exact SHA-256 hex digests (with or without sha256: prefix) are never secrets/prose.
+    base_k = k.split("[", 1)[0]
+    t_enc: str | None = None
+    if declared_transfer_encodings:
+        t_enc = (
+            declared_transfer_encodings.get(k)
+            or declared_transfer_encodings.get(kl)
+            or declared_transfer_encodings.get(base_k)
+            or declared_transfer_encodings.get(base_k.lower())
+        )
+    if t_enc is not None:
+        dec, err = decode_declared_transfer_encoding(s, t_enc)
+        if err is not None or dec is None:
+            findings.append(RecordBindingFinding("contract", "unknown", collection, rec_id, k, err or "invalid_transfer_encoded_payload"))
+            return
+        _reconcile_decoded_text_variant(
+            dec,
+            k=k,
+            node=node,
+            collection=collection,
+            rec_id=rec_id,
+            allow_domain_words=allow_domain_words,
+            findings=findings,
+            reason_prefix="declared_encoded",
+            require_bound_even_single_token=True,
+        )
+        return
+
     if _is_safe_hex_or_digest(s):
         return
-    # Opaque structured identifier/hash/path/address keys: still reject secrets,
-    # explicit placeholders, and whitespace-containing prose (e.g. custodian_id="Quantum Banana").
     if kl.endswith(("_digest", "_hash", "_sha256", "_seal", "_signature", "_id", "_uri", "_url", "_iri", "_path", "_file", "_schema", "_version", "_address")):
         if scan_secret_shapes(s):
             findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_field"))
@@ -3332,6 +3440,18 @@ def _scan_arbitrary_string_value(
                 findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "malformed_or_unbound_id_field"))
         elif any(tok in _HEDGE_WORDS_STRICT for tok in re.findall(r"[a-z]+", s.lower()) if tok not in allow_domain_words):
             findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "field_modifier:hedge_or_privative_token"))
+        elif not _URL_SCHEME_RE.match(s):
+            d_parts, enc_det, unk_det = decode_obfuscated_variants(s)
+            if unk_det:
+                findings.append(RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_id_field_value"))
+            elif enc_det:
+                for dv in d_parts:
+                    if _reconcile_decoded_text_variant(
+                        dv, k=k, node=node, collection=collection, rec_id=rec_id,
+                        allow_domain_words=allow_domain_words, findings=findings,
+                        reason_prefix="encoded", require_bound_even_single_token=True,
+                    ):
+                        return
         return
 
     if scan_secret_shapes(s):
@@ -3340,11 +3460,30 @@ def _scan_arbitrary_string_value(
     if _is_strict_placeholder(s):
         findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "degenerate_field_value"))
         return
-    # Check plain negation on whitespace/multi-word phrases (never single-token enum codes like "not_found" or "should_trigger").
-    if " " in s:
-        if _check_identity_obfuscation(s):
+
+    if not _URL_SCHEME_RE.match(s):
+        d_parts, enc_det, unk_det = decode_obfuscated_variants(s)
+        if unk_det:
             findings.append(RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_field_value"))
             return
+        if enc_det and d_parts:
+            for dv in d_parts:
+                if _reconcile_decoded_text_variant(
+                    dv,
+                    k=k,
+                    node=node,
+                    collection=collection,
+                    rec_id=rec_id,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                    reason_prefix="encoded",
+                    require_bound_even_single_token=True,
+                ):
+                    return
+            findings.append(RecordBindingFinding("contract", "unknown", collection, rec_id, k, "undeclared_encoded_field_value"))
+            return
+
+    if " " in s:
         if _PLAIN_NEG_RE.search(normalize_surface(s)):
             findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
             return
@@ -3353,14 +3492,7 @@ def _scan_arbitrary_string_value(
             findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"field_modifier:{mod}"))
             return
         self_toks = _raw_identity_tokens(s)
-        other_toks: set[str] = set()
-        for ok_k, ok_v in node.items():
-            if ok_k == k or type(ok_k) is not str or type(ok_v) is not str or not ok_v.strip():
-                continue
-            okl = ok_k.lower()
-            if okl in _GENERIC_SKIP_TEXT_KEYS or okl in _GENERIC_PROSE_KEYS:
-                continue
-            other_toks.update(_raw_identity_tokens(ok_v))
+        other_toks = _sibling_identity_tokens(node, exclude_key=k)
         pol = analyze_closed_polarity(
             s,
             role="generic",
@@ -3370,12 +3502,10 @@ def _scan_arbitrary_string_value(
         )
         if pol.polarity == "negated":
             findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
-        elif self_toks and not (self_toks & other_toks) and pol.polarity != "affirmed":
+        elif (not self_toks or not (self_toks & other_toks)) and pol.polarity != "affirmed":
             findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "field_unbound_to_record_identity"))
         return
 
-    # Single-token values (incl. hyphen/underscore slugs like "maybe-alice", "verified-ish", "unverified"):
-    # reject any strict hedge/privative/fake token or "-ish" hedge suffix without breaking normal schema enums.
     sl_toks = [t for t in re.findall(r"[a-z]+", s.lower()) if t not in allow_domain_words]
     if any(t in _HEDGE_WORDS_STRICT for t in sl_toks if len(t) > 3) or bool(re.search(r"(?:^|[_\-])[a-z]{3,}-ish(?:$|[_\-])", s.lower())):
         findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "field_modifier:hedge_or_privative_token"))
@@ -3629,6 +3759,32 @@ def _reconcile_mapping_key(
             )
         return ks, False
 
+    if not is_declared_key and not _is_safe_hex_or_digest(ks):
+        k_dparts, k_enc, k_unk = decode_obfuscated_variants(ks)
+        if k_unk:
+            findings.append(
+                RecordBindingFinding("identity", "unknown", cur_col, rec_id, "_obfuscated_key", "obfuscated_mapping_key")
+            )
+            return ks, False
+        if k_enc and k_dparts:
+            for dv in k_dparts:
+                if _reconcile_decoded_text_variant(
+                    dv,
+                    k=f"_key:{ks}",
+                    node=cur_node,
+                    collection=cur_col,
+                    rec_id=rec_id,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                    reason_prefix="encoded_key",
+                    require_bound_even_single_token=True,
+                ):
+                    return ks, False
+            findings.append(
+                RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_obfuscated_key", "undeclared_encoded_mapping_key")
+            )
+            return ks, False
+
     if is_multiset:
         _scan_arbitrary_string_value(
             ks,
@@ -3660,6 +3816,7 @@ def _scan_generic_record_node(
     descriptive_fields: frozenset[str] = frozenset(),
     declared_encoding: str | None = None,
     declared_bytes_fields: Mapping[str, str] | None = None,
+    declared_transfer_encodings: Mapping[str, str] | None = None,
 ) -> None:
     """Iteratively reconcile ANY nested position, container shape, or bytes-like value.
 
@@ -3817,6 +3974,7 @@ def _scan_generic_record_node(
                             rec_id=rec_id,
                             allow_domain_words=allow_domain_words,
                             findings=findings,
+                            declared_transfer_encodings=declared_transfer_encodings,
                         )
                     elif not _is_known_primitive(v):
                         findings.append(
@@ -3938,7 +4096,7 @@ def _scan_generic_record_node(
                         elif kl not in _GENERIC_DESCRIPTIVE_LABELS and (" " in v.strip()):
                             lbl_toks = _raw_identity_tokens(v)
                             if sibling_tokens:
-                                if lbl_toks and not (lbl_toks & sibling_tokens):
+                                if (not lbl_toks) or not (lbl_toks & sibling_tokens):
                                     findings.append(
                                         RecordBindingFinding("identity", "block", cur_col, rec_id, k, "label_unbound_to_record_identity")
                                     )
@@ -4015,6 +4173,7 @@ def _scan_generic_record_node(
                         rec_id=rec_id,
                         allow_domain_words=allow_domain_words,
                         findings=findings,
+                        declared_transfer_encodings=declared_transfer_encodings,
                     )
                     continue
                 if is_container:
@@ -4072,6 +4231,7 @@ def _scan_generic_record_node(
                         rec_id=elem_id,
                         allow_domain_words=allow_domain_words,
                         findings=findings,
+                        declared_transfer_encodings=declared_transfer_encodings,
                     )
                 elif not _is_known_primitive(elem) and type(elem) is not str:
                     findings.append(
@@ -4096,6 +4256,7 @@ def verify_generic_favourable_records(
     descriptive_fields: frozenset[str] = frozenset(),
     declared_encoding: str | None = None,
     declared_bytes_fields: Mapping[str, str] | None = None,
+    declared_transfer_encodings: Mapping[str, str] | None = None,
 ) -> RecordBindingResult:
     """Universal whole-record binding check for registered non-onto favourable-verdict surfaces."""
     findings: list[RecordBindingFinding] = []
@@ -4184,6 +4345,7 @@ def verify_generic_favourable_records(
         descriptive_fields=descriptive_fields,
         declared_encoding=declared_encoding,
         declared_bytes_fields=declared_bytes_fields,
+        declared_transfer_encodings=declared_transfer_encodings,
     )
 
     has_block = any(f.severity == "block" for f in findings)
@@ -4221,6 +4383,7 @@ def guard_favourable_verdict(
     descriptive_fields: frozenset[str] = frozenset(),
     declared_encoding: str | None = None,
     declared_bytes_fields: Mapping[str, str] | None = None,
+    declared_transfer_encodings: Mapping[str, str] | None = None,
 ) -> tuple[str, list[RecordBindingFinding], str | None, bool]:
     """Universal fail-closed gate for EVERY favourable-verdict spelling.
 
@@ -4264,6 +4427,7 @@ def guard_favourable_verdict(
         descriptive_fields=descriptive_fields,
         declared_encoding=declared_encoding,
         declared_bytes_fields=declared_bytes_fields,
+        declared_transfer_encodings=declared_transfer_encodings,
     )
     if lbl_redacted and not any(f.field == "declared_label" for f in res.findings):
         all_f = res.findings + (

@@ -325,6 +325,17 @@ def check_all_count_surfaces(repo_root: Path | None = None) -> list[str]:
         extra = sorted(set(lg_recipe_ids) - set(disk_recipe_ids))
         issues.append(f"cards/landscape_graph.json: recipe_id mismatch missing={missing} extra={extra}")
 
+    # Cross-check live-compiled landscape_sha256 against disk so stale hand-edited graphs fail at build/parity time.
+    from .landscape_kg import compile_landscape_graph
+
+    live_lg = compile_landscape_graph(root)
+    disk_sha = lg_doc.get("landscape_sha256")
+    live_sha = live_lg.get("landscape_sha256")
+    if disk_sha != live_sha:
+        issues.append(
+            f"cards/landscape_graph.json: stale landscape_sha256={disk_sha!r} != live-compiled={live_sha!r}"
+        )
+
     return issues
 
 

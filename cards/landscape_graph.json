@@ -3,8 +3,8 @@
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
   "capability_count": 242,
-  "declared_capability_count": 203,
-  "unique_declared_capability_count": 202,
+  "declared_capability_count": 202,
+  "unique_declared_capability_count": 201,
   "ontology_capability_count": 242,
   "snap_edge_count": 65,
   "delegation_count": 62,
@@ -2360,8 +2360,7 @@
         "subprocess_env_scrubbing",
         "external_mcp_gateway_port",
         "typed_api_surface_discovery",
-        "quota_aware_model_gateway",
-        "selector-dialect-migration"
+        "quota_aware_model_gateway"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -2472,7 +2471,8 @@
         "explicit-format-binding",
         "scalar-type-fidelity",
         "recursive-search-coverage",
-        "merge-spread-conflict"
+        "merge-spread-conflict",
+        "selector-dialect-migration"
       ],
       "domain_tags": [
         "portal",
@@ -16721,5 +16721,5 @@
       }
     }
   ],
-  "landscape_sha256": "7ec182f5be4fb5538a64758a0be388c610e14851e5f7f7300baa6092f3b55742"
+  "landscape_sha256": "8997988439a83330336b242ee89369e7f1a78f307f6545cd39f7ab31ca4b3951"
 }

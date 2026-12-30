@@ -61,13 +61,22 @@ _QUOTE_TRANS = str.maketrans(
 
 _WORD_RE = re.compile(r"[a-z0-9'\-]+")
 _CLAUSE_SPLIT_RE = re.compile(r"(?:;|\r?\n|(?<!\d)\.(?!\d)\s+|\.(?:\s*$)|!\s*)")
-_PCT_ENCODE_RE = re.compile(r"(?:%[0-9a-fA-F]{2}){2,}")
-_HEX_ESCAPE_RE = re.compile(r"(?:\\x[0-9a-fA-F]{2}){2,}")
-_UNI_ESCAPE_RE = re.compile(r"(?:\\u[0-9a-fA-F]{4}){2,}")
+_PCT_ENCODE_RE = re.compile(r"%[0-9a-fA-F]{2}")
+_HEX_ESCAPE_RE = re.compile(r"(?:\\x[0-9a-fA-F]{2})+")
+_UNI_ESCAPE_RE = re.compile(r"(?:\\u[0-9a-fA-F]{4}|\\U[0-9a-fA-F]{8})+")
 _HTML_ENTITY_RE = re.compile(r"(?:&#(?:x[0-9a-fA-F]+|\d+);|&[a-zA-Z]{2,8};){1,}")
-_BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])[A-Za-z0-9+/_\-]{12,}={0,2}(?![A-Za-z0-9+/=_\-])")
-_HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_:\-])[0-9a-fA-F]{16,}(?![A-Za-z0-9_:\-])")
+_BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])(?:[A-Za-z0-9+/_\-]{2,}={1,2}|[A-Za-z0-9+/_\-]{8,})(?![A-Za-z0-9+/=_\-])")
+_BASE32_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9=])[A-Z2-7]{8,}={0,6}(?![A-Za-z0-9=])")
+_HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_:\-])[0-9a-fA-F]{8,}(?![A-Za-z0-9_:\-])")
+_HEX_SEP_RE = re.compile(r"(?:0x[0-9a-fA-F]{2}(?:[\s,:;\-]+\s*0x[0-9a-fA-F]{2}){2,}|[0-9a-fA-F]{2}(?:[:\s\-][0-9a-fA-F]{2}){3,})")
+_LETTER_SPACED_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z](?:[ \t._\-/]+[A-Za-z]){2,})(?![A-Za-z0-9])")
+_PLAIN_LOWER_SLUG_RE = re.compile(r"^[a-z0-9]+(?:[_\-./][a-z0-9]+)*$")
 _REPEATED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
+_SHA256_EXACT_RE = re.compile(r"^(?:sha256:)?[0-9a-fA-F]{64}$")
+_COMPOUND_KEY_EXPR_RE = re.compile(r"^[a-z][a-z0-9_]*\+[a-z][a-z0-9_]*(?:\+[a-z][a-z0-9_]*)*$")
+_MAX_DECODE_ROUNDS = 4
+_MAX_DECODE_VARIANTS = 24
+_MAX_DECODE_LEN = 8192
 _GENERIC_ID_TOKEN_RE = re.compile(
     r"^(?:case|subject|page|src|source|claim|subq|sq|peer|item|doc|node|run|inv|purp|dec|warn|rep|gap|ev|bundle|export|dest|fmt|span|concept|vocab|cand|term|ambig|pick|desc|onto|rule|rel|borrow|coin|drift|fork|ovlp|spec|reach|model|local|syn|prop|con|inst|chk|rung|guard|cq|ans|sess|elem|bud|qcls|bsk|imp|rt|rc|voc|ver|dig|prv|rol|tbi|vom|map|tgt|st|tt|sv|tv|mk|unm|unk|stl|cyc)-[a-z0-9][a-z0-9\-]*$"
 )
@@ -1328,30 +1337,154 @@ def is_degenerate_text(text: str) -> bool:
     return False
 
 
-def _looks_like_base64(token: str) -> bool:
-    if len(token) < 12:
+def _is_clean_printable_text(s: str) -> bool:
+    if not s or len(s) > _MAX_DECODE_LEN:
         return False
-    has_upper = any("A" <= ch <= "Z" for ch in token)
-    has_lower = any("a" <= ch <= "z" for ch in token)
-    has_digit = any("0" <= ch <= "9" for ch in token)
-    has_sym = any(ch in "+/=_" for ch in token)
-    if "=" in token and (has_upper or has_lower):
+    return all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in s)
+
+
+def _looks_like_base64(token: str) -> bool:
+    if len(token) < 4:
+        return False
+    if "=" in token and not token.endswith("="):
+        return False
+    stripped = token.rstrip("=")
+    if len(stripped) < 2:
+        return False
+    has_upper = any("A" <= ch <= "Z" for ch in stripped)
+    has_lower = any("a" <= ch <= "z" for ch in stripped)
+    has_digit = any("0" <= ch <= "9" for ch in stripped)
+    has_sym = any(ch in "+/" for ch in stripped)
+    if "=" in token and len(token) >= 4 and len(token) % 4 == 0 and (has_upper or has_lower or has_digit):
         return True
-    if has_sym and (has_upper or has_lower or has_digit) and not _GENERIC_ID_TOKEN_RE.match(token.lower()):
+    if len(stripped) < 8:
+        return False
+    if _PLAIN_LOWER_SLUG_RE.match(stripped) or _GENERIC_ID_TOKEN_RE.match(stripped.lower()):
+        return False
+    if has_sym and (has_upper or has_lower or has_digit):
         return True
-    if has_upper and has_lower and has_digit:
+    if len(stripped) >= 12 and has_upper and has_lower and has_digit:
+        return True
+    if len(stripped) >= 12 and (has_upper and has_lower) and ("_" not in stripped and "-" not in stripped):
         return True
     return False
 
 
-def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
-    """Decode percent, ``\\xNN``, ``\\uNNNN``, HTML-entity, and base64 chunks.
+def _collapse_letter_spaced(text: str) -> str | None:
+    """Collapse runs of >=3 single ASCII letters separated by whitespace or a delimiter.
 
-    Returns ``(decoded_texts, encoded_detected, unknown_encoding)``.
-    Any encoded/obfuscated chunk that cannot decode to clean printable ASCII
-    sets ``unknown_encoding=True`` so callers fail closed to ``unknown``.
+    Preserves word breaks marked by >=2 spaces or switching delimiters:
+    - ``'Q u a n t u m  B a n a n a'`` -> ``'Quantum Banana'``
+    - ``'Q.u.a.n.t.u.m.B.a.n.a.n.a'`` -> ``'QuantumBanana'``
+    - ``'n o t  v e r i f i e d'`` -> ``'not verified'``
     """
-    base = text.translate(_QUOTE_TRANS)
+    changed = False
+
+    def _repl(m: re.Match[str]) -> str:
+        nonlocal changed
+        raw = m.group(1)
+        # Skip short lowercase abbreviations like 'a-b-c' only if all tokens are identical;
+        # otherwise always collapse single-letter obfuscation runs.
+        parts = re.split(r"([ \t._\-/]+)", raw)
+        # parts alternates [letter, sep, letter, sep, ...]
+        out: list[str] = [parts[0]]
+        for idx in range(1, len(parts), 2):
+            sep = parts[idx]
+            nxt = parts[idx + 1]
+            # Multiple spaces/tabs or mixed whitespace+delim denote a word boundary.
+            if len(sep) >= 2 and (" " in sep or "\t" in sep):
+                out.append(" ")
+            elif sep in ("/",):
+                out.append(" ")
+            out.append(nxt)
+        collapsed = "".join(out)
+        if collapsed != raw:
+            changed = True
+        return collapsed
+
+    res = _LETTER_SPACED_RE.sub(_repl, text)
+    return res if changed and res != text else None
+
+
+def _try_decode_base85_or_a85(text: str) -> list[str]:
+    """Decode ASCII85/Base85 strings strictly to printable ASCII when non-ID punctuation appears."""
+    s = text.strip()
+    if len(s) < 5 or len(s) > _MAX_DECODE_LEN or " " in s or "\t" in s or "\n" in s:
+        return []
+    if re.match(r"^(?:https?|urn|ftp):", s, re.IGNORECASE):
+        return []
+    if not any(ch in "!#$%&()*+;<=>?@^_`{|}~" for ch in s):
+        return []
+    out: list[str] = []
+    # Strip optional <~ ~> adobe ascii85 framing
+    cands = [s]
+    if s.startswith("<~") and s.endswith("~>") and len(s) > 4:
+        cands.append(s[2:-2])
+    for cand in cands:
+        for fn in (base64.b85decode, base64.a85decode):
+            try:
+                raw_b = fn(cand.encode("ascii"))
+                dec = raw_b.decode("utf-8", errors="strict")
+                if len(dec) >= 3 and _is_clean_printable_text(dec) and dec != s:
+                    # Require predominantly alphanumeric/space printable output to avoid false hits.
+                    good = sum(1 for ch in dec if ch.isalnum() or ch in " _-.,:/'")
+                    if good / len(dec) >= 0.8:
+                        out.append(dec)
+            except Exception:
+                continue
+    return out
+
+
+def decode_declared_transfer_encoding(val: str, encoding: str) -> tuple[str | None, str | None]:
+    """Strictly decode a value under an explicitly declared transfer encoding.
+
+    Returns ``(decoded_text, error_reason)``. Never executes input data.
+    """
+    if type(val) is not str or type(encoding) is not str:
+        return None, "invalid_transfer_encoding_type"
+    enc = encoding.strip().lower().replace("-", "_")
+    s = val.strip()
+    if not s:
+        return None, "empty_transfer_encoded_value"
+    try:
+        if enc in ("base64", "b64"):
+            raw = base64.b64decode(s.encode("ascii"), validate=True)
+            dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("urlsafe_base64", "base64url", "b64url"):
+            padded = s + ("=" * ((4 - len(s) % 4) % 4))
+            raw = base64.urlsafe_b64decode(padded.encode("ascii"))
+            dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("base32", "b32"):
+            padded = s + ("=" * ((8 - len(s) % 8) % 8))
+            raw = base64.b32decode(padded.encode("ascii"), casefold=False)
+            dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("hex", "base16"):
+            raw = bytes.fromhex(s)
+            dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("percent", "url", "urlencode"):
+            dec = unquote(s)
+        elif enc in ("base85", "b85"):
+            raw = base64.b85decode(s.encode("ascii"))
+            dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("ascii85", "a85"):
+            inner = s[2:-2] if s.startswith("<~") and s.endswith("~>") else s
+            raw = base64.a85decode(inner.encode("ascii"))
+            dec = raw.decode("utf-8", errors="strict")
+        else:
+            return None, "unsupported_transfer_encoding"
+    except Exception:
+        return None, "invalid_transfer_encoded_payload"
+    if not dec:
+        return None, "empty_decoded_transfer_payload"
+    if "\x00" in dec:
+        return None, "nul_bytes_in_decoded_transfer_payload"
+    if not _is_clean_printable_text(dec):
+        return None, "non_printable_decoded_transfer_payload"
+    return dec, None
+
+
+def _decode_single_round(base: str) -> tuple[list[str], bool, bool]:
+    """Run one canonicalization/decoding pass over ``base``."""
     decoded_parts: list[str] = []
     encoded_detected = False
     unknown_encoding = False
@@ -1364,12 +1497,27 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
         encoded_detected = True
         try:
             d = unquote(base)
-            if d != base and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+            if d != base and _is_clean_printable_text(d):
                 decoded_parts.append(d)
             else:
                 unknown_encoding = True
         except Exception:
             unknown_encoding = True
+
+    # URL query '+' word separation (exclude compound lowercase_id+id expressions)
+    if (
+        "+" in base
+        and " " not in base
+        and not _COMPOUND_KEY_EXPR_RE.match(base)
+        and not re.match(r"^[A-Za-z0-9+/=]{12,}$", base)
+        and re.match(r"^[A-Za-z0-9._\-+]+$", base)
+    ):
+        parts = [p for p in base.split("+") if p]
+        if len(parts) >= 2 and all(any(ch.isalpha() for ch in p) for p in parts):
+            # Ignore pure ISO timestamps or numeric offsets (handled by regex above) and compound slugs
+            if not all("_" in p for p in parts):
+                encoded_detected = True
+                decoded_parts.append(" ".join(parts))
 
     if _HEX_ESCAPE_RE.search(base):
         encoded_detected = True
@@ -1380,7 +1528,7 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
 
         try:
             d = _HEX_ESCAPE_RE.sub(_hex_sub, base)
-            if all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+            if _is_clean_printable_text(d):
                 decoded_parts.append(d)
             else:
                 unknown_encoding = True
@@ -1395,7 +1543,7 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
 
         try:
             d = _UNI_ESCAPE_RE.sub(_uni_sub, base)
-            if all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+            if _is_clean_printable_text(d):
                 decoded_parts.append(d)
             else:
                 unknown_encoding = True
@@ -1405,7 +1553,7 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
     if _HTML_ENTITY_RE.search(base):
         encoded_detected = True
         d = html.unescape(base)
-        if d != base and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in d):
+        if d != base and _is_clean_printable_text(d):
             decoded_parts.append(d)
         elif d == base:
             unknown_encoding = True
@@ -1414,35 +1562,132 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
         blob = m.group(0)
         if not _looks_like_base64(blob):
             continue
-        encoded_detected = True
         padded = blob + ("=" * ((4 - len(blob) % 4) % 4))
         ok = False
+        has_upper = any("A" <= ch <= "Z" for ch in blob)
+        has_lower = any("a" <= ch <= "z" for ch in blob)
+        has_digit = any("0" <= ch <= "9" for ch in blob)
+        looks_like_path = ("/" in blob and "=" not in blob and "+" not in blob)
+        explicit_b64 = (
+            ("=" in blob and len(blob) % 4 == 0)
+            or ("+" in blob and (has_upper or has_digit) and (has_lower or has_digit))
+            or (len(blob) >= 12 and has_upper and has_lower and has_digit and not looks_like_path)
+        )
         for decoder in (base64.b64decode, base64.urlsafe_b64decode):
             try:
                 raw_b = decoder(padded.encode("ascii"))
                 dec_s = raw_b.decode("utf-8", errors="strict")
-                if dec_s and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in dec_s):
-                    decoded_parts.append(dec_s)
-                    ok = True
-                    break
+                if len(dec_s) >= 2 and _is_clean_printable_text(dec_s) and dec_s != blob:
+                    good = sum(1 for ch in dec_s if ch.isalnum() or ch in " _-.,:/'")
+                    if explicit_b64 or (not looks_like_path and good / len(dec_s) >= 0.85) or (looks_like_path and " " in dec_s and good / len(dec_s) >= 0.9):
+                        encoded_detected = True
+                        decoded_parts.append(dec_s)
+                        ok = True
+                        break
             except Exception:
                 continue
-        if not ok:
+        if not ok and explicit_b64:
+            encoded_detected = True
             unknown_encoding = True
+
+    for m in _BASE32_CANDIDATE_RE.finditer(base):
+        blob = m.group(0)
+        if blob.isupper() or "=" in blob:
+            padded = blob + ("=" * ((8 - len(blob) % 8) % 8))
+            try:
+                raw_b = base64.b32decode(padded.encode("ascii"), casefold=False)
+                dec_s = raw_b.decode("utf-8", errors="strict")
+                if len(dec_s) >= 3 and _is_clean_printable_text(dec_s) and dec_s != blob:
+                    good = sum(1 for ch in dec_s if ch.isalnum() or ch in " _-.,:/'")
+                    if "=" in blob or (good / len(dec_s) >= 0.85):
+                        encoded_detected = True
+                        decoded_parts.append(dec_s)
+            except Exception:
+                if "=" in blob:
+                    encoded_detected = True
+                    unknown_encoding = True
 
     for m in _HEX_BLOB_RE.finditer(base):
         blob = m.group(0)
+        if _SHA256_EXACT_RE.match(blob) or len(blob) % 2 != 0:
+            continue
         if not (any("0" <= c <= "9" for c in blob) and any(c in "abcdefABCDEF" for c in blob)):
             continue
         encoded_detected = True
         try:
             dec_s = bytes.fromhex(blob).decode("utf-8", errors="strict")
-            if dec_s and all(32 <= ord(ch) < 127 or ch in "\t\n\r" for ch in dec_s):
+            if dec_s and _is_clean_printable_text(dec_s):
                 decoded_parts.append(dec_s)
             else:
                 unknown_encoding = True
         except Exception:
             unknown_encoding = True
+
+    for m in _HEX_SEP_RE.finditer(base):
+        raw_seq = m.group(0)
+        # Skip ISO-like dates or plain timestamps/UUID segments that aren't hex-byte sequences
+        hex_pairs = re.findall(r"(?:0x)?([0-9a-fA-F]{2})", raw_seq)
+        if len(hex_pairs) >= 4:
+            joined = "".join(hex_pairs)
+            if any(c in "abcdefABCDEF" for c in joined) or "0x" in raw_seq.lower():
+                try:
+                    dec_s = bytes.fromhex(joined).decode("utf-8", errors="strict")
+                    if len(dec_s) >= 3 and _is_clean_printable_text(dec_s):
+                        encoded_detected = True
+                        decoded_parts.append(dec_s)
+                except Exception:
+                    if "0x" in raw_seq.lower():
+                        encoded_detected = True
+                        unknown_encoding = True
+
+    for dec_85 in _try_decode_base85_or_a85(base):
+        encoded_detected = True
+        decoded_parts.append(dec_85)
+
+    collapsed = _collapse_letter_spaced(base)
+    if collapsed is not None:
+        encoded_detected = True
+        decoded_parts.append(collapsed)
+
+    return decoded_parts, encoded_detected, unknown_encoding
+
+
+def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
+    """Iteratively canonicalize/decode obfuscated and encoded text forms.
+
+    Handles percent-encoding (single/full/double), URL ``+``, ``\\xNN``,
+    ``\\uNNNN``, HTML entities, base64 / urlsafe-base64 (padded/unpadded),
+    base32, base85/ascii85, hex / separated hex, and letter-spaced /
+    single-char-delimited runs up to ``_MAX_DECODE_ROUNDS``.
+
+    Returns ``(decoded_texts, encoded_detected, unknown_encoding)``.
+    Any encoded/obfuscated chunk that cannot decode to clean printable ASCII
+    sets ``unknown_encoding=True`` so callers fail closed to ``unknown``.
+    """
+    base = text.translate(_QUOTE_TRANS)
+    if len(base) > _MAX_DECODE_LEN:
+        return [], True, True
+
+    encoded_detected = False
+    unknown_encoding = False
+    seen: set[str] = {base}
+    decoded_parts: list[str] = []
+    frontier: list[tuple[str, int]] = [(base, 0)]
+
+    while frontier and len(decoded_parts) < _MAX_DECODE_VARIANTS:
+        cur, depth = frontier.pop(0)
+        if depth >= _MAX_DECODE_ROUNDS:
+            continue
+        parts, enc, unk = _decode_single_round(cur)
+        if enc:
+            encoded_detected = True
+        if unk:
+            unknown_encoding = True
+        for p in parts:
+            if p not in seen and len(decoded_parts) < _MAX_DECODE_VARIANTS:
+                seen.add(p)
+                decoded_parts.append(p)
+                frontier.append((p, depth + 1))
 
     return decoded_parts, encoded_detected, unknown_encoding
 
