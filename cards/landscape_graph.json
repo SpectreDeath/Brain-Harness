@@ -2465,7 +2465,8 @@
         "vocab-overlap-mapping",
         "guardrail-checker-placement",
         "relation-provenance-entity",
-        "conversion-loss-ledger"
+        "conversion-loss-ledger",
+        "unified-selector"
       ],
       "domain_tags": [
         "portal",
@@ -10097,6 +10098,17 @@
       ]
     },
     {
+      "recipe_id": "unified_selector_kg_chain",
+      "path": "recipes/unified_selector_kg_chain.json",
+      "description": "Evaluate offline Dasel #2 unified selector with missing/null/empty/wrong-type/failed denominator reconciliation (bounded AST data-only, stdlib parsers, YAML/HCL/KDL unknown, duplicate-key and ambiguous-match preservation, 12-inventory reconciliation, universal shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "vocab_overlap_mapping_kg_chain",
       "path": "recipes/vocab_overlap_mapping_kg_chain.json",
       "description": "Evaluate offline Onto #6 vocabulary overlap mapping honesty (SKOS-mapping kind derivation from definition/property evidence, score-only candidate guard, close+broad transitivity guard, cycle naming, unmapped denominator, version-bump stale invalidation, rules-only malformed refusal, 11-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16637,5 +16649,5 @@
       }
     }
   ],
-  "landscape_sha256": "efadefe0ac7f034300954ef833e6b74d707d9e04900fc3fd0de2beddbf412d9d"
+  "landscape_sha256": "95dd960ad63bc27f0fa137cdc99effee0c837f4223179d1fbeffa29fb02ce4fa"
 }

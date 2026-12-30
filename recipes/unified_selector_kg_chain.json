@@ -1,0 +1,151 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "unified_selector_kg_chain",
+  "description": "Evaluate offline Dasel #2 unified selector with missing/null/empty/wrong-type/failed denominator reconciliation (bounded AST data-only, stdlib parsers, YAML/HCL/KDL unknown, duplicate-key and ambiguous-match preservation, 12-inventory reconciliation, universal shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every queried document lands in exactly one bucket (matched, missing, null, empty, wrong_type, failed) with failed/stale documents retained in the denominator, keep YAML/HCL/KDL explicitly unknown without regex parsing, enforce data-only bounded selector AST, preserve duplicate keys and ambiguous matches, refuse bucket reclassification and absence claims, and fuse verdicts/counts verbatim into KG triples.",
+    "tags": [
+      "unified-selector",
+      "dasel",
+      "missing-vs-null",
+      "empty-denominator",
+      "selector-ast",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T13:00:00Z",
+    "last_receipt_id": "compb:3b697cde5d643f0199312ccc7a5cb8bf53dc02900008a996d8299ae41ac842d2",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "unified_selector",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "unified-selector",
+        "conn:portal-hub-us-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "unified_selector_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "unified-selector",
+        "conn:portal-hub-us-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #2 unified selector verdicts, missing/null/empty/wrong-type/failed denominator reconciliation, duplicate-key/ambiguous-match counts, unsupported formats/selectors, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.unified_selector.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "us_triples": {
+          "from": "unified_selector.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #2 unified selector verdicts, missing/null/empty/wrong-type/failed counts, duplicate-key/ambiguous-match/stale-digest counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

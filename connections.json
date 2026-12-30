@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 121,
+  "connection_count": 122,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1289,6 +1289,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
       "expected_sha256": "90c7dd625698ac6b9d796bf0e82fa3dd44da3a7f03a0226ddade2667dd35e3ec",
       "bound_at_utc": "2026-12-30T12:30:00Z"
+    },
+    {
+      "name": "portal-hub-us-manifest-json",
+      "ref": "conn:portal-hub-us-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/unified_selector_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/unified_selector_manifest.json",
+      "expected_sha256": "2da14f8a52545d552a110c22a9ca848db487164fad9974ae50153f35afd14d1e",
+      "bound_at_utc": "2026-12-30T13:00:00Z"
     }
   ]
 }
