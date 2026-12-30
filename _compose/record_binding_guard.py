@@ -32,7 +32,11 @@ Zero third-party dependencies. Never executes input data.
 
 from __future__ import annotations
 
+import array
+import codecs
+from collections import Counter, UserString
 from collections.abc import Collection, Iterable, Mapping, Sequence
+import collections.abc as _collections_abc
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -260,12 +264,52 @@ class RecordBindingResult:
         }
 
 
+def _is_bytes_like(val: Any) -> bool:
+    """Shape-driven check for bytes, bytearray, memoryview, array.array, and buffer-protocol objects."""
+    if isinstance(val, (bytes, bytearray, memoryview, array.array)):
+        return True
+    if val is None or isinstance(val, (bool, int, float, str, UserString, Mapping, Collection)):
+        return False
+    buf_abc = getattr(_collections_abc, "Buffer", None)
+    if buf_abc is not None and isinstance(val, buf_abc):
+        return True
+    try:
+        mv = memoryview(val)
+        mv.release()
+        return True
+    except TypeError:
+        return False
+    except (BufferError, ValueError):
+        # Released/locked buffer-like object still qualifies so caller fails closed.
+        return True
+
+
+def _extract_bytes_raw(val: Any) -> tuple[bytes | None, str | None]:
+    """Return ``(raw_bytes, error_reason)`` for any bytes-like/buffer object."""
+    if isinstance(val, (bytes, bytearray)):
+        return bytes(val), None
+    try:
+        mv = memoryview(val)
+        try:
+            return mv.tobytes(), None
+        finally:
+            if not isinstance(val, memoryview):
+                mv.release()
+    except (BufferError, TypeError, ValueError):
+        return None, "unreadable_bytes_like"
+
+
 def _canonicalize_for_digest(val: Any, _active: frozenset[int] = frozenset()) -> Any:
-    """Recursively canonicalize mappings, sets, frozensets, and collections for deterministic SHA-256."""
-    if val is None or type(val) in (bool, int, float, str):
+    """Recursively canonicalize mappings, sets, multisets, strings, bytes-like, and collections."""
+    if val is None or type(val) in (bool, int, float):
         return val
-    if isinstance(val, (bytes, bytearray, memoryview)):
-        return {"__bytes__": hashlib.sha256(bytes(val)).hexdigest()}
+    if isinstance(val, (str, UserString)):
+        return str(val)
+    if _is_bytes_like(val):
+        raw, err = _extract_bytes_raw(val)
+        if err is not None or raw is None:
+            return {"__bytes_error__": err or "unreadable_bytes_like", "type": type(val).__name__}
+        return {"__bytes__": hashlib.sha256(raw).hexdigest(), "type": type(val).__name__}
     if isinstance(val, Mapping):
         vid = id(val)
         if vid in _active:
@@ -278,7 +322,7 @@ def _canonicalize_for_digest(val: Any, _active: frozenset[int] = frozenset()) ->
             pairs.append((json.dumps(ck, sort_keys=True, separators=(",", ":"), default=str), cv))
         pairs.sort(key=lambda item: item[0])
         return {"__map__": pairs}
-    if isinstance(val, Collection) and not isinstance(val, (str, bytes, bytearray, memoryview)):
+    if isinstance(val, Collection):
         vid = id(val)
         if vid in _active:
             raise ValueError("cyclic container")
@@ -290,9 +334,9 @@ def _canonicalize_for_digest(val: Any, _active: frozenset[int] = frozenset()) ->
             json.dumps(e, sort_keys=True, separators=(",", ":"), default=str) for e in elems
         )
         return {"__unordered__": type(val).__name__, "items": elems_json}
-    if isinstance(val, Iterable) and not isinstance(val, (str, bytes, bytearray, memoryview)):
+    if isinstance(val, Iterable):
         return {"__unmaterialized__": type(val).__name__}
-    return str(val)
+    return {"__unknown_type__": type(val).__qualname__, "repr": repr(val)[:64]}
 
 
 def canonical_input_digest(payload: Mapping[str, Any]) -> str:
@@ -2861,6 +2905,148 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "selector_dialect_migration": SurfaceBindingContract(
+        surface="selector_dialect_migration",
+        complete_verdicts=frozenset({"complete_migration_verified"}),
+        inventory_key="inventory",
+        require_inventory=True,
+        require_non_empty_collections=("dialects", "versions", "selectors", "fixture_documents"),
+        collections=(
+            RecordShapeSpec(
+                collection="dialects",
+                id_field="dialect_id",
+                identity_fields=("dialect_id", "dialect_name"),
+                state_enums=(
+                    StateEnumSpec(
+                        "dialect_kind",
+                        frozenset({"dasel_selector", "jsonpath_selector", "dot_path_selector"}),
+                        required=True,
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_dialect_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "dialect_id", "dialect_name", "dialect_kind", "is_stdlib",
+                        "supported_grammar_constructs", "recorded_at_utc", "dialect_seal",
+                    }
+                ),
+            ),
+            RecordShapeSpec(
+                collection="versions",
+                id_field="version_id",
+                identity_fields=("version_id", "dialect_id"),
+                ref_fields=(RefFieldSpec("dialect_id", "dialects", required=True),),
+                state_enums=(
+                    StateEnumSpec(
+                        "quoting_mode",
+                        frozenset({"single_or_double_literal", "double_only_literal", "strict_key_vs_index", "unquoted_only"}),
+                        required=True,
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_version_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "version_id", "dialect_id", "structured_version", "label_aliases",
+                        "slice_inclusive", "negative_index_allowed", "leading_dot_allowed",
+                        "missing_vs_null_strict", "quoting_mode", "is_ghost", "recorded_at_utc",
+                        "version_seal",
+                    }
+                ),
+            ),
+            RecordShapeSpec(
+                collection="selectors",
+                id_field="selector_id",
+                identity_fields=("selector_id", "migration_run_id"),
+                ref_fields=(
+                    RefFieldSpec("source_dialect_id", "dialects", required=False, allow_null=True),
+                    RefFieldSpec("source_version_id", "versions", required=False, allow_null=True),
+                    RefFieldSpec("target_dialect_id", "dialects", required=False, allow_null=True),
+                    RefFieldSpec("target_version_id", "versions", required=False, allow_null=True),
+                    RefFieldSpec("construct_ids", "constructs", required=False, is_list=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        extra_allowed_terms=(
+                            "selector", "selectors", "dialect", "dialects", "version", "versions",
+                            "migration", "migrated", "translate", "translated", "translation",
+                            "untranslatable", "construct", "constructs", "trap", "traps",
+                            "fixture", "fixtures", "document", "documents", "semantic", "semantics",
+                            "difference", "differences", "equivalent", "equivalence", "complete",
+                            "verified", "clean", "checked", "exact", "scope", "declared", "recorded",
+                            "source", "target", "boundary", "slice", "inclusive", "exclusive",
+                            "negative", "index", "leading", "dot", "quoting", "missing", "null",
+                            "strict", "reconciled", "zero", "unknown", "partial", "blocked", "audit",
+                            "audited", "digest", "inferred", "confidence", "case", "run", "mapping",
+                            "mapped", "preserved", "no", "none", "free", "without", "compatible",
+                            "proven", "field", "access", "array", "key", "keys", "path", "paths",
+                            "meaning", "meanings", "same", "text", "both", "enumerated",
+                            "dasel", "jsonpath", "value", "values", "compared", "comparison",
+                            "sel", "adjusted", "rewritten", "normalized", "doc",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec("version_origin", frozenset({"declared", "inferred", "missing"}), required=True),
+                    StateEnumSpec("migration_verdict", frozenset({"translated", "partial", "blocked", "unknown_dialect"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_selector_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "selector_id", "migration_run_id", "raw_text", "canonical_text",
+                        "source_dialect_id", "source_version_id", "target_dialect_id", "target_version_id",
+                        "target_text", "version_origin", "inferred_confidence", "inferred_certain",
+                        "migration_verdict", "construct_ids", "rationale_text", "declared_scope",
+                        "recorded_at_utc", "selector_seal",
+                    }
+                ),
+                descriptive_fields=frozenset({"raw_text", "canonical_text", "target_text", "rationale_text"}),
+            ),
+            RecordShapeSpec(
+                collection="constructs",
+                id_field="construct_id",
+                identity_fields=("construct_id", "migration_run_id"),
+                ref_fields=(
+                    RefFieldSpec("selector_id", "selectors", required=True),
+                    RefFieldSpec("dialect_id", "dialects", required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_construct_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "construct_id", "migration_run_id", "selector_id", "dialect_id",
+                        "construct_kind", "translatable", "target_equivalent_kind", "rationale_text",
+                        "recorded_at_utc", "construct_seal",
+                    }
+                ),
+                descriptive_fields=frozenset({"rationale_text"}),
+            ),
+            RecordShapeSpec(
+                collection="fixture_documents",
+                id_field="fixture_doc_id",
+                identity_fields=("fixture_doc_id", "migration_run_id", "document_label"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_fixture_doc_ids",
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "fixture_doc_id", "migration_run_id", "document_label",
+                        "declared_format", "document", "content_digest", "exercises_constructs",
+                        "recorded_at_utc", "fixture_doc_seal",
+                    }
+                ),
+                descriptive_fields=frozenset({"document_label", "document"}),
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
@@ -3199,22 +3385,262 @@ def _scan_arbitrary_string_value(
 
 def _is_iterable_container(val: Any) -> bool:
     """Shape-driven check: True for ANY non-text, non-binary Collection container
-    (list, tuple, set, frozenset, deque, dict_keys/values/items, range, array, custom Collection).
+    (list, tuple, set, frozenset, deque, dict_keys/values/items, range, custom Collection).
+    Excludes ``str``, ``UserString``, and bytes-like/buffer objects (canonicalized separately).
     """
-    return isinstance(val, Collection) and not isinstance(val, (str, bytes, bytearray, memoryview))
+    return (
+        isinstance(val, Collection)
+        and not isinstance(val, (str, UserString, bytes, bytearray, memoryview, array.array))
+        and not isinstance(val, Mapping)
+    )
 
 
 def _is_unmaterialized_iterable(val: Any) -> bool:
-    """True for one-shot iterators/generators (Iterable but not Collection/Mapping/str/bytes)."""
+    """True for one-shot iterators/generators (Iterable but not Collection/Mapping/str/bytes-like)."""
     return (
         isinstance(val, Iterable)
-        and not isinstance(val, (Mapping, Collection, str, bytes, bytearray, memoryview))
+        and not isinstance(val, (Mapping, Collection, str, UserString, bytes, bytearray, memoryview, array.array))
     )
 
 
 def _is_sequence_container(val: Any) -> bool:
     """Backwards-compatible alias for shape-driven non-mapping collection container check."""
     return _is_iterable_container(val)
+
+
+def _is_known_primitive(val: Any) -> bool:
+    return val is None or type(val) in (bool, int, float)
+
+
+def _reconcile_bytes_like(
+    val: Any,
+    *,
+    k: str,
+    node: Mapping[str, Any],
+    collection: str,
+    rec_id: str,
+    declared_encoding: str | None,
+    declared_bytes_fields: Mapping[str, str] | None,
+    allow_domain_words: frozenset[str],
+    findings: list[RecordBindingFinding],
+) -> None:
+    """Canonicalize and reconcile ANY bytes-like/buffer value under a declared encoding or fail closed."""
+    kl = k.lower()
+    raw, err = _extract_bytes_raw(val)
+    if err is not None or raw is None:
+        findings.append(RecordBindingFinding("contract", "unknown", collection, rec_id, k, err or "unreadable_bytes_like"))
+        return
+
+    field_enc: str | None = None
+    explicitly_declared = False
+    if declared_bytes_fields:
+        if k in declared_bytes_fields:
+            field_enc = declared_bytes_fields[k]
+            explicitly_declared = True
+        elif kl in declared_bytes_fields:
+            field_enc = declared_bytes_fields[kl]
+            explicitly_declared = True
+    if field_enc is None and declared_encoding is not None:
+        field_enc = declared_encoding
+
+    if field_enc is None or type(field_enc) is not str or not field_enc.strip():
+        findings.append(
+            RecordBindingFinding("contract", "unknown", collection, rec_id, k, "undeclared_bytes_encoding")
+        )
+        # Still inspect valid UTF-8 text so secrets/forbidden values block rather than hide under unknown.
+        try:
+            probe = raw.decode("utf-8", errors="strict")
+        except UnicodeDecodeError:
+            return
+        if probe and "\x00" not in probe:
+            if scan_secret_shapes(probe):
+                findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_bytes_field"))
+            elif probe.strip():
+                _scan_arbitrary_string_value(
+                    probe,
+                    k=k,
+                    kl=kl,
+                    node=node,
+                    collection=collection,
+                    rec_id=rec_id,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                )
+        return
+
+    enc_name = field_enc.strip()
+    try:
+        codec_info = codecs.lookup(enc_name)
+    except LookupError:
+        findings.append(
+            RecordBindingFinding("contract", "unknown", collection, rec_id, k, "invalid_declared_encoding")
+        )
+        return
+    if not getattr(codec_info, "_is_text_encoding", True):
+        findings.append(
+            RecordBindingFinding("contract", "unknown", collection, rec_id, k, "non_text_declared_encoding")
+        )
+        return
+
+    try:
+        decoded = raw.decode(enc_name, errors="strict")
+    except (UnicodeDecodeError, LookupError):
+        findings.append(
+            RecordBindingFinding("contract", "unknown", collection, rec_id, k, "undecodable_bytes_like")
+        )
+        return
+
+    if not raw:
+        if not explicitly_declared:
+            findings.append(
+                RecordBindingFinding("contract", "unknown", collection, rec_id, k, "empty_bytes_like")
+            )
+        return
+
+    if "\x00" in decoded:
+        findings.append(
+            RecordBindingFinding("contract", "unknown", collection, rec_id, k, "nul_bytes_in_decoded_text")
+        )
+        return
+
+    if scan_secret_shapes(decoded):
+        findings.append(
+            RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_bytes_field")
+        )
+        return
+
+    if decoded.strip():
+        _scan_arbitrary_string_value(
+            decoded,
+            k=k,
+            kl=kl,
+            node=node,
+            collection=collection,
+            rec_id=rec_id,
+            allow_domain_words=allow_domain_words,
+            findings=findings,
+        )
+
+
+def _reconcile_mapping_key(
+    raw_key: Any,
+    *,
+    cur_node: Mapping[str, Any],
+    cur_col: str,
+    rec_id: str,
+    declared_fields: Mapping[str, frozenset[str]] | None,
+    declared_encoding: str | None,
+    declared_bytes_fields: Mapping[str, str] | None,
+    allow_domain_words: frozenset[str],
+    findings: list[RecordBindingFinding],
+    is_multiset: bool = False,
+) -> tuple[str | None, bool]:
+    """Reconcile a mapping key in ANY mapping/multiset container.
+
+    Returns ``(canonical_str_key_or_none, should_recurse_as_container)``.
+    """
+    if _is_bytes_like(raw_key):
+        findings.append(
+            RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_bytes_key", "non_string_bytes_key")
+        )
+        _reconcile_bytes_like(
+            raw_key,
+            k="_bytes_key",
+            node=cur_node,
+            collection=cur_col,
+            rec_id=rec_id,
+            declared_encoding=declared_encoding,
+            declared_bytes_fields=declared_bytes_fields,
+            allow_domain_words=allow_domain_words,
+            findings=findings,
+        )
+        return None, False
+    if isinstance(raw_key, Mapping) or _is_iterable_container(raw_key) or _is_unmaterialized_iterable(raw_key):
+        findings.append(
+            RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_non_str_key", "non_string_container_key")
+        )
+        return None, True
+    if not isinstance(raw_key, (str, UserString)):
+        if _is_known_primitive(raw_key):
+            return None, False
+        findings.append(
+            RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_unknown_key", "unknown_key_value_kind")
+        )
+        return None, False
+
+    ks = str(raw_key)
+    if not ks.strip():
+        findings.append(
+            RecordBindingFinding("identity", "block", cur_col, rec_id, "_empty_key", "empty_or_degenerate_key")
+        )
+        return ks, False
+    if scan_secret_shapes(ks):
+        findings.append(
+            RecordBindingFinding("identity", "block", cur_col, rec_id, "_secret_key", "secret_shape_in_key")
+        )
+        return ks, False
+    if any(ord(ch) > 127 for ch in ks) or _EXPLICIT_ESC_RE.search(ks):
+        findings.append(
+            RecordBindingFinding("identity", "unknown", cur_col, rec_id, "_obfuscated_key", "obfuscated_mapping_key")
+        )
+        return ks, False
+    if _is_strict_placeholder(ks):
+        findings.append(
+            RecordBindingFinding("identity", "block", cur_col, rec_id, ks, "degenerate_mapping_key")
+        )
+        return ks, False
+
+    is_declared_key = (
+        declared_fields is not None
+        and cur_col in declared_fields
+        and ks in declared_fields[cur_col]
+    )
+    if is_declared_key:
+        return ks, False
+
+    # Any whitespace in an undeclared mapping key is prose/identity data, not a schema field name.
+    if any(ch.isspace() for ch in ks):
+        norm_ks = normalize_surface(ks)
+        if _PLAIN_NEG_RE.search(norm_ks):
+            findings.append(
+                RecordBindingFinding("polarity", "block", cur_col, rec_id, f"_key:{ks}", "negated_mapping_key")
+            )
+            return ks, False
+        mod = has_hedge_or_privative_modifier(ks, allow_words=allow_domain_words, allow_question_mark=False)
+        if mod is not None:
+            findings.append(
+                RecordBindingFinding("polarity", "unknown", cur_col, rec_id, f"_key:{ks}", f"mapping_key_modifier:{mod}")
+            )
+            return ks, False
+        pol = analyze_closed_polarity(
+            ks,
+            role="generic",
+            extra_allowed_terms=tuple(allow_domain_words),
+            strict_affirmed=True,
+            allow_question_mark=False,
+        )
+        if pol.polarity == "negated":
+            findings.append(
+                RecordBindingFinding("polarity", "block", cur_col, rec_id, f"_key:{ks}", "negated_mapping_key")
+            )
+        elif pol.polarity != "affirmed":
+            findings.append(
+                RecordBindingFinding("identity", "block", cur_col, rec_id, f"_key:{ks}", "mapping_key_unbound_to_record_identity")
+            )
+        return ks, False
+
+    if is_multiset:
+        _scan_arbitrary_string_value(
+            ks,
+            k=f"_multiset_key:{ks}",
+            kl=ks.lower(),
+            node=cur_node,
+            collection=cur_col,
+            rec_id=rec_id,
+            allow_domain_words=allow_domain_words,
+            findings=findings,
+        )
+    return ks, False
 
 
 def _scan_generic_record_node(
@@ -3232,19 +3658,20 @@ def _scan_generic_record_node(
     allow_domain_words: frozenset[str] = frozenset(),
     declared_fields: Mapping[str, frozenset[str]] | None = None,
     descriptive_fields: frozenset[str] = frozenset(),
+    declared_encoding: str | None = None,
+    declared_bytes_fields: Mapping[str, str] | None = None,
 ) -> None:
-    """Iteratively reconcile ANY nested container shape (Mapping, Collection, set, frozenset,
-    deque, dict views, custom iterables) to arbitrary depth.
+    """Iteratively reconcile ANY nested position, container shape, or bytes-like value.
 
     Guarantees:
-    - Shape-driven (ABC-based), never a hardcoded list/tuple/dict type list.
-    - Walks arbitrarily deep containers without hitting Python recursion limits.
-    - Detects cyclic containers and fails closed as ``unknown``.
-    - One-shot/unmaterialized iterables (generators/iterators) fail closed as ``unknown``.
-    - Walk-budget exhaustion emits ``unknown`` (never silently passes).
-    - Scans non-string mapping keys and container elements through the same guard as dict fields.
-    - Never bypasses identity/label binding when a nested dict has no sibling string fields.
-    - Rejects non-string containers placed into label/actor/claim-label fields.
+    - Shape-driven (ABC-based + buffer protocol), never a hardcoded type list.
+    - Reconciles mapping keys identically to values at every depth (covers Counter/multisets,
+      OrderedDict, defaultdict, ChainMap, UserDict, MappingProxyType, custom Mappings).
+    - Canonicalizes UserString and str subclasses so they never split into single chars or skip.
+    - Bytes-like/buffer values (bytes, bytearray, memoryview, array.array, custom buffers)
+      decode strictly under a declared encoding or fail closed as unknown/block.
+    - Unknown non-primitive objects fail closed as ``unknown`` (never pass-through).
+    - Walks arbitrarily deep containers iteratively, detects cycles, rejects generators.
     """
     # Stack frame: (cur_node, cur_col, cur_rec_id, parent_key, parent_map, active_ids, cur_depth)
     stack: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = [
@@ -3259,6 +3686,34 @@ def _scan_generic_record_node(
                 )
             )
             return
+        if _is_bytes_like(cur_node):
+            _reconcile_bytes_like(
+                cur_node,
+                k=parent_key or "_bytes",
+                node=parent_map or {},
+                collection=cur_col,
+                rec_id=cur_rec_id,
+                declared_encoding=declared_encoding,
+                declared_bytes_fields=declared_bytes_fields,
+                allow_domain_words=allow_domain_words,
+                findings=findings,
+            )
+            continue
+        if isinstance(cur_node, (str, UserString)):
+            sval = str(cur_node)
+            pk = parent_key or "item"
+            if sval.strip():
+                _scan_arbitrary_string_value(
+                    sval,
+                    k=pk,
+                    kl=pk.lower(),
+                    node=parent_map or {},
+                    collection=cur_col,
+                    rec_id=cur_rec_id,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                )
+            continue
         if _is_unmaterialized_iterable(cur_node):
             findings.append(
                 RecordBindingFinding(
@@ -3277,59 +3732,113 @@ def _scan_generic_record_node(
                 continue
             next_active = active_ids | {nid}
         else:
-            next_active = active_ids
+            if not _is_known_primitive(cur_node):
+                findings.append(
+                    RecordBindingFinding(
+                        "contract", "unknown", cur_col, cur_rec_id, parent_key or "_value", "unknown_value_kind"
+                    )
+                )
+            continue
         counter[0] += 1
 
         if isinstance(cur_node, Mapping):
+            is_multiset = isinstance(cur_node, Counter)
             rec_id = cur_rec_id
             for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id", "context_id", "finding_id", "move_id", "consent_id"):
                 iv = cur_node.get(idk)
-                if type(iv) is str and iv.strip():
-                    rec_id = iv.strip()
+                if isinstance(iv, (str, UserString)) and str(iv).strip():
+                    rec_id = str(iv).strip()
                     break
             if declared_fields is not None and cur_col in declared_fields:
                 allowed_ks = declared_fields[cur_col]
                 for rk in cur_node:
-                    if type(rk) is not str or rk not in allowed_ks:
+                    if not isinstance(rk, (str, UserString)) or str(rk) not in allowed_ks:
                         findings.append(
                             RecordBindingFinding("contract", "unknown", cur_col, rec_id, str(rk), "undeclared_field")
                         )
             # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
             sibling_tokens: set[str] = set()
             for sk, sv in cur_node.items():
-                if type(sk) is not str or type(sv) is not str or not sv.strip():
+                if not isinstance(sk, (str, UserString)) or not isinstance(sv, (str, UserString)) or not str(sv).strip():
                     continue
-                skl = sk.lower()
+                sks = str(sk)
+                svs = str(sv)
+                skl = sks.lower()
                 if skl in _GENERIC_IDENTITY_KEYS or skl.endswith("_label") or skl in _GENERIC_SKIP_TEXT_KEYS:
                     if skl in ("page_path", "source_file"):
-                        sibling_tokens.update(_raw_identity_tokens(sv))
+                        sibling_tokens.update(_raw_identity_tokens(svs))
                     continue
-                sibling_tokens.update(_raw_identity_tokens(sv))
+                sibling_tokens.update(_raw_identity_tokens(svs))
             # Push children in reverse so findings remain deterministic.
             pending_children: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
-            for k, v in cur_node.items():
-                if type(k) is not str:
-                    if isinstance(k, Mapping) or _is_iterable_container(k) or _is_unmaterialized_iterable(k):
-                        findings.append(
-                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_non_str_key", "non_string_container_key")
+            for raw_k, raw_v in cur_node.items():
+                canon_k, k_is_container = _reconcile_mapping_key(
+                    raw_k,
+                    cur_node=cur_node,
+                    cur_col=cur_col,
+                    rec_id=rec_id,
+                    declared_fields=declared_fields,
+                    declared_encoding=declared_encoding,
+                    declared_bytes_fields=declared_bytes_fields,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                    is_multiset=is_multiset,
+                )
+                if k_is_container:
+                    pending_children.append((raw_k, cur_col, rec_id, "_key", cur_node, next_active, cur_depth + 1))
+
+                v = str(raw_v) if isinstance(raw_v, UserString) or (isinstance(raw_v, str) and type(raw_v) is not str) else raw_v
+                v_is_bytes = _is_bytes_like(v)
+                is_container = isinstance(v, Mapping) or _is_iterable_container(v) or _is_unmaterialized_iterable(v)
+
+                if canon_k is None:
+                    fk = str(raw_k)
+                    if v_is_bytes:
+                        _reconcile_bytes_like(
+                            v,
+                            k=fk,
+                            node=cur_node,
+                            collection=cur_col,
+                            rec_id=rec_id,
+                            declared_encoding=declared_encoding,
+                            declared_bytes_fields=declared_bytes_fields,
+                            allow_domain_words=allow_domain_words,
+                            findings=findings,
                         )
-                        pending_children.append((k, cur_col, rec_id, "_key", cur_node, next_active, cur_depth + 1))
-                    if isinstance(v, Mapping) or _is_iterable_container(v) or _is_unmaterialized_iterable(v):
-                        pending_children.append((v, cur_col, rec_id, str(k), cur_node, next_active, cur_depth + 1))
+                    elif is_container:
+                        pending_children.append((v, cur_col, rec_id, fk, cur_node, next_active, cur_depth + 1))
                     elif type(v) is str and v.strip():
                         _scan_arbitrary_string_value(
                             v,
-                            k=str(k),
-                            kl=str(k).lower(),
+                            k=fk,
+                            kl=fk.lower(),
                             node=cur_node,
                             collection=cur_col,
                             rec_id=rec_id,
                             allow_domain_words=allow_domain_words,
                             findings=findings,
                         )
+                    elif not _is_known_primitive(v):
+                        findings.append(
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, fk, "unknown_value_kind")
+                        )
                     continue
+
+                k = canon_k
                 kl = k.lower()
-                is_container = isinstance(v, Mapping) or _is_iterable_container(v) or _is_unmaterialized_iterable(v)
+                if v_is_bytes:
+                    _reconcile_bytes_like(
+                        v,
+                        k=k,
+                        node=cur_node,
+                        collection=cur_col,
+                        rec_id=rec_id,
+                        declared_encoding=declared_encoding,
+                        declared_bytes_fields=declared_bytes_fields,
+                        allow_domain_words=allow_domain_words,
+                        findings=findings,
+                    )
+                    continue
                 if kl in _GENERIC_SKIP_TEXT_KEYS and not is_container:
                     if kl.endswith("_at_utc") and type(v) is str and v.strip():
                         dt = _parse_iso_utc(v)
@@ -3341,8 +3850,16 @@ def _scan_generic_record_node(
                             findings.append(
                                 RecordBindingFinding("state", "unknown", cur_col, rec_id, k, "timestamp_after_as_of")
                             )
+                    elif type(v) is not str and not _is_known_primitive(v):
+                        findings.append(
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, k, "unknown_value_kind")
+                        )
                     continue
                 if (kl in _GENERIC_DESCRIPTOR_SKIP_LABELS or kl in descriptive_fields) and not is_container:
+                    if type(v) is not str and not _is_known_primitive(v):
+                        findings.append(
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, k, "unknown_value_kind")
+                        )
                     continue
                 if (
                     allowed_enum_values
@@ -3504,6 +4021,10 @@ def _scan_generic_record_node(
                     pending_children.append(
                         (v, f"{cur_col}.{k}" if cur_col != "_root" else k, rec_id, k, cur_node, next_active, cur_depth + 1)
                     )
+                elif not _is_known_primitive(v) and type(v) is not str:
+                    findings.append(
+                        RecordBindingFinding("contract", "unknown", cur_col, rec_id, k, "unknown_value_kind")
+                    )
             for child in reversed(pending_children):
                 stack.append(child)
         elif _is_iterable_container(cur_node):
@@ -3511,8 +4032,22 @@ def _scan_generic_record_node(
             pkl = pk.lower()
             ctx_map = parent_map if isinstance(parent_map, Mapping) else {}
             pending_seq: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
-            for idx, elem in enumerate(cur_node):
+            for idx, raw_elem in enumerate(cur_node):
                 elem_id = f"{cur_rec_id}[{idx}]"
+                if _is_bytes_like(raw_elem):
+                    _reconcile_bytes_like(
+                        raw_elem,
+                        k=f"{pk}[{idx}]",
+                        node=ctx_map,
+                        collection=cur_col,
+                        rec_id=elem_id,
+                        declared_encoding=declared_encoding,
+                        declared_bytes_fields=declared_bytes_fields,
+                        allow_domain_words=allow_domain_words,
+                        findings=findings,
+                    )
+                    continue
+                elem = str(raw_elem) if isinstance(raw_elem, UserString) or (isinstance(raw_elem, str) and type(raw_elem) is not str) else raw_elem
                 if isinstance(elem, Mapping) or _is_iterable_container(elem) or _is_unmaterialized_iterable(elem):
                     pending_seq.append((elem, cur_col, elem_id, parent_key, ctx_map, next_active, cur_depth + 1))
                 elif type(elem) is str and elem.strip():
@@ -3538,6 +4073,10 @@ def _scan_generic_record_node(
                         allow_domain_words=allow_domain_words,
                         findings=findings,
                     )
+                elif not _is_known_primitive(elem) and type(elem) is not str:
+                    findings.append(
+                        RecordBindingFinding("contract", "unknown", cur_col, elem_id, f"{pk}[{idx}]", "unknown_value_kind")
+                    )
             for child in reversed(pending_seq):
                 stack.append(child)
 
@@ -3555,6 +4094,8 @@ def verify_generic_favourable_records(
     allow_domain_words: frozenset[str] = frozenset(),
     declared_fields: Mapping[str, frozenset[str]] | None = None,
     descriptive_fields: frozenset[str] = frozenset(),
+    declared_encoding: str | None = None,
+    declared_bytes_fields: Mapping[str, str] | None = None,
 ) -> RecordBindingResult:
     """Universal whole-record binding check for registered non-onto favourable-verdict surfaces."""
     findings: list[RecordBindingFinding] = []
@@ -3641,6 +4182,8 @@ def verify_generic_favourable_records(
         allow_domain_words=allow_domain_words,
         declared_fields=declared_fields,
         descriptive_fields=descriptive_fields,
+        declared_encoding=declared_encoding,
+        declared_bytes_fields=declared_bytes_fields,
     )
 
     has_block = any(f.severity == "block" for f in findings)
@@ -3676,6 +4219,8 @@ def guard_favourable_verdict(
     allow_domain_words: frozenset[str] = frozenset(),
     declared_fields: Mapping[str, frozenset[str]] | None = None,
     descriptive_fields: frozenset[str] = frozenset(),
+    declared_encoding: str | None = None,
+    declared_bytes_fields: Mapping[str, str] | None = None,
 ) -> tuple[str, list[RecordBindingFinding], str | None, bool]:
     """Universal fail-closed gate for EVERY favourable-verdict spelling.
 
@@ -3717,6 +4262,8 @@ def guard_favourable_verdict(
         allow_domain_words=allow_domain_words,
         declared_fields=declared_fields,
         descriptive_fields=descriptive_fields,
+        declared_encoding=declared_encoding,
+        declared_bytes_fields=declared_bytes_fields,
     )
     if lbl_redacted and not any(f.field == "declared_label" for f in res.findings):
         all_f = res.findings + (
