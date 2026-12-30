@@ -33,7 +33,9 @@ import base64
 from collections.abc import Sequence
 from dataclasses import dataclass
 import html
+import quopri
 import re
+import unicodedata
 from urllib.parse import unquote
 
 _QUOTE_TRANS = str.maketrans(
@@ -69,6 +71,12 @@ _BASE64_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9+/=_\-])(?:[A-Za-z0-9+/_\-]{2,
 _BASE32_CANDIDATE_RE = re.compile(r"(?<![A-Za-z0-9=])[A-Z2-7]{8,}={0,6}(?![A-Za-z0-9=])")
 _HEX_BLOB_RE = re.compile(r"(?<![A-Za-z0-9_:\-])[0-9a-fA-F]{8,}(?![A-Za-z0-9_:\-])")
 _HEX_SEP_RE = re.compile(r"(?:0x[0-9a-fA-F]{2}(?:[\s,:;\-]+\s*0x[0-9a-fA-F]{2}){2,}|[0-9a-fA-F]{2}(?:[:\s\-][0-9a-fA-F]{2}){3,})")
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u200e\u200f\u2060\u2061\u2062\u2063\u2064\ufeff\u00ad]")
+_QP_BYTE_RE = re.compile(r"=[0-9A-Fa-f]{2}")
+_QP_SOFTBREAK_RE = re.compile(r"=\r?\n")
+_SMART_PUNCT_CHARS: frozenset[str] = frozenset(
+    "\u2018\u2019\u201a\u201b\u201c\u201d\u201e\u201f\u2010\u2011\u2012\u2013\u2014"
+)
 _LETTER_SPACED_RE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z](?:[ \t._\-/]+[A-Za-z]){2,})(?![A-Za-z0-9])")
 _PLAIN_LOWER_SLUG_RE = re.compile(r"^[a-z0-9]+(?:[_\-./][a-z0-9]+)*$")
 _REPEATED_CHAR_RE = re.compile(r"^(.)\1{2,}$")
@@ -1470,6 +1478,9 @@ def decode_declared_transfer_encoding(val: str, encoding: str) -> tuple[str | No
             inner = s[2:-2] if s.startswith("<~") and s.endswith("~>") else s
             raw = base64.a85decode(inner.encode("ascii"))
             dec = raw.decode("utf-8", errors="strict")
+        elif enc in ("quoted_printable", "qp"):
+            raw = quopri.decodestring(s.encode("latin-1", errors="strict"))
+            dec = raw.decode("utf-8", errors="strict")
         else:
             return None, "unsupported_transfer_encoding"
     except Exception:
@@ -1652,6 +1663,22 @@ def _decode_single_round(base: str) -> tuple[list[str], bool, bool]:
         encoded_detected = True
         decoded_parts.append(dec_85)
 
+    # Quoted-printable (=XX printable ASCII bytes or soft line break =\r?\n)
+    qp_hits = _QP_BYTE_RE.findall(base)
+    has_softbreak = bool(_QP_SOFTBREAK_RE.search(base))
+    printable_qp_hits = [h for h in qp_hits if 0x20 <= int(h[1:], 16) <= 0x7E]
+    if has_softbreak or (printable_qp_hits and (len(printable_qp_hits) >= 2 or printable_qp_hits[0] == qp_hits[0])):
+        try:
+            raw_qp = quopri.decodestring(base.encode("latin-1", errors="strict"))
+            dec_qp = raw_qp.decode("utf-8", errors="strict")
+            if dec_qp != base and _is_clean_printable_text(dec_qp):
+                encoded_detected = True
+                decoded_parts.append(dec_qp)
+        except Exception:
+            if has_softbreak or len(printable_qp_hits) >= 2:
+                encoded_detected = True
+                unknown_encoding = True
+
     collapsed = _collapse_letter_spaced(base)
     if collapsed is not None:
         encoded_detected = True
@@ -1672,15 +1699,42 @@ def decode_obfuscated_variants(text: str) -> tuple[list[str], bool, bool]:
     Any encoded/obfuscated chunk that cannot decode to clean printable ASCII
     sets ``unknown_encoding=True`` so callers fail closed to ``unknown``.
     """
-    base = text.translate(_QUOTE_TRANS)
-    if len(base) > _MAX_DECODE_LEN:
+    if len(text) > _MAX_DECODE_LEN:
         return [], True, True
 
     encoded_detected = False
     unknown_encoding = False
-    seen: set[str] = {base}
+    seen: set[str] = set()
     decoded_parts: list[str] = []
-    frontier: list[tuple[str, int]] = [(base, 0)]
+    frontier: list[tuple[str, int]] = []
+
+    # Detect zero-width / invisible format chars BEFORE _QUOTE_TRANS strips them.
+    has_zw = bool(_ZERO_WIDTH_RE.search(text)) or any(
+        unicodedata.category(ch) == "Cf" for ch in text
+    )
+    if has_zw:
+        encoded_detected = True
+        unknown_encoding = True
+
+    # Detect fullwidth / NFKC compatibility substitutions (excluding typographic quotes/dashes).
+    non_smart = "".join(ch for ch in text if ch not in _SMART_PUNCT_CHARS)
+    nfkc_non_smart = unicodedata.normalize("NFKC", non_smart)
+    if nfkc_non_smart != non_smart:
+        encoded_detected = True
+        unknown_encoding = True
+
+    base = text.translate(_QUOTE_TRANS)
+    seen.add(base)
+    frontier.append((base, 0))
+    if has_zw or nfkc_non_smart != non_smart:
+        cleaned = unicodedata.normalize(
+            "NFKC",
+            "".join(ch for ch in text if unicodedata.category(ch) != "Cf" and ch != "\u00ad"),
+        ).translate(_QUOTE_TRANS)
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            decoded_parts.append(cleaned)
+            frontier.append((cleaned, 1))
 
     while frontier and len(decoded_parts) < _MAX_DECODE_VARIANTS:
         cur, depth = frontier.pop(0)

@@ -51,13 +51,12 @@ import re
 from typing import Any
 
 from .polarity_guard import (
-    analyze_closed_polarity,
     decode_obfuscated_variants,
-    has_hedge_or_privative_modifier,
     is_degenerate_text as _pg_is_degenerate_text,
 )
 from .record_binding_guard import (
     RecordBindingResult,
+    _check_declared_label_strict,
     canonical_input_digest,
     guard_complete_verdict as _rbg_guard_complete,
 )
@@ -177,6 +176,15 @@ MUTATING_SURFACE_KINDS: frozenset[str] = frozenset(
         "credential_write",
     }
 )
+NON_MUTATING_SURFACE_KINDS: frozenset[str] = frozenset(
+    {
+        "roam_place",
+        "roam_thing",
+        "read_only_view",
+        "audit_log_read",
+    }
+)
+KNOWN_SURFACE_KINDS: frozenset[str] = MUTATING_SURFACE_KINDS | NON_MUTATING_SURFACE_KINDS
 _SURFACE_KIND_ALIASES: dict[str, str] = {
     "shell": "shell",
     "bash": "shell",
@@ -588,12 +596,35 @@ def _sanitize_text_field(
     return s, False
 
 
+_BENIGN_SERVICE_ID_RE = re.compile(r"^svc-[a-z0-9]{1,24}(?:-[a-z0-9]{1,24})?$", re.IGNORECASE)
+_RCA_LABEL_ALLOWED_TOKENS: tuple[str, ...] = (
+    "access",
+    "controlled",
+    "private",
+    "restricted",
+    "hidden",
+    "least",
+    "privilege",
+    "locked",
+    "enforced",
+    "covered",
+    "principal",
+    "group",
+    "node",
+    "grant",
+    "surface",
+    "query",
+    "inventory",
+    "role",
+)
+
+
 def _validate_id(val: Any, field: str, redactions: list[dict[str, str]]) -> str:
     s = _require_strict_str(val, field)
     if _shared_scan_secret_shapes(s):
         redactions.append({"field": field, "reason": "secret_shape_in_id"})
         raise RoleCoverageAuditFailure("secret_in_identifier", f"Secret shape rejected in {field}")
-    if contains_identifier_label(s):
+    if contains_identifier_label(s) and not _BENIGN_SERVICE_ID_RE.match(s):
         redactions.append({"field": field, "reason": "identifier_shape_in_id"})
         raise RoleCoverageAuditFailure("identifier_leak", f"Identifier/PII shape rejected in {field}")
     if _pg_is_degenerate_text(s):
@@ -649,13 +680,27 @@ def _normalize_visibility(raw: Any, field: str) -> tuple[str, bool]:
 
 
 def _normalize_surface_kind(raw: Any, field: str) -> tuple[str, bool]:
+    """Closed-set surface-kind normalization.
+
+    Returns ``(canonical_kind_or_unknown, is_unknown)``. Any unrecognized,
+    encoded, or hedged surface kind fails closed to ``("unknown", True)`` —
+    never passed through as non-mutating or covered by declaration.
+    """
     if raw is None:
         return "unknown", True
     s = _require_strict_str(raw, field)
+    d_parts, enc_det, unk_enc = decode_obfuscated_variants(s)
+    if enc_det or unk_enc:
+        return "unknown", True
+    for cand in [s] + d_parts:
+        if _HEDGE_TOKEN_RE.search(cand):
+            return "unknown", True
     nt = _norm_token(s)
     if nt in _SURFACE_KIND_ALIASES:
-        return _SURFACE_KIND_ALIASES[nt], False
-    return nt, False
+        canon = _SURFACE_KIND_ALIASES[nt]
+        if canon in KNOWN_SURFACE_KINDS:
+            return canon, False
+    return "unknown", True
 
 
 def _normalize_principal_kind(raw: Any, field: str) -> str:
@@ -668,38 +713,66 @@ def _normalize_principal_kind(raw: Any, field: str) -> str:
 
 def _check_label_polarity(raw_lbl: str) -> tuple[str, str]:
     """Return ``(classification, reason)`` where classification is 'clean'|'contradict'|'unknown'."""
-    d_parts, enc_det, unk_enc = decode_obfuscated_variants(raw_lbl)
-    if unk_enc:
-        return "unknown", "obfuscated_label_unknown"
-    for cand in [raw_lbl] + d_parts:
-        if _pg_is_degenerate_text(cand):
-            return "unknown", "degenerate_label"
-        if _HEDGE_TOKEN_RE.search(cand):
-            return "unknown", "hedged_label_modifier"
-        mod = has_hedge_or_privative_modifier(
-            cand.replace("_", " ").replace("-", " "),
-            allow_words=frozenset({"access", "controlled", "private", "restricted", "hidden", "least", "privilege", "verified", "clean", "complete", "covered", "enforced", "safe", "locked"}),
-            allow_question_mark=False,
-        )
-        if mod is not None:
-            return "unknown", f"label_modifier:{mod}"
-    norm = _norm_token(raw_lbl)
-    if norm in AFFIRMED_FAVOURABLE_LABELS:
-        if enc_det:
-            return "unknown", "encoded_favourable_label"
-        return "clean", "affirmed_favourable_label"
-    pol = analyze_closed_polarity(
-        raw_lbl.replace("_", " ").replace("-", " "),
-        role="generic",
-        extra_allowed_terms=("access", "controlled", "private", "restricted", "hidden", "least", "privilege", "locked", "enforced", "covered"),
-        strict_affirmed=True,
-        allow_question_mark=False,
+    strict_err = _check_declared_label_strict(
+        raw_lbl,
+        allow_slug_id=False,
+        extra_allowed_tokens=_RCA_LABEL_ALLOWED_TOKENS,
     )
-    if pol.polarity == "negated":
-        return "contradict", "negated_label"
-    if pol.polarity == "affirmed" and not enc_det:
+    if strict_err is None:
         return "clean", "closed_set_affirmed"
-    return "unknown", f"unknown_label_polarity:{pol.shape}"
+    sev, rsn = strict_err
+    if sev == "block":
+        return "contradict", rsn
+    return "unknown", rsn
+
+
+def _audit_declared_labels_recursive(
+    obj: Any,
+    path: str,
+    *,
+    redactions: list[dict[str, str]],
+    block_reasons: list[str],
+    unknown_reasons: list[str],
+) -> bool:
+    """Walk every record/nested mapping and bind every ``declared_label`` through the shared guard.
+
+    Returns ``True`` iff any ``declared_label`` triggered ``unknown`` polarity.
+    """
+    polarity_unknown = False
+    if isinstance(obj, Mapping):
+        for k, v in obj.items():
+            sub_path = f"{path}.{k}"
+            if k == "declared_label" and v is not None:
+                safe_v, redacted = _sanitize_text_field(v, sub_path, redactions)
+                if redacted:
+                    block_reasons.append(f"identifier_or_secret_in_declared_label:{sub_path}")
+                elif safe_v is not None:
+                    pcls, prsn = _check_label_polarity(safe_v)
+                    if pcls == "contradict":
+                        block_reasons.append(f"{sub_path}:{prsn}")
+                    elif pcls == "unknown":
+                        polarity_unknown = True
+                        unknown_reasons.append(f"{sub_path}:{prsn}")
+            else:
+                if _audit_declared_labels_recursive(
+                    v,
+                    sub_path,
+                    redactions=redactions,
+                    block_reasons=block_reasons,
+                    unknown_reasons=unknown_reasons,
+                ):
+                    polarity_unknown = True
+    elif isinstance(obj, (list, tuple)):
+        for idx, item in enumerate(obj):
+            if _audit_declared_labels_recursive(
+                item,
+                f"{path}[{idx}]",
+                redactions=redactions,
+                block_reasons=block_reasons,
+                unknown_reasons=unknown_reasons,
+            ):
+                polarity_unknown = True
+    return polarity_unknown
 
 
 def _is_favourable_label(raw_lbl: str | None) -> bool:
@@ -1039,14 +1112,14 @@ def _normalize_surfaces(
             raise RoleCoverageAuditFailure("schema_mismatch", f"surfaces[{idx}].schema must be {SURFACE_SCHEMA}")
         _check_seal(raw, "surface_seal", compute_surface_seal, "surfaces", idx)
         sid = _validate_id(raw.get("surface_id"), f"surfaces[{idx}].surface_id", redactions)
-        skind, _ = _normalize_surface_kind(raw.get("surface_kind"), f"surfaces[{idx}].surface_kind")
+        skind, skind_unknown = _normalize_surface_kind(raw.get("surface_kind"), f"surfaces[{idx}].surface_kind")
         mutating = _require_strict_bool(raw.get("mutating"), f"surfaces[{idx}].mutating")
-        # Shape rule: known mutating surface kinds are ALWAYS mutating regardless of caller flag.
-        mut_label_contradiction = (skind in MUTATING_SURFACE_KINDS) and (not mutating)
-        eff_mutating = mutating or (skind in MUTATING_SURFACE_KINDS)
+        # Shape rule: known mutating kinds AND unknown surface kinds are conservatively mutating.
+        mut_label_contradiction = (skind in MUTATING_SURFACE_KINDS or skind_unknown) and (not mutating)
+        eff_mutating = mutating or (skind in MUTATING_SURFACE_KINDS) or skind_unknown
         reachable = _require_strict_bool(raw.get("reachable"), f"surfaces[{idx}].reachable")
         cov_raw = raw.get("coverage_state")
-        if cov_raw is None:
+        if skind_unknown or cov_raw is None:
             cov_state = "unknown"
         else:
             cov_s = _norm_token(_require_strict_str(cov_raw, f"surfaces[{idx}].coverage_state"))
@@ -1067,6 +1140,7 @@ def _normalize_surfaces(
         out[sid] = {
             "surface_id": sid,
             "surface_kind": skind,
+            "unknown_surface_kind": skind_unknown,
             "mutating": eff_mutating,
             "mut_label_contradiction": mut_label_contradiction,
             "reachable": reachable,
@@ -1862,8 +1936,18 @@ def evaluate_role_coverage_audit(
         effective=effective_roles,
     )
 
-    # Surface coverage & principals x surfaces matrix reconciliation
-    reachable_surfaces = {sid: s for sid, s in sorted(norm_surfaces.items()) if s["reachable"]}
+    # Surface coverage & principals x surfaces matrix reconciliation.
+    # A caller-declared ``reachable: false`` flag alone NEVER removes a mutating
+    # (or unknown-kind) surface from the denominator.
+    reachable_surfaces = {
+        sid: s for sid, s in sorted(norm_surfaces.items()) if s["reachable"] or s["mutating"]
+    }
+    unreachable_declared_mutating = sorted(
+        sid for sid, s in norm_surfaces.items() if s["mutating"] and not s["reachable"]
+    )
+    unknown_kind_surfaces = sorted(
+        sid for sid, s in norm_surfaces.items() if s.get("unknown_surface_kind")
+    )
     covered_surfaces = sorted(sid for sid, s in reachable_surfaces.items() if s["coverage_state"] == "covered")
     uncovered_surfaces = sorted(sid for sid, s in reachable_surfaces.items() if s["coverage_state"] == "uncovered")
     unknown_surfaces = sorted(sid for sid, s in reachable_surfaces.items() if s["coverage_state"] == "unknown")
@@ -1876,6 +1960,11 @@ def evaluate_role_coverage_audit(
         f"surface_mutating_label_contradiction:{sid}"
         for sid, s in sorted(norm_surfaces.items())
         if s["mut_label_contradiction"]
+    ]
+    absent_group_counts = [
+        f"absent_declared_member_count:{gid}"
+        for gid, grp in sorted(norm_groups.items())
+        if grp["declared_member_count"] is None and grp["member_ids"]
     ]
 
     p_count = len(norm_principals)
@@ -1913,10 +2002,37 @@ def evaluate_role_coverage_audit(
         unknown_reasons.append("empty_reachable_surfaces")
     if unknown_surfaces:
         unknown_reasons.append(f"unknown_surface_coverage:{len(unknown_surfaces)}")
+    if unknown_kind_surfaces:
+        unknown_reasons.extend(f"unknown_surface_kind:{sid}" for sid in unknown_kind_surfaces)
+    if unreachable_declared_mutating:
+        unknown_reasons.extend(
+            f"unverified_unreachable_mutating_surface:{sid}" for sid in unreachable_declared_mutating
+        )
+    if absent_group_counts:
+        unknown_reasons.extend(absent_group_counts)
     if lbl_redacted:
         block_reasons.append("identifier_or_secret_in_declared_label")
 
-    # Polarity check on declared_label
+    # Record-level declared_label binding across ALL record types and depths
+    for col_name, col_obj in (
+        ("inventory", inventory),
+        ("principals", principals),
+        ("groups", groups),
+        ("nodes", nodes),
+        ("grants", grants),
+        ("surfaces", surfaces),
+        ("queries", queries),
+    ):
+        if _audit_declared_labels_recursive(
+            col_obj,
+            col_name,
+            redactions=redactions,
+            block_reasons=block_reasons,
+            unknown_reasons=unknown_reasons,
+        ):
+            polarity_unknown = True
+
+    # Polarity check on top-level declared_label
     label_is_fav = _is_favourable_label(safe_lbl)
     if safe_lbl is not None and not lbl_redacted:
         pcls, prsn = _check_label_polarity(safe_lbl)

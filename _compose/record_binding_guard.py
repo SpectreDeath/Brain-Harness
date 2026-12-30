@@ -570,7 +570,12 @@ _EVIDENCE_BY_LABEL_RE = re.compile(
 )
 
 
-def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -> tuple[str, str] | None:
+def _check_declared_label_strict(
+    raw_txt: str,
+    *,
+    allow_slug_id: bool = False,
+    extra_allowed_tokens: tuple[str, ...] = (),
+) -> tuple[str, str] | None:
     """Closed-set polarity + identifier + degenerate check for labels. Returns ``(severity, reason)`` or None."""
     if contains_identifier_label(raw_txt):
         return ("block", "identifier_shaped_label")
@@ -591,6 +596,8 @@ def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -
             return ("block", "negated_label")
         if _EVIDENCE_BY_LABEL_RE.search(norm_cand.replace("_", " ").replace("-", " ")):
             return ("block", "evidence_by_label_refused")
+    if enc_detected:
+        return ("unknown", "encoded_label_refused")
     norm_lbl = normalize_surface(raw_txt)
     if _PLAIN_NEG_RE.search(norm_lbl):
         return ("block", "negated_label")
@@ -599,7 +606,8 @@ def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -
     mod = has_hedge_or_privative_modifier(mod_txt, allow_question_mark=False)
     if mod is not None:
         return ("unknown", f"label_modifier:{mod}")
-    extra = _CLOSED_LABEL_SLUG_TOKENS if (is_slug or allow_slug_id) else ()
+    base_extra = _CLOSED_LABEL_SLUG_TOKENS if (is_slug or allow_slug_id) else ()
+    extra = base_extra + tuple(extra_allowed_tokens)
     for cand in [mod_txt] + decoded_parts:
         pol = analyze_closed_polarity(
             cand,

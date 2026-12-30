@@ -574,3 +574,207 @@ def test_policy_floors_type_coercion_seals_and_redaction() -> None:
         assert pr["verification_mode"] == "source_rederived"
         with pytest.raises(rca.RoleCoverageAuditFailure):
             proj_fn(inflated)
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #1 residuals)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_unknown_surface_kind_closed_set_escape_blocked() -> None:
+    # Novel / held-out surface kinds declared covered + mutating=False MUST NOT complete.
+    for novel_kind in (
+        "terminal_exec",
+        "remote_shell",
+        "webhook_out",
+        "arbitrary_unlisted_exec_v9",
+        "mystery_rpc_bridge",
+        "shell-ish",
+        "c2hlbGw=",  # base64("shell")
+    ):
+        c = _clean_case()
+        s_bad = _mk_surface("s-novel", novel_kind, mutating=False, cov="covered")
+        c["surfaces"].append(s_bad)
+        c["inventory"] = _mk_inv(c["principals"], c["groups"], c["nodes"], c["grants"], c["surfaces"], c["queries"])
+        rep = rca.evaluate_role_coverage_audit(**c)
+        assert rep["verdict"] != rca.VERDICT_ACCESS_CONTROLLED, novel_kind
+        assert "s-novel" in rep["unknown_surfaces"], novel_kind
+        assert "s-novel" not in rep["surface_coverage"]["covered"], novel_kind
+        assert "s-novel" in rep["uncovered_mutating_surfaces"], novel_kind
+        assert rep["matrix_summary"]["unknown_cells"] >= len(c["principals"]), novel_kind
+        assert any("unknown_surface_kind:s-novel" in r for r in rep["reasons"]), novel_kind
+        assert any("surface_mutating_label_contradiction:s-novel" in x for x in rep["contradictions"]), novel_kind
+
+    # Benign known kinds still complete.
+    c_ok = _clean_case()
+    c_ok["surfaces"].append(_mk_surface("s-audit-ro", "audit_log_read", mutating=False, cov="covered"))
+    c_ok["surfaces"].append(_mk_surface("s-plug", "plugin_apply", mutating=True, cov="covered"))
+    c_ok["inventory"] = _mk_inv(c_ok["principals"], c_ok["groups"], c_ok["nodes"], c_ok["grants"], c_ok["surfaces"], c_ok["queries"])
+    assert rca.evaluate_role_coverage_audit(**c_ok)["verdict"] == rca.VERDICT_ACCESS_CONTROLLED
+
+
+def test_item0_record_level_declared_label_bound_and_encodings() -> None:
+    import base64
+    import quopri
+
+    bad_labels = [
+        "Quantum Banana",
+        "mostly_clean",
+        "effectively_verified",
+        "clean-ish",
+        "almost_covered",
+        "declared_done",
+        "self_declared",
+        "label_only",
+        "by_label",
+        "assumed_only",
+        "asserted_only",
+        base64.b64encode(b"Quantum Banana").decode("ascii"),
+        base64.b64encode(b"access_controlled_verified").decode("ascii"),
+        base64.b32encode(b"clean").decode("ascii"),
+        base64.b85encode(b"Quantum Banana").decode("ascii"),
+        quopri.encodestring(b"clean").decode("ascii").replace("clean", "=63=6c=65=61=6e"),
+        "=51=75=61=6e=74=75=6d=20Banana",
+        "&#99;lean",
+        "&#x76;erified",
+        "\uff43\uff4c\uff45\uff41\uff4e",  # fullwidth "clean"
+        "cl\u200bean",  # zero-width space
+        "v\u200berified",
+        "c l e a n",  # letter-spaced
+        "v e r i f i e d",
+        "%63%6c%65%61%6e",  # URL-encoded
+        "636c65616e",  # hex-encoded
+    ]
+
+    # Probe every record position (principal, group, node, grant, surface, query, inventory)
+    for bad in bad_labels:
+        c = _clean_case()
+        c["principals"][0] = _mk_principal("subject-1", "person", label=bad)
+        rep = rca.evaluate_role_coverage_audit(**c)
+        assert rep["verdict"] != rca.VERDICT_ACCESS_CONTROLLED, f"principal label escaped: {bad!r}"
+
+    for pos_name, mutate in (
+        ("group", lambda c, lbl: c["groups"].__setitem__(0, _mk_group("grp-readers", ["subject-1", "guest-1"], label=lbl))),
+        ("node", lambda c, lbl: c["nodes"].__setitem__(0, _mk_node("ws-root", kind="workspace", vis="inherited", label=lbl))),
+        ("grant", lambda c, lbl: c["grants"].__setitem__(0, _mk_grant("g-1", "grp-readers", "ws-root", "viewer", label=lbl))),
+        ("surface", lambda c, lbl: c["surfaces"].__setitem__(0, _mk_surface("s-roam", "roam_place", mutating=False, cov="covered", label=lbl))),
+        ("query", lambda c, lbl: c["queries"].__setitem__(0, _seal({**c["queries"][0], "declared_label": lbl}, rca.compute_query_seal, "query_seal"))),
+        ("inventory", lambda c, lbl: c.__setitem__("inventory", _seal({**c["inventory"], "declared_label": lbl}, rca.compute_inventory_seal, "inventory_seal"))),
+    ):
+        for bad in ("Quantum Banana", "mostly_clean", "cl\u200bean", "=63=6c=65=61=6e", "declared_done"):
+            c = _clean_case()
+            mutate(c, bad)
+            rep = rca.evaluate_role_coverage_audit(**c)
+            assert rep["verdict"] != rca.VERDICT_ACCESS_CONTROLLED, f"{pos_name} escaped: {bad!r}"
+
+    # Benign bound labels still complete
+    for ok_lbl in ("access_controlled_verified", "verified", "clean", "complete", "covered"):
+        c_ok = _clean_case()
+        c_ok["principals"][0] = _mk_principal("subject-1", "person", label=ok_lbl)
+        assert rca.evaluate_role_coverage_audit(**c_ok)["verdict"] == rca.VERDICT_ACCESS_CONTROLLED, ok_lbl
+
+
+def test_item0_service_ids_pass_and_real_identifiers_still_held() -> None:
+    # Benign service-style principal IDs pass
+    for sid in ("svc-1", "svc-a1", "svc-mcp", "svc-worker-2"):
+        c = _clean_case()
+        c["principals"].append(_mk_principal(sid, "person"))
+        c["inventory"] = _mk_inv(c["principals"], c["groups"], c["nodes"], c["grants"], c["surfaces"], c["queries"])
+        rep = rca.evaluate_role_coverage_audit(**c)
+        assert rep["verdict"] == rca.VERDICT_ACCESS_CONTROLLED, sid
+
+    # Real identifier and secret shapes still rejected / redacted
+    for bad_id in (
+        "svc-1.internal",
+        "svc-1@example.com",
+        "svc-1:8080",
+        "prod-svc-1",
+        "user-123",
+        "host-1",
+        "192.168.1.10",
+        "alice@example.com",
+        "/home/alice/key",
+        "ghp_" + "A" * 36,
+    ):
+        c = _clean_case()
+        c["principals"].append(_mk_principal(bad_id, "person"))
+        c["inventory"] = _mk_inv(c["principals"], c["groups"], c["nodes"], c["grants"], c["surfaces"], c["queries"])
+        with pytest.raises(rca.RoleCoverageAuditFailure):
+            rca.evaluate_role_coverage_audit(**c)
+
+
+def test_item0_unreachable_flag_never_removes_mutating_surface() -> None:
+    # Unreachable + uncovered shell MUST NOT complete!
+    c1 = _clean_case()
+    c1["surfaces"].append(_mk_surface("s-shell-unreach", "shell", mutating=True, reachable=False, cov="uncovered"))
+    c1["inventory"] = _mk_inv(c1["principals"], c1["groups"], c1["nodes"], c1["grants"], c1["surfaces"], c1["queries"])
+    r1 = rca.evaluate_role_coverage_audit(**c1)
+    assert r1["verdict"] == rca.VERDICT_BLOCKED
+    assert "s-shell-unreach" in r1["uncovered_mutating_surfaces"]
+    assert any("unverified_unreachable_mutating_surface:s-shell-unreach" in x for x in r1["reasons"])
+
+    # Even declared covered + reachable=False on mutating surface stays unknown (no offline reachability proof)
+    c2 = _clean_case()
+    c2["surfaces"].append(_mk_surface("s-shell-unreach-cov", "shell", mutating=True, reachable=False, cov="covered"))
+    c2["inventory"] = _mk_inv(c2["principals"], c2["groups"], c2["nodes"], c2["grants"], c2["surfaces"], c2["queries"])
+    r2 = rca.evaluate_role_coverage_audit(**c2)
+    assert r2["verdict"] == rca.VERDICT_UNKNOWN
+    assert any("unverified_unreachable_mutating_surface:s-shell-unreach-cov" in x for x in r2["reasons"])
+
+
+def test_item0_completeness_shape_probes() -> None:
+    # 1) Absent / zero denominator + whole-scope label -> unknown
+    for scope_lbl in ("whole_fleet", "entirefleet", "all_surfaces", "allsurfaces"):
+        c_no_inv = _clean_case()
+        c_no_inv["inventory"] = None
+        r_no_inv = rca.evaluate_role_coverage_audit(**c_no_inv, declared_scope=scope_lbl)
+        assert r_no_inv["verdict"] == rca.VERDICT_UNKNOWN, scope_lbl
+
+        c_zero = _clean_case()
+        c_zero["principals"] = []
+        c_zero["groups"] = []
+        c_zero["nodes"] = []
+        c_zero["grants"] = []
+        c_zero["surfaces"] = []
+        c_zero["queries"] = []
+        c_zero["inventory"] = _mk_inv([], [], [], [], [], [], scope=scope_lbl)
+        r_zero = rca.evaluate_role_coverage_audit(**c_zero, declared_scope=scope_lbl)
+        assert r_zero["verdict"] == rca.VERDICT_UNKNOWN, scope_lbl
+
+    # 2) Declared-vs-present mismatch both directions
+    for delta in (-1, +1):
+        c_m = _clean_case()
+        inv = dict(c_m["inventory"])
+        inv["declared_surface_count"] = len(c_m["surfaces"]) + delta
+        c_m["inventory"] = _seal(inv, rca.compute_inventory_seal, "inventory_seal")
+        r_m = rca.evaluate_role_coverage_audit(**c_m)
+        assert r_m["verdict"] == rca.VERDICT_BLOCKED, delta
+        assert any("inventory_count_mismatch:declared_surface_count" in x for x in r_m["contradictions"])
+
+    # 3) Absent / degenerate supporting counts (group declared_member_count=None on non-empty group)
+    c_grp = _clean_case()
+    c_grp["groups"] = [
+        _seal(
+            {
+                "schema": rca.GROUP_SCHEMA,
+                "group_id": "grp-readers",
+                "member_ids": ["subject-1", "guest-1"],
+                "declared_member_count": None,
+                "declared_label": None,
+            },
+            rca.compute_group_seal,
+            "group_seal",
+        )
+    ]
+    r_grp = rca.evaluate_role_coverage_audit(**c_grp)
+    assert r_grp["verdict"] == rca.VERDICT_UNKNOWN
+    assert any("absent_declared_member_count:grp-readers" in x for x in r_grp["reasons"])
+
+    # Absent supporting count on inventory
+    c_ac = _clean_case()
+    inv_ac = dict(c_ac["inventory"])
+    inv_ac["declared_grant_count"] = None
+    c_ac["inventory"] = _seal(inv_ac, rca.compute_inventory_seal, "inventory_seal")
+    r_ac = rca.evaluate_role_coverage_audit(**c_ac)
+    assert r_ac["verdict"] == rca.VERDICT_UNKNOWN
+    assert "absent_declared_grant_count" in r_ac["reasons"]
