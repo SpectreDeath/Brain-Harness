@@ -80,6 +80,11 @@ from .secret_shape_guard import (
     redact_identifier_label as _shared_redact_identifier_label,
     scan_secret_shapes as _shared_scan_secret_shapes,
 )
+from .verdict_shape_guard import (
+    DenominatorSpec,
+    VerdictShapeViolation,
+    check_verdict_shape,
+)
 
 # ---------------------------------------------------------------------------
 # Schemas, seal prefixes, constants, closed enums
@@ -1299,6 +1304,8 @@ def _reconcile_inventory(
 
     if inventory is None:
         unknown_r.append("absent_inventory")
+        if isinstance(declared_scope, str) and is_fleet_whole_scope(declared_scope) and not surface_states:
+            unknown_r.append("whole_scope_label_with_zero_denominator")
         return None, unknown_r, block_r, out_of_inv, contradictions
     if not isinstance(inventory, Mapping):
         raise HotReloadTxFailure("type_error", "inventory must be mapping or null")
@@ -1990,14 +1997,226 @@ def evaluate_hot_reload_tx(
 # ---------------------------------------------------------------------------
 
 
+_REQUIRED_REPORT_COUNT_KEYS: frozenset[str] = frozenset(
+    {
+        "surfaces_total",
+        "surfaces_old_version",
+        "surfaces_new_version",
+        "surfaces_unknown_version",
+        "sessions_total",
+        "sessions_old_version",
+        "sessions_new_version",
+        "sessions_unknown_version",
+        "state_objects_total",
+        "state_migrated_count",
+        "state_dropped_declared_count",
+        "state_dropped_undeclared_count",
+        "state_unknown_count",
+        "inflight_calls_total",
+        "inflight_completed_on_old_count",
+        "inflight_migrated_count",
+        "inflight_aborted_declared_count",
+        "inflight_unknown_count",
+        "cross_version_mismatches_count",
+        "contradictions_count",
+        "stale_records_count",
+        "out_of_inventory_count",
+        "duplicate_items_count",
+        "secret_redactions_count",
+    }
+)
+
+_COMPLETE_PHASES_BY_VERDICT: dict[str, frozenset[str]] = {
+    VERDICT_RELOADED: frozenset({"committed"}),
+    VERDICT_NOOP: frozenset({"committed", "rolled_back"}),
+    VERDICT_ROLLBACK_COMPLETE: frozenset({"rolled_back"}),
+}
+
+_DENOMINATOR_SPECS: tuple[DenominatorSpec, ...] = (
+    DenominatorSpec(
+        section="surface_version_summary",
+        total_key="total",
+        component_keys=("old_version", "new_version", "unknown"),
+        require_positive_when_complete=True,
+        require_zero_keys_when_complete=("unknown",),
+    ),
+    DenominatorSpec(
+        section="session_version_summary",
+        total_key="total",
+        component_keys=("old_version", "new_version", "unknown"),
+        require_zero_keys_when_complete=("unknown",),
+    ),
+    DenominatorSpec(
+        section="inflight_version_summary",
+        total_key="total",
+        component_keys=("old_version", "new_version", "unknown"),
+        require_zero_keys_when_complete=("unknown",),
+    ),
+    DenominatorSpec(
+        section="state_denominator",
+        total_key="state_in",
+        component_keys=("migrated", "dropped_declared", "dropped_undeclared", "unknown"),
+        require_zero_keys_when_complete=("dropped_undeclared", "unknown"),
+    ),
+    DenominatorSpec(
+        section="inflight_denominator",
+        total_key="total",
+        component_keys=("completed_on_old", "migrated", "aborted_declared", "unknown"),
+        require_zero_keys_when_complete=("unknown", "cross_version_mismatches"),
+    ),
+)
+
+_SUMMARY_COUNT_BINDINGS: tuple[tuple[str, str, str], ...] = (
+    ("surfaces_total", "surface_version_summary", "total"),
+    ("surfaces_old_version", "surface_version_summary", "old_version"),
+    ("surfaces_new_version", "surface_version_summary", "new_version"),
+    ("surfaces_unknown_version", "surface_version_summary", "unknown"),
+    ("sessions_total", "session_version_summary", "total"),
+    ("sessions_old_version", "session_version_summary", "old_version"),
+    ("sessions_new_version", "session_version_summary", "new_version"),
+    ("sessions_unknown_version", "session_version_summary", "unknown"),
+    ("state_objects_total", "state_denominator", "state_in"),
+    ("state_migrated_count", "state_denominator", "migrated"),
+    ("state_dropped_declared_count", "state_denominator", "dropped_declared"),
+    ("state_dropped_undeclared_count", "state_denominator", "dropped_undeclared"),
+    ("state_unknown_count", "state_denominator", "unknown"),
+    ("inflight_calls_total", "inflight_denominator", "total"),
+    ("inflight_completed_on_old_count", "inflight_denominator", "completed_on_old"),
+    ("inflight_migrated_count", "inflight_denominator", "migrated"),
+    ("inflight_aborted_declared_count", "inflight_denominator", "aborted_declared"),
+    ("inflight_unknown_count", "inflight_denominator", "unknown"),
+    ("cross_version_mismatches_count", "inflight_denominator", "cross_version_mismatches"),
+)
+
+_LIST_COUNT_BINDINGS: tuple[tuple[str, str], ...] = (
+    ("cross_version_mismatches_count", "cross_version_mismatches"),
+    ("contradictions_count", "contradictions"),
+    ("stale_records_count", "stale_records"),
+    ("out_of_inventory_count", "out_of_inventory_items"),
+    ("duplicate_items_count", "duplicate_items"),
+    ("secret_redactions_count", "secret_redactions"),
+)
+
+
+def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
+    """Mechanism-level cross-check of verdict vs phase, denominators, and records."""
+    verdict = report.get("verdict")
+    tx_kind = report.get("tx_kind")
+    tx_phase = report.get("tx_phase")
+    replay_status = report.get("replay_status")
+    consent_status = report.get("consent_status")
+    ssum = report.get("surface_version_summary") if isinstance(report.get("surface_version_summary"), Mapping) else {}
+    sesum = report.get("session_version_summary") if isinstance(report.get("session_version_summary"), Mapping) else {}
+    widening = report.get("access_widening_diff") if isinstance(report.get("access_widening_diff"), Mapping) else {}
+    rollback_r = report.get("rollback_reconciliation") if isinstance(report.get("rollback_reconciliation"), Mapping) else {}
+    decl_lbl = report.get("declared_label")
+
+    complete_preds: list[tuple[str, bool]] = []
+    if verdict in COMPLETE_VERDICTS:
+        complete_preds.extend(
+            [
+                ("no_mixed_surface_versions", not (ssum.get("old_version", 0) > 0 and ssum.get("new_version", 0) > 0)),
+                ("no_mixed_session_versions", not (sesum.get("old_version", 0) > 0 and sesum.get("new_version", 0) > 0)),
+                ("no_reserved_name_collision", report.get("reserved_name_collision") is False),
+                ("not_mutated_replay", replay_status != "mutated_replay_blocked"),
+                ("label_not_redacted", report.get("declared_label_redacted") is False),
+                ("valid_consent_status", consent_status == "valid_bound"),
+                (
+                    "widening_consented_if_present",
+                    (widening.get("has_widening") is False)
+                    or (widening.get("has_widening") is True and widening.get("approved_by_consent") is True),
+                ),
+            ]
+        )
+        if isinstance(decl_lbl, str) and decl_lbl.strip():
+            pcls, _ = _check_label_polarity(decl_lbl)
+            complete_preds.append(("declared_label_closed_affirmed", pcls == "clean"))
+        if verdict == VERDICT_RELOADED:
+            complete_preds.extend(
+                [
+                    ("tx_kind_reload", tx_kind == "reload"),
+                    ("tx_phase_committed", tx_phase == "committed"),
+                    ("all_surfaces_on_new_version", ssum.get("old_version") == 0 and ssum.get("new_version") == ssum.get("total")),
+                    ("replay_not_noop", replay_status != "noop_identical_replay"),
+                ]
+            )
+        elif verdict == VERDICT_NOOP:
+            complete_preds.extend(
+                [
+                    ("tx_kind_valid", tx_kind in TX_KINDS),
+                    ("replay_is_noop", replay_status == "noop_identical_replay"),
+                ]
+            )
+        elif verdict == VERDICT_ROLLBACK_COMPLETE:
+            complete_preds.extend(
+                [
+                    ("tx_kind_rollback", tx_kind == "rollback"),
+                    ("tx_phase_rolled_back", tx_phase == "rolled_back"),
+                    ("rollback_contract_restored", rollback_r.get("contract_restored") is True),
+                    ("rollback_state_restored", rollback_r.get("state_restored") is True),
+                ]
+            )
+
+    try:
+        check_verdict_shape(
+            report,
+            allowed_verdicts=VERDICTS,
+            complete_verdicts=COMPLETE_VERDICTS,
+            required_count_keys=_REQUIRED_REPORT_COUNT_KEYS,
+            phase_key="tx_phase",
+            allowed_phases=TX_PHASES,
+            allowed_complete_phases_by_verdict=_COMPLETE_PHASES_BY_VERDICT,
+            summary_bindings=_SUMMARY_COUNT_BINDINGS,
+            list_count_bindings=_LIST_COUNT_BINDINGS,
+            denominator_specs=_DENOMINATOR_SPECS,
+            required_positive_counts_when_complete=frozenset({"surfaces_total"}),
+            zero_required_counts_when_complete=frozenset(
+                {
+                    "cross_version_mismatches_count",
+                    "contradictions_count",
+                    "stale_records_count",
+                    "state_dropped_undeclared_count",
+                    "state_unknown_count",
+                    "inflight_unknown_count",
+                    "surfaces_unknown_version",
+                    "sessions_unknown_version",
+                    "out_of_inventory_count",
+                    "duplicate_items_count",
+                    "secret_redactions_count",
+                }
+            ),
+            require_empty_lists_when_complete=frozenset(
+                {
+                    "reasons",
+                    "cross_version_mismatches",
+                    "contradictions",
+                    "stale_records",
+                    "out_of_inventory_items",
+                    "duplicate_items",
+                    "secret_redactions",
+                }
+            ),
+            require_non_null_when_complete=frozenset(
+                {"tx_id", "policy_seal", "inventory_seal", "tx_seal"}
+            ),
+            complete_predicates=complete_preds,
+        )
+    except VerdictShapeViolation as exc:
+        raise HotReloadTxFailure(exc.code, exc.reason) from exc
+
+
 def verify_report_seal_and_rederive(
     report: Mapping[str, Any],
     *,
     source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Verify seal and either re-derive from source or cross-check summary vs items.
+    """Verify seal and either re-derive from source or cross-check verdict vs shape.
 
-    Never raises raw ``KeyError`` on missing seal/fields.
+    Never raises raw ``KeyError`` on missing seal/fields. A valid seal proves
+    the record was not edited after sealing; it never proves the verdict matches
+    the shape — ``_cross_check_report_verdict_and_shape`` always runs before
+    any export or projection surface (KG, portal_hub, model_gateway,
+    policy_compile, or any unnamed caller).
     """
     if not isinstance(report, Mapping):
         raise HotReloadTxFailure("type_error", "report must be a mapping")
@@ -2015,67 +2234,8 @@ def verify_report_seal_and_rederive(
     if supplied_seal != expected_seal:
         raise HotReloadTxFailure("invalid_seal", "report_seal mismatch (tampered or forged report)")
 
-    counts = report.get("counts")
-    ssum = report.get("surface_version_summary")
-    sesum = report.get("session_version_summary")
-    sdenom = report.get("state_denominator")
-    idenom = report.get("inflight_denominator")
-    if not all(isinstance(x, Mapping) for x in (counts, ssum, sesum, sdenom, idenom)):
-        raise HotReloadTxFailure("malformed_report", "summary/denominator sections must be mappings")
-    for ck, cv in counts.items():
-        if type(cv) is not int or cv < 0:
-            raise HotReloadTxFailure("malformed_report", f"counts.{ck} must be non-negative strict int")
-
-    # Cross-check summary counts against per-section records
-    if counts.get("surfaces_total") != ssum.get("total"):
-        raise HotReloadTxFailure("summary_mismatch", "counts.surfaces_total != surface_version_summary.total")
-    if (ssum.get("old_version", -1) + ssum.get("new_version", -1) + ssum.get("unknown", -1)) != ssum.get("total", -2):
-        raise HotReloadTxFailure("summary_mismatch", "surface_version_summary does not reconcile")
-    if counts.get("sessions_total") != sesum.get("total"):
-        raise HotReloadTxFailure("summary_mismatch", "counts.sessions_total != session_version_summary.total")
-    if (sesum.get("old_version", -1) + sesum.get("new_version", -1) + sesum.get("unknown", -1)) != sesum.get("total", -2):
-        raise HotReloadTxFailure("summary_mismatch", "session_version_summary does not reconcile")
-    if (
-        sdenom.get("migrated", -1)
-        + sdenom.get("dropped_declared", -1)
-        + sdenom.get("dropped_undeclared", -1)
-        + sdenom.get("unknown", -1)
-    ) != sdenom.get("state_in", -2):
-        raise HotReloadTxFailure("summary_mismatch", "state_denominator does not reconcile")
-    if counts.get("state_objects_total") != sdenom.get("state_in"):
-        raise HotReloadTxFailure("summary_mismatch", "counts.state_objects_total != state_denominator.state_in")
-    if (
-        idenom.get("completed_on_old", -1)
-        + idenom.get("migrated", -1)
-        + idenom.get("aborted_declared", -1)
-        + idenom.get("unknown", -1)
-    ) != idenom.get("total", -2):
-        raise HotReloadTxFailure("summary_mismatch", "inflight_denominator does not reconcile")
-    if counts.get("inflight_calls_total") != idenom.get("total"):
-        raise HotReloadTxFailure("summary_mismatch", "counts.inflight_calls_total != inflight_denominator.total")
-    if counts.get("cross_version_mismatches_count") != len(report.get("cross_version_mismatches") or []):
-        raise HotReloadTxFailure("summary_mismatch", "counts.cross_version_mismatches_count mismatch")
-    if counts.get("contradictions_count") != len(report.get("contradictions") or []):
-        raise HotReloadTxFailure("summary_mismatch", "counts.contradictions_count mismatch")
-    if counts.get("stale_records_count") != len(report.get("stale_records") or []):
-        raise HotReloadTxFailure("summary_mismatch", "counts.stale_records_count mismatch")
-    if counts.get("out_of_inventory_count") != len(report.get("out_of_inventory_items") or []):
-        raise HotReloadTxFailure("summary_mismatch", "counts.out_of_inventory_count mismatch")
-    if counts.get("duplicate_items_count") != len(report.get("duplicate_items") or []):
-        raise HotReloadTxFailure("summary_mismatch", "counts.duplicate_items_count mismatch")
-
-    if report.get("verdict") in COMPLETE_VERDICTS and (
-        counts.get("cross_version_mismatches_count", 1) > 0
-        or counts.get("contradictions_count", 1) > 0
-        or counts.get("stale_records_count", 1) > 0
-        or counts.get("state_dropped_undeclared_count", 1) > 0
-        or counts.get("state_unknown_count", 1) > 0
-        or counts.get("inflight_unknown_count", 1) > 0
-        or counts.get("surfaces_unknown_version", 1) > 0
-        or counts.get("sessions_unknown_version", 1) > 0
-        or (ssum.get("old_version", 0) > 0 and ssum.get("new_version", 0) > 0)
-    ):
-        raise HotReloadTxFailure("verdict_contradiction", "re-sealed clean verdict contradicts summary records")
+    # Mechanism-level verdict-vs-phase/denominator/summary/item cross-check.
+    _cross_check_report_verdict_and_shape(report)
 
     if source is not None:
         if not isinstance(source, Mapping):

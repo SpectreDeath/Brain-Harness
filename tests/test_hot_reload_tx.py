@@ -807,3 +807,158 @@ def test_policy_floors_type_coercion_seals_kg_and_projections() -> None:
     r_dup = hrtx.evaluate_hot_reload_tx(**c_dup)
     assert "surface:S-HUB" in r_dup["duplicate_items"]
     assert r_dup["verdict"] != hrtx.VERDICT_RELOADED
+
+
+def test_item0_resealed_verdict_flips_rejected_on_all_surfaces() -> None:
+    """Permanent negative test for PiRoam #2 residual (resealed verdict flips)."""
+    # Unnamed projection surface gated by the same shared verifier.
+    def _unnamed_projection(rep: dict) -> dict:
+        ver = hrtx.verify_report_seal_and_rederive(rep)
+        return {"surface": "unnamed_audit_sink", "verdict": rep["verdict"], "verification_mode": ver["verification_mode"]}
+
+    surfaces = (
+        ("verify", lambda r: hrtx.verify_report_seal_and_rederive(r)),
+        ("kg_triples", lambda r: hrtx.export_hrtx_kg_triples(r)),
+        ("portal_hub", lambda r: hrtx.project_to_portal_hub(r)),
+        ("model_gateway", lambda r: hrtx.project_to_model_gateway(r)),
+        ("policy_compile", lambda r: hrtx.project_to_policy_compile(r)),
+        ("unnamed_projection", _unnamed_projection),
+    )
+
+    # Partial hot-reload report (tx_phase: partially_applied, mixed versions)
+    c_partial = _clean_case()
+    c_partial["transaction"] = _mk_tx(phase="partially_applied")
+    c_partial["surface_states"] = [
+        _mk_surf("s-hub", ver="old_version", digest=DIG_OLD),
+        _mk_surf("s-gw", ver="new_version", digest=DIG_NEW),
+    ]
+    _re_inv(c_partial)
+    r_partial = hrtx.evaluate_hot_reload_tx(**c_partial)
+    assert r_partial["tx_phase"] == "partially_applied"
+    assert r_partial["verdict"] == hrtx.VERDICT_PARTIAL
+
+    # Partial with reasons cleared & surface counts scrubbed but tx_phase still partially_applied
+    r_partial_scrubbed = copy.deepcopy(r_partial)
+    r_partial_scrubbed["reasons"] = []
+    r_partial_scrubbed["surface_version_summary"]["old_version"] = 0
+    r_partial_scrubbed["surface_version_summary"]["new_version"] = 2
+    r_partial_scrubbed["counts"]["surfaces_old_version"] = 0
+    r_partial_scrubbed["counts"]["surfaces_new_version"] = 2
+
+    # Absent inventory (unknown_incomplete) report
+    c_no_inv = _clean_case()
+    c_no_inv["inventory"] = None
+    r_no_inv = hrtx.evaluate_hot_reload_tx(**c_no_inv)
+    assert r_no_inv["verdict"] == hrtx.VERDICT_UNKNOWN
+
+    # Prepared (crash mid-swap) report
+    c_prep = _clean_case()
+    c_prep["transaction"] = _mk_tx(phase="prepared")
+    r_prep = hrtx.evaluate_hot_reload_tx(**c_prep)
+    assert r_prep["verdict"] == hrtx.VERDICT_PARTIAL
+
+    for _base_name, base_rep in (
+        ("partially_applied", r_partial),
+        ("partially_applied_scrubbed", r_partial_scrubbed),
+        ("absent_inventory", r_no_inv),
+        ("prepared_uncommitted", r_prep),
+    ):
+        for fake_verdict in sorted(hrtx.COMPLETE_VERDICTS):
+            flipped = copy.deepcopy(base_rep)
+            flipped["verdict"] = fake_verdict
+            flipped["report_seal"] = hrtx.compute_report_seal(flipped)
+            for _sname, sfn in surfaces:
+                with pytest.raises(hrtx.HotReloadTxFailure, match="verdict_contradiction"):
+                    sfn(flipped)
+
+    # Benign resealed-identical report still exports cleanly on every surface.
+    r_ok = hrtx.evaluate_hot_reload_tx(**_clean_case())
+    r_ok_resealed = copy.deepcopy(r_ok)
+    r_ok_resealed["report_seal"] = hrtx.compute_report_seal(r_ok_resealed)
+    for sname, sfn in surfaces:
+        out = sfn(r_ok_resealed)
+        assert out["verdict"] == hrtx.VERDICT_RELOADED, sname
+        assert out["verification_mode"] == "seal_and_shape_only_not_source_rederived", sname
+
+
+def test_item0_completeness_shape_and_bidirectional_summary_probes() -> None:
+    """Permanent completeness-shape probes required by PiRoam #3 Item 0."""
+    # 1. Absent/zero denominator + whole-scope label = unknown
+    c_abs = _clean_case()
+    c_abs["inventory"] = None
+    c_abs["surface_states"] = []
+    c_abs["declared_scope"] = "whole_fleet"
+    r_abs = hrtx.evaluate_hot_reload_tx(**c_abs)
+    assert r_abs["verdict"] == hrtx.VERDICT_UNKNOWN
+    assert "whole_scope_label_with_zero_denominator" in r_abs["reasons"]
+
+    c_zero = _clean_case()
+    c_zero["surface_states"] = []
+    c_zero["declared_scope"] = "entirefleet"
+    _re_inv(c_zero)
+    r_zero = hrtx.evaluate_hot_reload_tx(**c_zero)
+    assert r_zero["verdict"] == hrtx.VERDICT_UNKNOWN
+    assert "zero_denominator_declared_surface_count" in r_zero["reasons"]
+    assert "whole_scope_label_with_zero_denominator" in r_zero["reasons"]
+
+    # 2. Declared-vs-present mismatch both directions
+    c_more_decl = _clean_case()
+    inv_hi = copy.deepcopy(c_more_decl["inventory"])
+    inv_hi["declared_surface_count"] = 3
+    inv_hi["inventory_seal"] = hrtx.compute_inventory_seal(inv_hi)
+    c_more_decl["inventory"] = inv_hi
+    r_hi = hrtx.evaluate_hot_reload_tx(**c_more_decl)
+    assert r_hi["verdict"] not in hrtx.COMPLETE_VERDICTS
+    assert any("incomplete_declared_surface_count" in x for x in r_hi["reasons"])
+
+    c_less_decl = _clean_case()
+    inv_lo = copy.deepcopy(c_less_decl["inventory"])
+    inv_lo["declared_surface_count"] = 1
+    inv_lo["inventory_seal"] = hrtx.compute_inventory_seal(inv_lo)
+    c_less_decl["inventory"] = inv_lo
+    r_lo = hrtx.evaluate_hot_reload_tx(**c_less_decl)
+    assert r_lo["verdict"] == hrtx.VERDICT_BLOCKED
+    assert any("excess_undeclared_declared_surface_count" in x for x in r_lo["reasons"])
+
+    # 3. Evidence-by-label and alias variants refused
+    for ev_lbl in (
+        "evidence_by_label",
+        "declared_done",
+        "verified_by_proxy",
+        "self_attested",
+        "label_only",
+        "assumed_clean",
+        "by_alias",
+        "self_declared_verified",
+    ):
+        c_ev = _clean_case()
+        c_ev["declared_label"] = ev_lbl
+        r_ev = hrtx.evaluate_hot_reload_tx(**c_ev)
+        assert r_ev["verdict"] not in hrtx.COMPLETE_VERDICTS, repr(ev_lbl)
+
+    # 4. Bidirectional summary vs counts & list lengths on resealed reports
+    r_ok = hrtx.evaluate_hot_reload_tx(**_clean_case())
+    for _mut_desc, mutate in (
+        ("counts_surfaces_new_gt_summary", lambda d: d["counts"].__setitem__("surfaces_new_version", 3)),
+        ("counts_surfaces_new_lt_summary", lambda d: d["counts"].__setitem__("surfaces_new_version", 1)),
+        ("summary_new_gt_counts", lambda d: d["surface_version_summary"].__setitem__("new_version", 3)),
+        ("summary_reconciled_lied", lambda d: d["state_denominator"].__setitem__("reconciled", False)),
+        ("list_gt_counts", lambda d: d["contradictions"].append("phantom_conflict")),
+        ("counts_gt_list", lambda d: d["counts"].__setitem__("secret_redactions_count", 1)),
+        ("missing_supporting_count", lambda d: d["counts"].pop("inflight_migrated_count")),
+        ("bool_supporting_count", lambda d: d["counts"].__setitem__("state_migrated_count", True)),
+        ("float_supporting_count", lambda d: d["counts"].__setitem__("state_migrated_count", 2.0)),
+        ("neg_supporting_count", lambda d: d["counts"].__setitem__("state_migrated_count", -1)),
+        ("huge_supporting_count", lambda d: d["counts"].__setitem__("state_migrated_count", 10**400)),
+        ("zero_surfaces_complete", lambda d: (
+            d["surface_version_summary"].update({"old_version": 0, "new_version": 0, "unknown": 0, "total": 0}),
+            d["counts"].update({"surfaces_total": 0, "surfaces_old_version": 0, "surfaces_new_version": 0, "surfaces_unknown_version": 0}),
+        )),
+    ):
+        bad = copy.deepcopy(r_ok)
+        mutate(bad)
+        bad["report_seal"] = hrtx.compute_report_seal(bad)
+        with pytest.raises(hrtx.HotReloadTxFailure):
+            hrtx.export_hrtx_kg_triples(bad)
+        with pytest.raises(hrtx.HotReloadTxFailure):
+            hrtx.project_to_portal_hub(bad)
