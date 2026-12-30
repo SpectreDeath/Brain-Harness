@@ -2395,6 +2395,73 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "explicit_format_binding": SurfaceBindingContract(
+        surface="explicit_format_binding",
+        complete_verdicts=frozenset({"format_binding_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("documents", "declared_formats", "determinations", "downstream_provenance"),
+        collections=(
+            RecordShapeSpec(
+                collection="documents",
+                id_field="document_id",
+                identity_fields=("label", "declared_format", "determination", "source_digest", "expected_digest"),
+                label_field="label",
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("document_id", "label"),
+                        extra_allowed_terms=(
+                            "format", "formats", "binding", "bindings", "bound", "explicit",
+                            "explicitly", "extension", "sniffed", "sniff", "shape", "check",
+                            "checked", "parsed", "document", "documents", "digest", "provenance",
+                            "downstream", "node", "nodes", "reconciled", "zero", "complete",
+                            "faithful", "clean", "consistent", "json", "toml", "csv", "xml",
+                            "ini", "contradiction", "unknown", "ambient", "default", "stale",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec("declared_format", frozenset({"json", "xml", "csv", "ini", "toml"}), required=True),
+                    StateEnumSpec("determination", frozenset({"explicit"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_document_ids",
+            ),
+            RecordShapeSpec(
+                collection="declared_formats",
+                id_field="format_record_id",
+                identity_fields=("format_name",),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("format_name", frozenset({"json", "xml", "csv", "ini", "toml"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_declared_format_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="determinations",
+                id_field="determination_id",
+                identity_fields=("determination", "declared_format"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("determination", frozenset({"explicit"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_determination_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="downstream_provenance",
+                id_field="provenance_id",
+                identity_fields=("downstream_surface", "source_digest", "declared_format", "determination", "format_binding_seal"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_downstream_provenance_ids",
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
