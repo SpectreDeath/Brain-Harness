@@ -1000,3 +1000,88 @@ def test_item0_secret_or_home_path_label_demotes_verdict(field_target: str, bad_
     assert rep["counts"]["secret_redactions_count"] >= 1
     assert bad_val not in str(rep)
     assert any("secret_or_identifier_in_record" in v for v in rep["binding_violations"])
+
+
+# ---------------------------------------------------------------------------
+# Item 0 (trend3 #1) — duplicate presence collapse & reconciliation
+# ---------------------------------------------------------------------------
+
+
+def _re_inv_mpc(src: dict[str, Any]) -> None:
+    src["inventory"] = _mk_inv(
+        src["participants"],
+        src["replicas"],
+        src["operations"],
+        src["conflicts"],
+        src["views"],
+        src["inventory"]["declared_item_ids"],
+        src["mentions"],
+        src["presence"],
+        seqs=src["inventory"]["declared_sequence_numbers"],
+        scope=src["declared_scope"],
+    )
+
+
+def test_item0_presence_contradictory_joined_left_both_orders_blocked() -> None:
+    for first, second in (("joined", "left"), ("left", "joined")):
+        src = _base_complete_source()
+        src["presence"][0] = _mk_presence("prs-1", "subject-1", hb=T_LIVE, claimed_state=first, reported_in_count=True)
+        src["presence"].append(_mk_presence("prs-1b", "subject-1", hb=T_LIVE, claimed_state=second, reported_in_count=True))
+        _re_inv_mpc(src)
+        rep = mpc.evaluate_multiplayer_convergence(**src)
+        assert rep["verdict"] == mpc.VERDICT_BLOCKED, (first, second)
+        assert any("duplicate_contradictory_presence" in v for v in rep["presence_violations"])
+        assert rep["presence_denominator"]["unknown"] >= 1
+
+
+def test_item0_presence_three_way_alias_and_hidden_duplicate_blocked() -> None:
+    # Three-way duplicate with different states
+    src3 = _base_complete_source()
+    src3["presence"].append(_mk_presence("prs-1b", "subject-1", hb=T_LIVE, claimed_state="joined", reported_in_count=True))
+    src3["presence"].append(_mk_presence("prs-1c", "subject-1", hb=T_LIVE, claimed_state="left", reported_in_count=True))
+    _re_inv_mpc(src3)
+    rep3 = mpc.evaluate_multiplayer_convergence(**src3)
+    assert rep3["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("duplicate_contradictory_presence" in v for v in rep3["presence_violations"])
+
+    # Duplicate under participant alias/id variant with contradictory heartbeat
+    src_al = _base_complete_source()
+    src_al["presence"].append(_mk_presence("prs-alias", "SUBJECT_1", hb="2026-12-30T11:55:00Z", claimed_state="idle", reported_in_count=True))
+    _re_inv_mpc(src_al)
+    rep_al = mpc.evaluate_multiplayer_convergence(**src_al)
+    assert rep_al["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("duplicate_contradictory_presence" in v for v in rep_al["presence_violations"])
+
+    # Hidden participant contradictory duplicate blocked
+    src_h = _base_complete_source()
+    src_h["presence"].append(_mk_presence("prs-3b", "hidden-1", hb=T_LIVE, claimed_state="left", reported_in_count=False))
+    _re_inv_mpc(src_h)
+    rep_h = mpc.evaluate_multiplayer_convergence(**src_h)
+    assert rep_h["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("duplicate_contradictory_presence" in v for v in rep_h["presence_violations"])
+
+
+def test_item0_presence_exact_duplicates_dedupe_without_padding_counts() -> None:
+    # Exact duplicate with same presence_id completes with unchanged counts
+    src_same = _base_complete_source()
+    src_same["presence"].append(dict(src_same["presence"][0]))
+    rep_same = mpc.evaluate_multiplayer_convergence(**src_same)
+    assert rep_same["verdict"] == mpc.VERDICT_COMPLETE
+    assert rep_same["counts"]["presence_total"] == 3
+    assert rep_same["presence_denominator"]["joined"] == 3
+
+    # Exact duplicate with different presence_id (identical in every reconciled field) dedupes without padding counts
+    src_diff_id = _base_complete_source()
+    src_diff_id["presence"].append(_mk_presence("prs-1-dup", "subject-1", hb=T_LIVE, claimed_state="joined", reported_in_count=True))
+    _re_inv_mpc(src_diff_id)
+    rep_diff = mpc.evaluate_multiplayer_convergence(**src_diff_id)
+    assert rep_diff["verdict"] == mpc.VERDICT_COMPLETE
+    assert rep_diff["counts"]["presence_total"] == 3
+    assert rep_diff["presence_denominator"]["joined"] == 3
+
+    # Differing presence_id duplicate with same presence_id key (contradictory) is blocked
+    src_coll = _base_complete_source()
+    src_coll["presence"].append(_mk_presence("prs-1", "subject-1", hb=T_LIVE, claimed_state="left", reported_in_count=True))
+    rep_coll = mpc.evaluate_multiplayer_convergence(**src_coll)
+    assert rep_coll["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("contradictory_duplicate_presence" in v for v in rep_coll["presence_violations"])

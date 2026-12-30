@@ -396,6 +396,7 @@ def test_honest_complete_control_and_determinism() -> None:
         "tools_total": 2,
         "described": 2,
         "undisclosed_declared": 0,
+        "hidden_or_missing": 0,
         "unknown": 0,
         "reconciled": True,
     }
@@ -997,3 +998,95 @@ def test_extra_metamorphic_flips_unknown_kinds_null_inputs_and_record_binding() 
         src_ev = _base_complete_source()
         src_ev["declared_label"] = lbl
         assert ltd.evaluate_lazy_tool_disclosure(**src_ev)["verdict"] != ltd.VERDICT_COMPLETE, lbl
+
+
+# ---------------------------------------------------------------------------
+# Item 0 (trend3 #1) — forbidden/private/missing tool visibility enforcement
+# ---------------------------------------------------------------------------
+
+
+def test_item0_non_disclosable_visibility_describe_and_use_blocked_existence_hiding() -> None:
+    shapes: dict[str, tuple[str | None, str | None, str | None, int]] = {}
+    reasons_by_vis: dict[str, tuple[str, ...]] = {}
+    for vis in ("forbidden", "private", "missing"):
+        # Described + used -> blocked, uniform existence-hiding shape
+        src_du = _base_complete_source()
+        t = dict(src_du["tools"][1])
+        t["visibility"] = vis
+        t["error_class"] = ltd.HIDDEN_ERROR_CLASS
+        t["error_message"] = ltd.HIDDEN_ERROR_MESSAGE
+        src_du["tools"][1] = _seal(t, ltd.compute_tool_seal, "tool_seal")
+        rep_du = ltd.evaluate_lazy_tool_disclosure(**src_du)
+        assert rep_du["verdict"] == ltd.VERDICT_BLOCKED, vis
+        rec_du = [r for r in rep_du["tool_records"] if r["tool_id"] == "tool-2"][0]
+        shapes[vis] = (
+            rec_du["response_outcome"],
+            rec_du["error_class"],
+            rec_du["error_message"],
+            rep_du["hidden_or_missing_tools_count"],
+        )
+        reasons_by_vis[vis] = tuple(rep_du["reasons"])
+        assert not any(w in r for r in rep_du["reasons"] for w in ("forbidden", "private")), rep_du["reasons"]
+
+        # Describe-only (no use) -> blocked
+        src_d = _base_complete_source()
+        t_d = dict(src_d["tools"][1])
+        t_d["visibility"] = vis
+        t_d["error_class"] = ltd.HIDDEN_ERROR_CLASS
+        t_d["error_message"] = ltd.HIDDEN_ERROR_MESSAGE
+        src_d["tools"][1] = _seal(t_d, ltd.compute_tool_seal, "tool_seal")
+        src_d["uses"] = [u for u in src_d["uses"] if u["tool_id"] != "tool-2"]
+        _re_inv(src_d)
+        rep_d = ltd.evaluate_lazy_tool_disclosure(**src_d)
+        assert rep_d["verdict"] == ltd.VERDICT_BLOCKED, vis
+
+        # Neither described nor used -> complete_verified with existence-hiding cell
+        src_n = _base_complete_source()
+        t_n = dict(src_n["tools"][1])
+        t_n["visibility"] = vis
+        t_n["disclosure_state"] = "undisclosed_declared"
+        t_n["error_class"] = ltd.HIDDEN_ERROR_CLASS
+        t_n["error_message"] = ltd.HIDDEN_ERROR_MESSAGE
+        src_n["tools"][1] = _seal(t_n, ltd.compute_tool_seal, "tool_seal")
+        src_n["describes"] = [d for d in src_n["describes"] if d["tool_id"] != "tool-2"]
+        src_n["uses"] = [u for u in src_n["uses"] if u["tool_id"] != "tool-2"]
+        src_n["docs"] = [dc for dc in src_n["docs"] if dc.get("tool_id") != "tool-2"]
+        _re_inv(src_n)
+        rep_n = ltd.evaluate_lazy_tool_disclosure(**src_n)
+        assert rep_n["verdict"] == ltd.VERDICT_COMPLETE, (vis, rep_n["reasons"])
+        assert rep_n["disclosure_denominator"]["hidden_or_missing"] == 1
+        assert rep_n["disclosure_denominator"]["reconciled"] is True
+
+    # External error/count shape AND reason set strictly identical across forbidden, private, and missing
+    assert len(set(shapes.values())) == 1
+    assert len(set(reasons_by_vis.values())) == 1
+
+
+def test_item0_visibility_variants_and_omitted_never_disclosable_by_default() -> None:
+    for var in ("FORBIDDEN", "No-Access", "noaccess", "INTERNAL_ONLY", "rolehidden", "NotFound", "not found"):
+        src = _base_complete_source()
+        t = dict(src["tools"][1])
+        t["visibility"] = var
+        t["error_class"] = ltd.HIDDEN_ERROR_CLASS
+        t["error_message"] = ltd.HIDDEN_ERROR_MESSAGE
+        src["tools"][1] = _seal(t, ltd.compute_tool_seal, "tool_seal")
+        rep = ltd.evaluate_lazy_tool_disclosure(**src)
+        assert rep["verdict"] == ltd.VERDICT_BLOCKED, var
+
+    # Unknown visibility spelling -> unknown cell, never disclosable-by-default
+    for unk_vis in ("role_hidden_beta", "restricted_tier_2", "mystery_vis"):
+        src = _base_complete_source()
+        t = dict(src["tools"][1])
+        t["visibility"] = unk_vis
+        src["tools"][1] = _seal(t, ltd.compute_tool_seal, "tool_seal")
+        rep = ltd.evaluate_lazy_tool_disclosure(**src)
+        assert rep["verdict"] in (ltd.VERDICT_UNKNOWN, ltd.VERDICT_BLOCKED), unk_vis
+        assert rep["verdict"] != ltd.VERDICT_COMPLETE, unk_vis
+
+    # Omitted visibility key -> unknown, never disclosable-by-default
+    src_om = _base_complete_source()
+    t_om = dict(src_om["tools"][1])
+    t_om.pop("visibility", None)
+    src_om["tools"][1] = _seal(t_om, ltd.compute_tool_seal, "tool_seal")
+    rep_om = ltd.evaluate_lazy_tool_disclosure(**src_om)
+    assert rep_om["verdict"] != ltd.VERDICT_COMPLETE

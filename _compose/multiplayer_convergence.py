@@ -1689,7 +1689,7 @@ def _normalize_presence(
         raise MultiplayerConvergenceFailure("out_of_bounds", f"presence exceeds max_presence_events={max_items}")
     out: list[dict[str, Any]] = []
     dups: list[str] = []
-    seen: set[str] = set()
+    seen_by_id: dict[str, tuple[Any, ...]] = {}
     for idx, raw in enumerate(raw_list):
         if not isinstance(raw, Mapping):
             raise MultiplayerConvergenceFailure("type_error", f"presence[{idx}] must be mapping")
@@ -1732,10 +1732,24 @@ def _normalize_presence(
             raw.get("declared_label"), f"presence[{idx}].declared_label", redactions
         )
         cprid = _canon_id(prid)
-        if cprid in seen:
-            dups.append(f"duplicate_presence:{prid}")
+        rec_sig = (
+            _canon_id(pid),
+            hb_dt.isoformat() if hb_dt is not None else None,
+            claimed_state,
+            id_lbl,
+            rep_in_cnt,
+            fleet_id,
+            surf,
+            rec_dt.isoformat(),
+            current,
+            safe_lbl,
+        )
+        if cprid in seen_by_id:
+            if seen_by_id[cprid] != rec_sig:
+                dups.append(f"contradictory_duplicate_presence:{prid}")
+            # Exact duplicate (identical in every reconciled field) deduplicates cleanly without changing counts.
             continue
-        seen.add(cprid)
+        seen_by_id[cprid] = rec_sig
         out.append(
             {
                 "presence_id": prid,
@@ -2567,8 +2581,12 @@ def evaluate_multiplayer_convergence(
     # ------------------------------------------------------------------
     # 6) Presence honesty (declared_participants == joined + idle + left + stale + unknown)
     # ------------------------------------------------------------------
-    presence_by_participant: dict[str, list[dict[str, Any]]] = {}
-    presence_records: list[dict[str, Any]] = []
+    for _dup_tag in dup_pr:
+        if _dup_tag.startswith("contradictory_duplicate_presence:"):
+            presence_violations.append(_dup_tag)
+            contradictions.append(_dup_tag)
+
+    raw_presence_by_participant: dict[str, list[tuple[dict[str, Any], tuple[Any, ...]]]] = {}
     for pr in sorted(norm_presence, key=lambda x: x["canon_id"]):
         prid = pr["presence_id"]
         pid_c = pr["participant_canon_id"]
@@ -2626,25 +2644,69 @@ def evaluate_multiplayer_convergence(
             "identity_class": eff_id_class,
             "absence_claimable": False,
         }
-        presence_records.append(rec_p)
-        presence_by_participant.setdefault(pid_c, []).append(rec_p)
+        reconciled_sig = (
+            pid_c,
+            pr["heartbeat_at_utc"].isoformat() if pr["heartbeat_at_utc"] is not None else None,
+            pr["claimed_state"],
+            derived_pstate,
+            pr["identity_label"],
+            eff_id_class,
+            pr["reported_in_count"],
+            pr["declared_current"],
+            pr["fleet_id"],
+            pr["surface"],
+            pr["recorded_at_utc"].isoformat(),
+            pr["declared_label"],
+        )
+        raw_presence_by_participant.setdefault(pid_c, []).append((rec_p, reconciled_sig))
+
+    # Reconcile per participant: identical records dedupe without changing counts;
+    # any differing duplicate (including contradictory states, three-way duplicates,
+    # alias/id variants, or hidden participant duplicates) is named and blocked.
+    presence_by_participant: dict[str, list[dict[str, Any]]] = {}
+    presence_records: list[dict[str, Any]] = []
+    contradictory_presence_participants: set[str] = set()
+    for pid_c, entries in sorted(raw_presence_by_participant.items()):
+        sigs = {sig for _rec, sig in entries}
+        rep_rec = entries[0][0]
+        if len(entries) > 1:
+            if len(sigs) == 1:
+                # Identical in every reconciled field -> deduplicate cleanly to one record without padding counts.
+                presence_records.append(rep_rec)
+                presence_by_participant[pid_c] = [rep_rec]
+            else:
+                contradictory_presence_participants.add(pid_c)
+                label_pid = rep_rec["participant_id"]
+                duplicate_items.append(f"duplicate_presence_for_participant:{label_pid}")
+                presence_violations.append(f"duplicate_contradictory_presence:{label_pid}")
+                contradictions.append(f"duplicate_contradictory_presence:{label_pid}")
+                for rec_p, _sig in entries:
+                    bad_rec = dict(rec_p)
+                    bad_rec["derived_state"] = "unknown"
+                    presence_records.append(bad_rec)
+                    presence_by_participant.setdefault(pid_c, []).append(bad_rec)
+        else:
+            presence_records.append(rep_rec)
+            presence_by_participant[pid_c] = [rep_rec]
 
     prs_joined = prs_idle = prs_left = prs_stale = prs_unk = 0
-    _prs_rank = {"unknown": 4, "stale": 3, "left": 2, "idle": 1, "joined": 0}
     for p in sorted(norm_participants, key=lambda x: x["canon_id"]):
-        p_prs = presence_by_participant.get(p["canon_id"], [])
+        pid_c = p["canon_id"]
+        p_prs = presence_by_participant.get(pid_c, [])
         if not p_prs:
             prs_unk += 1
             unknown_reasons.append(f"participant_missing_presence:{p['participant_id']}")
+        elif pid_c in contradictory_presence_participants or len(p_prs) > 1:
+            prs_unk += 1
         else:
-            worst = max(p_prs, key=lambda x: _prs_rank[x["derived_state"]])["derived_state"]
-            if worst == "joined":
+            st = p_prs[0]["derived_state"]
+            if st == "joined":
                 prs_joined += 1
-            elif worst == "idle":
+            elif st == "idle":
                 prs_idle += 1
-            elif worst == "left":
+            elif st == "left":
                 prs_left += 1
-            elif worst == "stale":
+            elif st == "stale":
                 prs_stale += 1
             else:
                 prs_unk += 1
@@ -2813,7 +2875,7 @@ def evaluate_multiplayer_convergence(
         "conflicts_total": cnf_total,
         "views_total": len(norm_views),
         "mentions_total": len(norm_mentions),
-        "presence_total": len(norm_presence),
+        "presence_total": len(presence_records),
         "replica_converged": rep_conv,
         "replica_lagging": rep_lag,
         "replica_stale": rep_stale,

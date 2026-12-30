@@ -1099,3 +1099,103 @@ def test_item0_residual3_scope_mismatch_whole_scope_subset_and_benign_complete()
         scope="whole_fleet",
     )
     assert ilp.evaluate_invite_link_principal(**src_wf)["verdict"] == ilp.VERDICT_COMPLETE
+
+
+# ---------------------------------------------------------------------------
+# Item 0 (trend3 #1) — duplicate bearer link_digest revocation & split-limit
+# ---------------------------------------------------------------------------
+
+
+def _re_inv_ilp(src: dict[str, Any]) -> None:
+    src["inventory"] = _mk_inv(
+        src["links"],
+        src["redemptions"],
+        src["sessions"],
+        src["guests"],
+        src["transit_surfaces"],
+        src["inventory"]["declared_target_ids"],
+        scope=src["declared_scope"],
+    )
+
+
+def test_item0_duplicate_digest_revoked_reissued_active_blocked() -> None:
+    src = _base_complete_source()
+    # Revoked lnk-2 digest reissued as new active lnk-3 with redemption + session + guest
+    lnk3 = _mk_link("lnk-3", DIG_L2, "thing-a", usage_mode="single_use", use_limit=1, claimed_status="active")
+    src["links"].append(lnk3)
+    src["guests"].append(_mk_guest("guest-3", "lnk-3", DIG_L2, action_count=1))
+    src["redemptions"].append(_mk_redemption("red-3", "lnk-3", DIG_L2, "guest-3", redeemed_at=T_REDEEM))
+    src["sessions"].append(_mk_session("sess-3", "lnk-3", DIG_L2, "guest-3", "active"))
+    _re_inv_ilp(src)
+    rep = ilp.evaluate_invite_link_principal(**src)
+    assert rep["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("duplicate_bearer_digest" in v for v in rep["binding_violations"])
+    assert any("revoked_digest_reissued_active" in v for v in rep["revocation_violations"])
+
+
+def test_item0_duplicate_digest_active_split_limit_blocked() -> None:
+    src = _base_complete_source()
+    # Duplicate active digest across lnk-1 and lnk-3 splitting use_limit=1 into two records
+    lnk1 = dict(src["links"][0])
+    lnk1["usage_mode"] = "single_use"
+    lnk1["use_limit"] = 1
+    lnk1["claimed_used_count"] = 1
+    lnk1["claimed_remaining_count"] = 0
+    lnk1["claimed_status"] = "exhausted"
+    src["links"][0] = _seal(lnk1, ilp.compute_link_seal, "link_seal")
+    lnk3 = _mk_link("lnk-3", DIG_L1, "thing-a", usage_mode="single_use", use_limit=1, claimed_status="exhausted", claimed_used=1, claimed_remaining=0)
+    src["links"].append(lnk3)
+    src["guests"].append(_mk_guest("guest-3", "lnk-3", DIG_L1, action_count=1))
+    src["redemptions"].append(_mk_redemption("red-3", "lnk-3", DIG_L1, "guest-3", redeemed_at=T_REDEEM))
+    src["sessions"].append(_mk_session("sess-3", "lnk-3", DIG_L1, "guest-3", "active"))
+    _re_inv_ilp(src)
+    rep = ilp.evaluate_invite_link_principal(**src)
+    assert rep["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("duplicate_bearer_digest" in v for v in rep["binding_violations"])
+    assert any("bearer_digest_limit_split_exceeded" in v for v in rep["credential_violations"])
+
+
+def test_item0_duplicate_digest_expired_reissued_active_blocked() -> None:
+    src = _base_complete_source()
+    lnk_exp = _mk_link("lnk-exp", DIG_L3, "thing-a", issued_at="2026-12-30T08:00:00Z", ttl_seconds=3600, usage_mode="single_use", use_limit=1, claimed_status="expired", error_class=ilp.HIDDEN_ERROR_CLASS, error_message=ilp.HIDDEN_ERROR_MESSAGE)
+    lnk_new = _mk_link("lnk-new", DIG_L3, "thing-a", usage_mode="single_use", use_limit=1, claimed_status="active")
+    src["links"].extend([lnk_exp, lnk_new])
+    _re_inv_ilp(src)
+    rep = ilp.evaluate_invite_link_principal(**src)
+    assert rep["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("expired_digest_reissued_active" in v for v in rep["expiry_violations"])
+
+
+def test_item0_duplicate_digest_encoding_variants_and_dropped_inventory_blocked() -> None:
+    hex_body = DIG_L2.split(":", 1)[1]
+    raw_b = bytes.fromhex(hex_body)
+    variants = [
+        hex_body.upper(),
+        f"SHA-256:{hex_body.upper()}",
+        f"sha256%3A{hex_body}",
+        f"0x{hex_body}",
+        "b64:" + base64.b64encode(raw_b).decode("ascii"),
+        "sha256:" + base64.urlsafe_b64encode(raw_b).decode("ascii").rstrip("="),
+        ":".join(hex_body[i:i + 2] for i in range(0, 64, 2)),
+    ]
+    for idx, var in enumerate(variants):
+        src = _base_complete_source()
+        lnk3 = _mk_link(f"lnk-v-{idx}", var, "thing-a", usage_mode="single_use", use_limit=1, claimed_status="active")
+        src["links"].append(lnk3)
+        # Deliberately omit lnk3 from declared inventory
+        rep = ilp.evaluate_invite_link_principal(**src)
+        assert rep["verdict"] == ilp.VERDICT_BLOCKED, var
+        assert any("duplicate_bearer_digest" in v for v in rep["binding_violations"]), var
+        assert any("revoked_digest_reissued_active" in v for v in rep["revocation_violations"]), var
+
+
+def test_item0_benign_new_distinct_digest_after_revoke_completes() -> None:
+    src = _base_complete_source()
+    lnk_new = _mk_link("lnk-3", DIG_L3, "thing-a", usage_mode="single_use", use_limit=1, claimed_status="exhausted", claimed_used=1, claimed_remaining=0)
+    src["links"].append(lnk_new)
+    src["guests"].append(_mk_guest("guest-3", "lnk-3", DIG_L3, action_count=1))
+    src["redemptions"].append(_mk_redemption("red-3", "lnk-3", DIG_L3, "guest-3", redeemed_at=T_REDEEM))
+    src["sessions"].append(_mk_session("sess-3", "lnk-3", DIG_L3, "guest-3", "active"))
+    _re_inv_ilp(src)
+    rep = ilp.evaluate_invite_link_principal(**src)
+    assert rep["verdict"] == ilp.VERDICT_COMPLETE

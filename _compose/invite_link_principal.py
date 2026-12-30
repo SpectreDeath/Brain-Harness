@@ -62,6 +62,7 @@ Key invariants:
 
 from __future__ import annotations
 
+import base64
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta, timezone
 import hashlib
@@ -69,6 +70,7 @@ import json
 import math
 import re
 from typing import Any
+from urllib.parse import unquote
 
 from .polarity_guard import (
     decode_obfuscated_variants,
@@ -406,6 +408,9 @@ _HARD_MAX_TTL_SECONDS = 86400 * 30  # 30 days hard ceiling
 _HARD_MAX_USE_LIMIT = 1_000
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 _SHA256_RE = re.compile(r"^sha256:([0-9a-f]{64})$", re.IGNORECASE)
+_SHA256_PREFIX_RE = re.compile(r"^(?:urn:)?(?:sha[-_ ]?256[:=]|0x)\s*", re.IGNORECASE)
+_B64_PREFIX_RE = re.compile(r"^(?:urn:)?(?:sha[-_ ]?256[:=])?(?:b64|base64)[:=]\s*", re.IGNORECASE)
+_B64_32B_RE = re.compile(r"^[A-Za-z0-9+/=_-]{43,44}$")
 _ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
 _CONCAT_WHOLE_SCOPE_RE = re.compile(
     r"^(?:whole|entire|full|total|all|every)(?:place|places|room|rooms|session|sessions|fleet|link|links|guest|guests|surface|surfaces|scope|universe|dataset|tenant|org|workspace|inv|inventory|principal|principals)(?:view|scope|set|list|inv|inventory)?$"
@@ -792,11 +797,32 @@ def _normalize_digest(val: Any, field: str, *, allow_null: bool = False) -> str 
             return None
         raise InviteLinkPrincipalFailure("missing_digest", f"{field} must be valid sha256 digest")
     s = _require_strict_str(val, field)
+    if "%" in s:
+        s = unquote(s).strip()
     m = _SHA256_RE.match(s)
     if m:
         return f"sha256:{m.group(1).lower()}"
     if _HEX64_RE.match(s):
         return f"sha256:{s.lower()}"
+    # Canonicalize prefix/separator variants (sha-256:, sha_256:, urn:sha256:, 0x, grouped hex)
+    b64_candidate = _B64_PREFIX_RE.sub("", s).strip() if _B64_PREFIX_RE.match(s) else None
+    stripped = _SHA256_PREFIX_RE.sub("", s).strip()
+    compact_hex = re.sub(r"[\s:\-]+", "", stripped)
+    if _HEX64_RE.match(compact_hex):
+        return f"sha256:{compact_hex.lower()}"
+    # Canonicalize unambiguous 32-byte base64 / base64url digest variants
+    for cand in (b64_candidate, stripped):
+        if cand is not None and _B64_32B_RE.match(cand):
+            try:
+                raw_b = base64.b64decode(cand + "=" * ((4 - len(cand) % 4) % 4), altchars=b"-_", validate=False)
+            except Exception:
+                raw_b = b""
+            if len(raw_b) == 32:
+                # Require exact round-trip under standard or urlsafe base64 to avoid false positives.
+                std_enc = base64.b64encode(raw_b).decode("ascii")
+                url_enc = base64.urlsafe_b64encode(raw_b).decode("ascii")
+                if cand in (std_enc, std_enc.rstrip("="), url_enc, url_enc.rstrip("=")):
+                    return f"sha256:{raw_b.hex()}"
     raise InviteLinkPrincipalFailure("invalid_digest", f"{field} must be sha256:<64hex> or <64hex>")
 
 
@@ -2010,12 +2036,15 @@ def evaluate_invite_link_principal(
             ghost_records.append(f"ghost_{rec_kind}_unknown_principal:{rec_id}:{principal_id}")
 
     # ------------------------------------------------------------------
-    # 1) Redemptions indexed by link (used + remaining == declared limit)
+    # 1) Redemptions indexed by link AND by bearer digest
     # ------------------------------------------------------------------
     redemptions_by_link: dict[str, list[dict[str, Any]]] = {}
+    redemptions_by_digest: dict[str, list[dict[str, Any]]] = {}
     redemptions_by_link_principal: dict[tuple[str, str], list[dict[str, Any]]] = {}
     redemption_records: list[dict[str, Any]] = []
     for r in sorted(norm_redemptions, key=lambda x: (x["redeemed_at_utc"], x["canon_id"])):
+        if r["link_digest"] is not None:
+            redemptions_by_digest.setdefault(r["link_digest"], []).append(r)
         lk = link_by_canon.get(r["link_canon_id"])
         if lk is None:
             ghost_records.append(f"ghost_redemption_link:{r['redemption_id']}:{r['link_id']}")
@@ -2059,16 +2088,60 @@ def evaluate_invite_link_principal(
         )
 
     # ------------------------------------------------------------------
-    # 2) Link lifecycle & credential denominator
+    # 2) Link lifecycle & credential denominator + bearer digest uniqueness
     # ------------------------------------------------------------------
+    links_by_digest: dict[str, list[dict[str, Any]]] = {}
+    for lk in sorted(norm_links, key=lambda x: x["canon_id"]):
+        if lk["link_digest"] is not None:
+            links_by_digest.setdefault(lk["link_digest"], []).append(lk)
+
+    digest_derived_statuses: dict[str, set[str]] = {}
+    digest_revoked_dts: dict[str, list[datetime]] = {}
+    digest_expired_dts: dict[str, list[datetime]] = {}
+    duplicate_digests: set[str] = set()
+    for dig, grp in sorted(links_by_digest.items()):
+        if len(grp) > 1:
+            duplicate_digests.add(dig)
+            short_dig = dig[:23]
+            duplicate_items.append(f"duplicate_link_digest:{short_dig}")
+            binding_violations.append(f"duplicate_bearer_digest:{short_dig}")
+            contradictions.append(f"duplicate_bearer_digest_across_links:{short_dig}")
+        # Reconcile use counts across the entire digest group (prevents splitting use limits across records)
+        seen_rc: set[str] = set()
+        grp_reds: list[dict[str, Any]] = []
+        for r in redemptions_by_digest.get(dig, []):
+            if r["canon_id"] not in seen_rc:
+                seen_rc.add(r["canon_id"])
+                grp_reds.append(r)
+        for lk_m in grp:
+            for r in redemptions_by_link.get(lk_m["canon_id"], []):
+                if r["canon_id"] not in seen_rc:
+                    seen_rc.add(r["canon_id"])
+                    grp_reds.append(r)
+        min_lim = min(lk_m["use_limit"] for lk_m in grp)
+        if len(grp) > 1 and len(grp_reds) > min_lim:
+            credential_violations.append(f"bearer_digest_limit_split_exceeded:{dig[:23]}")
+
     lk_active = lk_expired = lk_revoked = lk_exhausted = lk_unk = 0
     use_declared_limit = use_used = use_remaining = use_unk = 0
     link_records: list[dict[str, Any]] = []
+    derived_status_by_link: dict[str, str] = {}
 
     for lk in sorted(norm_links, key=lambda x: x["canon_id"]):
         lid = lk["link_id"]
         lk_reds = redemptions_by_link.get(lk["canon_id"], [])
+        dig = lk["link_digest"]
+        if dig is not None:
+            seen_rc_l: set[str] = {r["canon_id"] for r in lk_reds}
+            dig_reds = list(lk_reds)
+            for r in redemptions_by_digest.get(dig, []):
+                if r["canon_id"] not in seen_rc_l:
+                    seen_rc_l.add(r["canon_id"])
+                    dig_reds.append(r)
+        else:
+            dig_reds = lk_reds
         derived_used = len(lk_reds)
+        dig_used = len(dig_reds)
         declared_limit = lk["use_limit"]
 
         # Identity binding: bearer digest required, never display name.
@@ -2143,19 +2216,25 @@ def evaluate_invite_link_principal(
             contradictions.append(f"claimed_remaining_count_mismatch:{lid}")
         if derived_used > declared_limit:
             credential_violations.append(f"link_over_redeemed:{lid}")
+        if dig_used > declared_limit and dig in duplicate_digests:
+            credential_violations.append(f"bearer_digest_over_redeemed:{lid}")
         if lk["revoked"]:
             if lk["revoked_at_utc"] is None:
                 unknown_reasons.append(f"revoked_link_missing_timestamp:{lid}")
             else:
+                if dig is not None:
+                    digest_revoked_dts.setdefault(dig, []).append(lk["revoked_at_utc"])
                 if lk["issued_at_utc"] is not None and lk["revoked_at_utc"] < lk["issued_at_utc"]:
                     revocation_violations.append(f"revocation_before_issuance:{lid}")
                 if lk["revoked_at_utc"] > as_of_dt:
                     stale_records.append(f"future_revocation_timestamp:{lid}")
-                for r in lk_reds:
+                for r in dig_reds:
                     if r["redeemed_at_utc"] >= lk["revoked_at_utc"]:
                         revocation_violations.append(f"redemption_after_revoke:{r['redemption_id']}:{lid}")
         if derived_exp_dt is not None:
-            for r in lk_reds:
+            if dig is not None and is_expired:
+                digest_expired_dts.setdefault(dig, []).append(derived_exp_dt)
+            for r in dig_reds:
                 if r["redeemed_at_utc"] >= derived_exp_dt:
                     expiry_violations.append(f"redemption_after_expiry:{r['redemption_id']}:{lid}")
 
@@ -2177,12 +2256,15 @@ def evaluate_invite_link_principal(
             derived_status = "revoked"
         elif is_expired:
             derived_status = "expired"
-        elif derived_used >= declared_limit:
+        elif dig_used >= declared_limit:
             derived_status = "exhausted"
-            if derived_used == declared_limit:
+            if dig_used == declared_limit:
                 boundary_events.append(f"use_limit_at_floor_exhausted:{lid}")
         else:
             derived_status = "active"
+        derived_status_by_link[lk["canon_id"]] = derived_status
+        if dig is not None:
+            digest_derived_statuses.setdefault(dig, set()).add(derived_status)
 
         # Contradictions vs claimed status
         if lk["claimed_status"] is not None and lk["claimed_status"] != derived_status:
@@ -2264,6 +2346,30 @@ def evaluate_invite_link_principal(
                 "absence_claimable": False,
             }
         )
+
+    # Reissued-digest checks: a digest ever revoked/expired/exhausted can never reappear active/reissued.
+    for dig, sts in sorted(digest_derived_statuses.items()):
+        grp = links_by_digest[dig]
+        short_dig = dig[:23]
+        has_active_or_claimed = "active" in sts or any(lk_m["claimed_status"] == "active" for lk_m in grp)
+        if "revoked" in sts and (has_active_or_claimed or any(not lk_m["revoked"] for lk_m in grp)):
+            revocation_violations.append(f"revoked_digest_reissued_active:{short_dig}")
+        if "expired" in sts and has_active_or_claimed:
+            expiry_violations.append(f"expired_digest_reissued_active:{short_dig}")
+        if "exhausted" in sts and has_active_or_claimed:
+            credential_violations.append(f"exhausted_digest_reissued_active:{short_dig}")
+
+    # Any redemption/session/guest referencing a revoked or expired digest (even via a dropped/ghost link_id) is blocked.
+    for r in norm_redemptions:
+        dig = r["link_digest"]
+        if dig is None:
+            continue
+        for rdt in digest_revoked_dts.get(dig, []):
+            if r["redeemed_at_utc"] >= rdt:
+                revocation_violations.append(f"redemption_after_revoke:{r['redemption_id']}:{dig[:23]}")
+        for edt in digest_expired_dts.get(dig, []):
+            if r["redeemed_at_utc"] >= edt:
+                expiry_violations.append(f"redemption_after_expiry:{r['redemption_id']}:{dig[:23]}")
 
     lk_total = len(norm_links)
     lifecycle_denominator = {
@@ -2350,7 +2456,7 @@ def evaluate_invite_link_principal(
             elif s["session_state"] == "terminated":
                 unknown_reasons.append(f"terminated_session_missing_timestamp:{sid}")
 
-            if lk["revoked"] or lk["revocation_claimed"]:
+            if lk["revoked"] or lk["revocation_claimed"] or (lk["link_digest"] is not None and lk["link_digest"] in digest_revoked_dts):
                 is_under_revoked = True
                 sessions_under_revoked += 1
                 if s["session_state_unknown"] or s["session_state"] == "unknown":

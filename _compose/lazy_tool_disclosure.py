@@ -212,10 +212,24 @@ _TOOL_VIS_ALIASES: dict[str, str] = {
     "public": "accessible",
     "forbidden": "forbidden",
     "denied": "forbidden",
+    "disallowed": "forbidden",
+    "no_access": "forbidden",
+    "noaccess": "forbidden",
+    "restricted": "forbidden",
+    "inaccessible": "forbidden",
     "private": "private",
     "hidden": "private",
+    "internal_only": "private",
+    "internalonly": "private",
+    "role_hidden": "private",
+    "rolehidden": "private",
     "missing": "missing",
     "not_found": "missing",
+    "notfound": "missing",
+    "absent": "missing",
+    "nonexistent": "missing",
+    "deleted": "missing",
+    "removed": "missing",
     "unknown": "unknown",
 }
 
@@ -1245,7 +1259,7 @@ def _normalize_tools(
             _DISCLOSURE_STATE_ALIASES,
         )
         vis, vis_unk = _normalize_enum_closed(
-            raw.get("visibility", "accessible"),
+            raw.get("visibility", "unknown"),
             f"tools[{idx}].visibility",
             TOOL_VISIBILITIES,
             _TOOL_VIS_ALIASES,
@@ -2038,6 +2052,11 @@ def evaluate_lazy_tool_disclosure(
             dsc_unk += 1
         else:
             describes_by_tool.setdefault(tool["canon_id"], []).append(d)
+            if tool["visibility"] in ("forbidden", "private", "missing"):
+                # Uniform existence-hiding violation tag: forbidden, private, and missing stay indistinguishable.
+                disclosure_violations.append(f"described_hidden_or_missing_tool:{did}")
+            elif tool["visibility_unknown"] or tool["visibility"] != "accessible":
+                unknown_reasons.append(f"described_tool_visibility_unknown:{did}")
             if d["namespace_canon_id"] != tool["namespace_canon_id"]:
                 binding_violations.append(f"describe_namespace_mismatch:{did}:{d['tool_id']}")
             version_stale = d["described_tool_version"] != tool["tool_version"]
@@ -2123,7 +2142,7 @@ def evaluate_lazy_tool_disclosure(
     # ------------------------------------------------------------------
     # 3) Tools & disclosure denominator + uniform existence-hiding
     # ------------------------------------------------------------------
-    tl_described = tl_undisclosed = tl_unk = 0
+    tl_described = tl_undisclosed = tl_hidden_or_missing = tl_unk = 0
     hidden_or_missing_tools_count = 0
     tool_records: list[dict[str, Any]] = []
     for t in sorted(norm_tools, key=lambda x: x["canon_id"]):
@@ -2134,9 +2153,18 @@ def evaluate_lazy_tool_disclosure(
             ghost_records.append(f"ghost_tool_plugin:{tid}:{t['plugin_id']}")
 
         t_descs = describes_by_tool.get(t["canon_id"], [])
+        requires_hiding = t["visibility"] in ("forbidden", "private", "missing")
         if t["disclosure_state_unknown"] or t["tool_kind_unknown"] or t["effect_unknown"] or t["visibility_unknown"]:
             derived_disc = "unknown"
             tl_unk += 1
+        elif requires_hiding:
+            # Forbidden / private / missing share identical disclosure cell & existence-hiding shape.
+            # Neither described nor used stays clean existence-hidden; described/used is blocked uniformly.
+            derived_disc = "hidden_or_missing"
+            tl_hidden_or_missing += 1
+            hidden_or_missing_tools_count += 1
+            if t["disclosure_state"] == "described":
+                disclosure_violations.append(f"claimed_described_hidden_or_missing_tool:{tid}")
         elif t["disclosure_state"] == "described":
             if not t_descs:
                 contradictions.append(f"tool_claimed_described_without_describe_record:{tid}")
@@ -2156,17 +2184,17 @@ def evaluate_lazy_tool_disclosure(
             tl_unk += 1
 
         if t["completeness_claimed_over_subset"] and any(
-            x["disclosure_state"] != "described" for x in norm_tools
+            x["disclosure_state"] != "described" and x["visibility"] == "accessible" for x in norm_tools
         ):
             disclosure_violations.append(f"completeness_claimed_over_described_subset:{tid}")
 
         # Role-filtered existence-hiding: forbidden, private, missing share identical response shape & pooled count.
-        requires_hiding = t["visibility"] in ("forbidden", "private", "missing")
         resp_outcome: str | None = None
         resp_err_cls: str | None = None
         resp_err_msg: str | None = None
         if requires_hiding:
-            hidden_or_missing_tools_count += 1
+            if derived_disc != "hidden_or_missing":
+                hidden_or_missing_tools_count += 1
             resp_outcome = HIDDEN_OUTCOME
             resp_err_cls = HIDDEN_ERROR_CLASS
             resp_err_msg = HIDDEN_ERROR_MESSAGE
@@ -2198,8 +2226,9 @@ def evaluate_lazy_tool_disclosure(
         "tools_total": tl_total,
         "described": tl_described,
         "undisclosed_declared": tl_undisclosed,
+        "hidden_or_missing": tl_hidden_or_missing,
         "unknown": tl_unk,
-        "reconciled": (tl_described + tl_undisclosed + tl_unk) == tl_total,
+        "reconciled": (tl_described + tl_undisclosed + tl_hidden_or_missing + tl_unk) == tl_total,
     }
     if tl_total > 0 and tl_described == 0:
         unknown_reasons.append("zero_described_tools_denominator")
@@ -2222,6 +2251,11 @@ def evaluate_lazy_tool_disclosure(
         else:
             if u["namespace_canon_id"] != tool["namespace_canon_id"]:
                 binding_violations.append(f"use_namespace_mismatch:{uid}:{u['tool_id']}")
+            # Acting on a forbidden/private/missing tool -> blocked uniformly (existence-hiding!).
+            if tool["visibility"] in ("forbidden", "private", "missing"):
+                disclosure_violations.append(f"used_hidden_or_missing_tool:{uid}")
+            elif tool["visibility_unknown"] or tool["visibility"] != "accessible":
+                unknown_reasons.append(f"used_tool_visibility_unknown:{uid}")
             # Acting on an undisclosed tool -> blocked!
             if tool["disclosure_state"] == "undisclosed_declared":
                 disclosure_violations.append(f"acted_on_undisclosed_tool:{uid}:{u['tool_id']}")
@@ -2783,7 +2817,7 @@ _DENOMINATOR_SPECS: tuple[DenominatorSpec, ...] = (
     DenominatorSpec(
         section="disclosure_denominator",
         total_key="tools_total",
-        component_keys=("described", "undisclosed_declared", "unknown"),
+        component_keys=("described", "undisclosed_declared", "hidden_or_missing", "unknown"),
         require_positive_when_complete=True,
         require_zero_keys_when_complete=("undisclosed_declared", "unknown"),
     ),
