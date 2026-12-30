@@ -67,6 +67,11 @@ from .secret_shape_guard import (
     redact_identifier_label as _shared_redact_identifier_label,
     scan_secret_shapes as _shared_scan_secret_shapes,
 )
+from .verdict_shape_guard import (
+    DenominatorSpec,
+    VerdictShapeViolation,
+    check_verdict_shape,
+)
 
 # ---------------------------------------------------------------------------
 # Schemas, seal prefixes, constants, closed enums
@@ -2186,6 +2191,169 @@ def evaluate_role_coverage_audit(
 # ---------------------------------------------------------------------------
 
 
+_REQUIRED_REPORT_COUNT_KEYS: frozenset[str] = frozenset(
+    {
+        "principals_total",
+        "groups_total",
+        "nodes_total",
+        "grants_total",
+        "surfaces_total",
+        "reachable_surfaces_total",
+        "covered_surfaces_count",
+        "uncovered_surfaces_count",
+        "unknown_surfaces_count",
+        "uncovered_mutating_surfaces_count",
+        "queries_total",
+        "agent_ceiling_violations_count",
+        "stale_or_replayed_grants_count",
+        "contradictions_count",
+        "existence_oracle_leaks_count",
+        "duplicate_principals_count",
+        "ghost_principals_count",
+        "out_of_inventory_count",
+        "secret_redactions_count",
+    }
+)
+
+_DENOMINATOR_SPECS: tuple[DenominatorSpec, ...] = (
+    DenominatorSpec(
+        section="matrix_summary",
+        total_key="total_cells",
+        component_keys=("covered_cells", "uncovered_cells", "unknown_cells"),
+        reconciled_key="reconciled",
+        require_positive_when_complete=True,
+        require_zero_keys_when_complete=("uncovered_cells", "unknown_cells"),
+    ),
+)
+
+_LIST_COUNT_BINDINGS: tuple[tuple[str, str], ...] = (
+    ("uncovered_mutating_surfaces_count", "uncovered_mutating_surfaces"),
+    ("queries_total", "query_results"),
+    ("agent_ceiling_violations_count", "agent_ceiling_violations"),
+    ("stale_or_replayed_grants_count", "stale_or_replayed_grants"),
+    ("contradictions_count", "contradictions"),
+    ("existence_oracle_leaks_count", "existence_oracle_leaks"),
+    ("duplicate_principals_count", "duplicate_principals"),
+    ("ghost_principals_count", "ghost_principals"),
+    ("out_of_inventory_count", "out_of_inventory_items"),
+    ("secret_redactions_count", "secret_redactions"),
+)
+
+
+def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
+    """Reconcile report verdict against counts, matrix cells, reasons, and item lists via shared guard."""
+    counts = report.get("counts")
+    mat = report.get("matrix_summary")
+    scov = report.get("surface_coverage")
+    eff_roles = report.get("effective_roles")
+    if not isinstance(counts, Mapping) or not isinstance(mat, Mapping) or not isinstance(scov, Mapping):
+        raise RoleCoverageAuditFailure(
+            "malformed_report", "counts, matrix_summary, and surface_coverage must be mappings"
+        )
+    if not isinstance(eff_roles, Mapping):
+        raise RoleCoverageAuditFailure("malformed_report", "effective_roles must be a mapping")
+
+    # Surface coverage sub-list bindings (all verdicts).
+    for ck, lk in (
+        ("covered_surfaces_count", "covered"),
+        ("uncovered_surfaces_count", "uncovered"),
+        ("unknown_surfaces_count", "unknown"),
+    ):
+        raw_lst = scov.get(lk)
+        if isinstance(raw_lst, (str, bytes)) or not isinstance(raw_lst, Sequence):
+            raise RoleCoverageAuditFailure("malformed_report", f"surface_coverage.{lk} must be a sequence")
+        if type(counts.get(ck)) is not int or counts.get(ck) != len(raw_lst):
+            raise RoleCoverageAuditFailure(
+                "summary_mismatch", f"counts.{ck}={counts.get(ck)!r} != len(surface_coverage.{lk})={len(raw_lst)}"
+            )
+    if type(counts.get("principals_total")) is not int or counts.get("principals_total") != len(eff_roles):
+        raise RoleCoverageAuditFailure(
+            "summary_mismatch",
+            f"counts.principals_total={counts.get('principals_total')!r} != len(effective_roles)={len(eff_roles)}",
+        )
+    mat_p = mat.get("principals_count")
+    mat_s = mat.get("reachable_surfaces_count")
+    if type(mat_p) is not int or mat_p != counts.get("principals_total"):
+        raise RoleCoverageAuditFailure("summary_mismatch", "matrix_summary.principals_count disagrees with counts")
+    if type(mat_s) is not int or mat_s != counts.get("reachable_surfaces_total"):
+        raise RoleCoverageAuditFailure(
+            "summary_mismatch", "matrix_summary.reachable_surfaces_count disagrees with counts"
+        )
+
+    complete_preds: list[tuple[str, bool]] = []
+    if report.get("verdict") == VERDICT_ACCESS_CONTROLLED:
+        decl_lbl = report.get("declared_label")
+        complete_preds.extend(
+            [
+                (
+                    "surface_coverage_total_reconciled",
+                    (
+                        counts.get("covered_surfaces_count", -1)
+                        + counts.get("uncovered_surfaces_count", -1)
+                        + counts.get("unknown_surfaces_count", -1)
+                    )
+                    == counts.get("reachable_surfaces_total", -2),
+                ),
+                (
+                    "matrix_total_matches_product",
+                    mat.get("total_cells", -1) == (mat_p * mat_s),
+                ),
+                ("label_not_redacted", report.get("declared_label_redacted") is False),
+            ]
+        )
+        if isinstance(decl_lbl, str) and decl_lbl.strip():
+            pcls, _ = _check_label_polarity(decl_lbl)
+            complete_preds.append(("declared_label_closed_affirmed", pcls == "clean"))
+
+    try:
+        check_verdict_shape(
+            report,
+            allowed_verdicts=VERDICTS,
+            complete_verdicts=frozenset({VERDICT_ACCESS_CONTROLLED}),
+            required_count_keys=_REQUIRED_REPORT_COUNT_KEYS,
+            allowed_phases=None,
+            list_count_bindings=_LIST_COUNT_BINDINGS,
+            denominator_specs=_DENOMINATOR_SPECS,
+            required_positive_counts_when_complete=frozenset(
+                {"principals_total", "reachable_surfaces_total", "covered_surfaces_count"}
+            ),
+            zero_required_counts_when_complete=frozenset(
+                {
+                    "uncovered_surfaces_count",
+                    "unknown_surfaces_count",
+                    "uncovered_mutating_surfaces_count",
+                    "agent_ceiling_violations_count",
+                    "stale_or_replayed_grants_count",
+                    "contradictions_count",
+                    "existence_oracle_leaks_count",
+                    "duplicate_principals_count",
+                    "ghost_principals_count",
+                    "out_of_inventory_count",
+                    "secret_redactions_count",
+                }
+            ),
+            require_empty_lists_when_complete=frozenset(
+                {
+                    "reasons",
+                    "uncovered_mutating_surfaces",
+                    "unknown_surfaces",
+                    "agent_ceiling_violations",
+                    "stale_or_replayed_grants",
+                    "contradictions",
+                    "existence_oracle_leaks",
+                    "duplicate_principals",
+                    "ghost_principals",
+                    "out_of_inventory_items",
+                    "secret_redactions",
+                }
+            ),
+            require_non_null_when_complete=frozenset({"policy_seal", "inventory_seal"}),
+            complete_predicates=complete_preds,
+        )
+    except VerdictShapeViolation as exc:
+        raise RoleCoverageAuditFailure(exc.code, exc.reason) from exc
+
+
 def verify_report_seal_and_rederive(
     report: Mapping[str, Any],
     *,
@@ -2211,42 +2379,8 @@ def verify_report_seal_and_rederive(
     if supplied_seal != expected_seal:
         raise RoleCoverageAuditFailure("invalid_seal", "report_seal mismatch (tampered or forged report)")
 
-    # Cross-check summary counts against per-item records (catches re-sealed inflated counts!)
-    counts = report.get("counts")
-    mat = report.get("matrix_summary")
-    scov = report.get("surface_coverage")
-    if not isinstance(counts, Mapping) or not isinstance(mat, Mapping) or not isinstance(scov, Mapping):
-        raise RoleCoverageAuditFailure("malformed_report", "counts, matrix_summary, and surface_coverage must be mappings")
-    actual_checks = {
-        "principals_total": len(report.get("effective_roles") or {}),
-        "covered_surfaces_count": len(scov.get("covered") or []),
-        "uncovered_surfaces_count": len(scov.get("uncovered") or []),
-        "unknown_surfaces_count": len(scov.get("unknown") or []),
-        "uncovered_mutating_surfaces_count": len(report.get("uncovered_mutating_surfaces") or []),
-        "queries_total": len(report.get("query_results") or []),
-        "agent_ceiling_violations_count": len(report.get("agent_ceiling_violations") or []),
-        "stale_or_replayed_grants_count": len(report.get("stale_or_replayed_grants") or []),
-        "contradictions_count": len(report.get("contradictions") or []),
-        "existence_oracle_leaks_count": len(report.get("existence_oracle_leaks") or []),
-        "duplicate_principals_count": len(report.get("duplicate_principals") or []),
-        "ghost_principals_count": len(report.get("ghost_principals") or []),
-        "out_of_inventory_count": len(report.get("out_of_inventory_items") or []),
-    }
-    for k, actual in actual_checks.items():
-        if counts.get(k) != actual:
-            raise RoleCoverageAuditFailure("summary_mismatch", f"counts.{k}={counts.get(k)!r} != per-item={actual}")
-    if (mat.get("covered_cells", -1) + mat.get("uncovered_cells", -1) + mat.get("unknown_cells", -1)) != mat.get("total_cells", -2):
-        raise RoleCoverageAuditFailure("summary_mismatch", "matrix_summary cells do not reconcile")
-    if report.get("verdict") == VERDICT_ACCESS_CONTROLLED and (
-        actual_checks["uncovered_mutating_surfaces_count"] > 0
-        or actual_checks["agent_ceiling_violations_count"] > 0
-        or actual_checks["stale_or_replayed_grants_count"] > 0
-        or actual_checks["existence_oracle_leaks_count"] > 0
-        or actual_checks["contradictions_count"] > 0
-        or actual_checks["uncovered_surfaces_count"] > 0
-        or actual_checks["unknown_surfaces_count"] > 0
-    ):
-        raise RoleCoverageAuditFailure("verdict_contradiction", "re-sealed clean verdict contradicts per-item records")
+    # Cross-check verdict vs shape through the shared verdict_shape_guard.
+    _cross_check_report_verdict_and_shape(report)
 
     if source is not None:
         if not isinstance(source, Mapping):
@@ -2372,13 +2506,23 @@ def project_to_policy_compile(
 ) -> dict[str, Any]:
     ver = verify_report_seal_and_rederive(report, source=source)
     c = report["counts"]
+    mat = report["matrix_summary"]
     policy_safe = (
         report["verdict"] == VERDICT_ACCESS_CONTROLLED
+        and c["uncovered_surfaces_count"] == 0
+        and c["unknown_surfaces_count"] == 0
         and c["uncovered_mutating_surfaces_count"] == 0
         and c["agent_ceiling_violations_count"] == 0
         and c["stale_or_replayed_grants_count"] == 0
         and c["existence_oracle_leaks_count"] == 0
         and c["contradictions_count"] == 0
+        and c["duplicate_principals_count"] == 0
+        and c["ghost_principals_count"] == 0
+        and c["out_of_inventory_count"] == 0
+        and c["secret_redactions_count"] == 0
+        and mat["uncovered_cells"] == 0
+        and mat["unknown_cells"] == 0
+        and mat["total_cells"] >= 1
     )
     return {
         "surface": "policy_compile",

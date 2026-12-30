@@ -778,3 +778,120 @@ def test_item0_completeness_shape_probes() -> None:
     r_ac = rca.evaluate_role_coverage_audit(**c_ac)
     assert r_ac["verdict"] == rca.VERDICT_UNKNOWN
     assert "absent_declared_grant_count" in r_ac["reasons"]
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #6): shared verdict_shape_guard
+# ---------------------------------------------------------------------------
+
+
+def _all_rca_surfaces(rep: dict[str, Any], *, source: dict[str, Any] | None = None) -> None:
+    for fn in (
+        rca.export_rca_kg_triples,
+        rca.project_to_portal_hub,
+        rca.project_to_model_gateway,
+        rca.project_to_policy_compile,
+    ):
+        fn(rep, source=source)
+
+
+def test_item0_rca_resealed_verdict_flips_rejected_by_shared_guard() -> None:
+    # unknown_incomplete -> access_controlled_verified
+    c_unk = _clean_case()
+    inv_u = dict(c_unk["inventory"])
+    inv_u["declared_grant_count"] = None
+    c_unk["inventory"] = _seal(inv_u, rca.compute_inventory_seal, "inventory_seal")
+    rep_unk = rca.evaluate_role_coverage_audit(**c_unk)
+    assert rep_unk["verdict"] == rca.VERDICT_UNKNOWN
+
+    # unknown_polarity -> access_controlled_verified
+    c_pol = _clean_case()
+    c_pol["declared_label"] = "mostly_covered"
+    rep_pol = rca.evaluate_role_coverage_audit(**c_pol)
+    assert rep_pol["verdict"] == rca.VERDICT_UNKNOWN_POLARITY
+
+    # partial_coverage_gaps -> access_controlled_verified
+    c_part = _clean_case()
+    s0_id = c_part["surfaces"][0]["surface_id"]
+    c_part["surfaces"][0] = _mk_surface(s0_id, "roam_place", mutating=False, cov="uncovered")
+    rep_part = rca.evaluate_role_coverage_audit(**c_part)
+    assert rep_part["verdict"] == rca.VERDICT_PARTIAL
+
+    # blocked_access_violation -> access_controlled_verified
+    c_blk = _clean_case()
+    sb0_id = c_blk["surfaces"][0]["surface_id"]
+    c_blk["surfaces"][0] = _mk_surface(sb0_id, "roam_place", mutating=True, cov="uncovered")
+    rep_blk = rca.evaluate_role_coverage_audit(**c_blk)
+    assert rep_blk["verdict"] == rca.VERDICT_BLOCKED
+
+    for base_rep in (rep_unk, rep_pol, rep_part, rep_blk):
+        forged = copy.deepcopy(base_rep)
+        forged["verdict"] = rca.VERDICT_ACCESS_CONTROLLED
+        forged["report_seal"] = rca.compute_report_seal(forged)
+        for fn in (
+            rca.export_rca_kg_triples,
+            rca.project_to_portal_hub,
+            rca.project_to_model_gateway,
+            rca.project_to_policy_compile,
+        ):
+            with pytest.raises(rca.RoleCoverageAuditFailure):
+                fn(forged)
+
+
+@pytest.mark.parametrize(
+    "mutator_name",
+    [
+        "matrix_uncovered_1",
+        "matrix_unknown_1",
+        "ghost_principals_1",
+        "duplicate_principals_1",
+        "out_of_inventory_1",
+        "non_empty_reasons",
+        "bool_count_trap",
+    ],
+)
+def test_item0_rca_resealed_count_and_matrix_mutations_rejected(mutator_name: str) -> None:
+    clean_src = _clean_case()
+    rep = rca.evaluate_role_coverage_audit(**clean_src)
+    assert rep["verdict"] == rca.VERDICT_ACCESS_CONTROLLED
+
+    forged = copy.deepcopy(rep)
+    if mutator_name == "matrix_uncovered_1":
+        forged["matrix_summary"]["uncovered_cells"] = 1
+        forged["matrix_summary"]["covered_cells"] = max(0, forged["matrix_summary"]["covered_cells"] - 1)
+    elif mutator_name == "matrix_unknown_1":
+        forged["matrix_summary"]["unknown_cells"] = 1
+        forged["matrix_summary"]["covered_cells"] = max(0, forged["matrix_summary"]["covered_cells"] - 1)
+    elif mutator_name == "ghost_principals_1":
+        forged["ghost_principals"] = ["ghost-1"]
+        forged["counts"]["ghost_principals_count"] = 1
+    elif mutator_name == "duplicate_principals_1":
+        forged["duplicate_principals"] = ["dup-1"]
+        forged["counts"]["duplicate_principals_count"] = 1
+    elif mutator_name == "out_of_inventory_1":
+        forged["out_of_inventory_items"] = ["extra-1"]
+        forged["counts"]["out_of_inventory_count"] = 1
+    elif mutator_name == "non_empty_reasons":
+        forged["reasons"] = ["unresolved_gap"]
+    elif mutator_name == "bool_count_trap":
+        forged["counts"]["ghost_principals_count"] = False
+    forged["report_seal"] = rca.compute_report_seal(forged)
+
+    for fn in (
+        rca.export_rca_kg_triples,
+        rca.project_to_portal_hub,
+        rca.project_to_model_gateway,
+        rca.project_to_policy_compile,
+    ):
+        with pytest.raises(rca.RoleCoverageAuditFailure):
+            fn(forged)
+
+
+def test_item0_rca_benign_resealed_identical_still_exports() -> None:
+    clean_src = _clean_case()
+    rep = rca.evaluate_role_coverage_audit(**clean_src)
+    assert rep["verdict"] == rca.VERDICT_ACCESS_CONTROLLED
+    identical = copy.deepcopy(rep)
+    identical["report_seal"] = rca.compute_report_seal(identical)
+    _all_rca_surfaces(identical)
+    _all_rca_surfaces(identical, source=clean_src)

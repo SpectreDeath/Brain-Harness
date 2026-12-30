@@ -1511,6 +1511,34 @@ def evaluate_durable_turn_ledger(
                     idempotency_violations.append(f"idempotency_digest_mismatch:{eid}")
                     block_reasons.append(f"idempotency_digest_mismatch_refused:{eid}")
 
+    # 3b) Ledger-wide idempotency key uniqueness: one canonical key must reconcile
+    #     to exactly one intent digest and one session across all entries (catches
+    #     non-adjacent, cross-session, and post-crash replay key reuse; same key +
+    #     same digest + same session retry remains allowed as declared dedupe).
+    idemp_key_records: dict[str, list[dict[str, Any]]] = {}
+    for erec in norm_entries:
+        ikey = erec["idempotency_key"]
+        if ikey is not None and not erec["idempotency_key_redacted"] and not _pg_is_degenerate_text(ikey):
+            idemp_key_records.setdefault(_canon_id(ikey), []).append(erec)
+    for ckey, k_recs in sorted(idemp_key_records.items()):
+        distinct_digests = {r["intent_digest"] for r in k_recs if r["intent_digest"] is not None}
+        distinct_bound_digests = {
+            r["idempotency_bound_digest"] for r in k_recs if r["idempotency_bound_digest"] is not None
+        }
+        has_missing_digest = any(r["intent_digest"] is None for r in k_recs)
+        distinct_sessions = {r["canon_session_id"] for r in k_recs}
+        if (
+            len(distinct_digests) > 1
+            or len(distinct_bound_digests) > 1
+            or (distinct_digests and distinct_bound_digests and distinct_digests != distinct_bound_digests)
+            or (has_missing_digest and (distinct_digests or distinct_bound_digests))
+        ):
+            idempotency_violations.append(f"idempotency_key_digest_conflict:{ckey}")
+            block_reasons.append(f"idempotency_key_reused_across_digests:{ckey}")
+        if len(distinct_sessions) > 1:
+            idempotency_violations.append(f"idempotency_key_session_conflict:{ckey}")
+            block_reasons.append(f"idempotency_key_reused_across_sessions:{ckey}")
+
     # 4) Crash-window honesty: intent without result = outcome unknown; orphan result = contradiction
     unresolved_intent_seqs: dict[tuple[str, int], dict[str, Any]] = {}
     for (csid, link_id), irec in sorted(intents_by_ses_id.items()):

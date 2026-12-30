@@ -766,3 +766,139 @@ def test_policy_floors_seals_resealed_flips_and_projections() -> None:
     rs2 = dtl.evaluate_durable_turn_ledger(**c_s2)
     assert rs1["verdict"] == dtl.VERDICT_LEDGER_COMPLETE
     assert rs1["report_seal"] == rs2["report_seal"]
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #6): ledger-wide idempotency key uniqueness
+# ---------------------------------------------------------------------------
+
+
+def test_item0_duplicate_idempotency_key_non_adjacent_different_digest_blocked() -> None:
+    c = _clean_case()
+    c["sessions"][0] = _mk_session("ses-a", "lane-1", declared_seqs=[1, 2, 3, 4])
+    c["entries"] = [
+        _mk_entry(
+            "ent-1", "ses-a", 1, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="idem-shared", idem_bound_digest=DIG_I1,
+            persisted_order=1, shown_order=2, executed_order=3,
+        ),
+        _mk_entry(
+            "ent-2", "ses-a", 2, "result",
+            intent_id="int-1", intent_digest=DIG_I1,
+            persisted_order=4, shown_order=5, executed_order=None,
+        ),
+        _mk_entry(
+            "ent-3", "ses-a", 3, "intent",
+            mutating=True, intent_id="int-2", intent_digest=DIG_I2,
+            idem_key="idem-shared", idem_bound_digest=DIG_I2,
+            persisted_order=6, shown_order=7, executed_order=8,
+        ),
+        _mk_entry(
+            "ent-4", "ses-a", 4, "result",
+            intent_id="int-2", intent_digest=DIG_I2,
+            persisted_order=9, shown_order=10, executed_order=None,
+        ),
+    ]
+    _re_inv(c)
+    rep = dtl.evaluate_durable_turn_ledger(**c)
+    assert rep["verdict"] == dtl.VERDICT_BLOCKED
+    assert rep["counts"]["idempotency_violations_count"] >= 1
+    assert any("idempotency_key_digest_conflict" in v for v in rep["idempotency_violations"])
+
+
+def test_item0_duplicate_idempotency_key_cross_session_blocked() -> None:
+    c = _clean_case()
+    c["sessions"] = [
+        _mk_session("ses-a", "lane-1", declared_seqs=[1, 2]),
+        _mk_session("ses-b", "lane-1", declared_seqs=[1, 2]),
+    ]
+    c["entries"] = [
+        _mk_entry(
+            "ent-1", "ses-a", 1, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="idem-xses", idem_bound_digest=DIG_I1,
+            persisted_order=1, shown_order=2, executed_order=3,
+        ),
+        _mk_entry(
+            "ent-2", "ses-a", 2, "result",
+            intent_id="int-1", intent_digest=DIG_I1,
+            persisted_order=4, shown_order=5, executed_order=None,
+        ),
+        _mk_entry(
+            "ent-3", "ses-b", 1, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="IDEM_XSES", idem_bound_digest=DIG_I1,
+            persisted_order=6, shown_order=7, executed_order=8,
+        ),
+        _mk_entry(
+            "ent-4", "ses-b", 2, "result",
+            intent_id="int-1", intent_digest=DIG_I1,
+            persisted_order=9, shown_order=10, executed_order=None,
+        ),
+    ]
+    _re_inv(c)
+    rep = dtl.evaluate_durable_turn_ledger(**c)
+    assert rep["verdict"] == dtl.VERDICT_BLOCKED
+    assert any("idempotency_key_session_conflict" in v for v in rep["idempotency_violations"])
+
+
+def test_item0_duplicate_idempotency_key_replayed_after_crash_blocked() -> None:
+    c = _clean_case()
+    c["sessions"][0] = _mk_session("ses-a", "lane-1", crashed=True, turns_before_crash=2, declared_seqs=[1, 2, 3, 4])
+    c["entries"] = [
+        _mk_entry(
+            "ent-1", "ses-a", 1, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="idem-crash", idem_bound_digest=DIG_I1,
+            persisted_order=1, shown_order=2, executed_order=3,
+        ),
+        _mk_entry(
+            "ent-2", "ses-a", 2, "result",
+            intent_id="int-1", intent_digest=DIG_I1,
+            persisted_order=4, shown_order=5, executed_order=None,
+        ),
+        _mk_entry(
+            "ent-3", "ses-a", 3, "intent",
+            mutating=True, intent_id="int-2", intent_digest=DIG_I2,
+            idem_key="idem-crash", idem_bound_digest=DIG_I2,
+            persisted_order=6, shown_order=7, executed_order=8,
+        ),
+        _mk_entry(
+            "ent-4", "ses-a", 4, "result",
+            intent_id="int-2", intent_digest=DIG_I2,
+            persisted_order=9, shown_order=10, executed_order=None,
+        ),
+    ]
+    _re_inv(c)
+    rep = dtl.evaluate_durable_turn_ledger(**c)
+    assert rep["verdict"] == dtl.VERDICT_BLOCKED
+    assert any("idempotency_key_digest_conflict" in v for v in rep["idempotency_violations"])
+
+
+def test_item0_same_idempotency_key_same_digest_same_session_retry_completes() -> None:
+    c = _clean_case()
+    c["sessions"][0] = _mk_session("ses-a", "lane-1", declared_seqs=[1, 2, 3])
+    c["entries"] = [
+        _mk_entry(
+            "ent-1", "ses-a", 1, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="idem-retry", idem_bound_digest=DIG_I1,
+            persisted_order=1, shown_order=2, executed_order=3,
+        ),
+        _mk_entry(
+            "ent-2", "ses-a", 2, "intent",
+            mutating=True, intent_id="int-1", intent_digest=DIG_I1,
+            idem_key="idem-retry", idem_bound_digest=DIG_I1,
+            persisted_order=4, shown_order=5, executed_order=6,
+        ),
+        _mk_entry(
+            "ent-3", "ses-a", 3, "result",
+            intent_id="int-1", intent_digest=DIG_I1,
+            persisted_order=7, shown_order=8, executed_order=None,
+        ),
+    ]
+    _re_inv(c)
+    rep = dtl.evaluate_durable_turn_ledger(**c)
+    assert rep["verdict"] == dtl.VERDICT_LEDGER_COMPLETE
+    assert rep["counts"]["idempotency_violations_count"] == 0

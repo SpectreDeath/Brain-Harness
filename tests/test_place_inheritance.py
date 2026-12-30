@@ -844,3 +844,185 @@ def test_matrix_ordering_claim_and_secret_redaction_and_benign_controls() -> Non
     src_ev = _base_complete_source()
     src_ev["declared_label"] = "declared-done"
     assert pip.evaluate_place_inheritance(**src_ev)["verdict"] == pip.VERDICT_BLOCKED
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #6)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("repl_id", "repl_name", "repl_kind", "repl_digest"),
+    [
+        ("it-s-repl-newid", "tool-x", "tool", DIG_B),
+        ("it-s-repl-newdig", "tool-x", "tool", pip.compute_digest("brand-new-digest")),
+        ("it-s-repl-alias-sep", "tool.x", "tool", DIG_C),
+        ("it-s-repl-alias-v2", "tool-x-v2", "tool", DIG_C),
+        ("it-s-repl-alias-word", "tool_x_alias", "tool", DIG_C),
+        ("it-s-repl-kind-adj", "tool-x", "skill", DIG_C),
+        ("it-s-repl-kind-plural", "tool-x", "tools", DIG_C),
+    ],
+)
+def test_item0_silent_reenable_by_replacement_blocked(
+    repl_id: str,
+    repl_name: str,
+    repl_kind: str,
+    repl_digest: str,
+) -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-ws1", "workspace", "place-g1"),
+        _mk_place("place-s1", "session", "place-ws1"),
+    ]
+    items = [
+        _mk_item("it-ws-tool", "place-ws1", "tool-x", "tool", DIG_A, declared_order=1, reachable=False, status_claim="disabled"),
+        _mk_item(repl_id, "place-s1", repl_name, repl_kind, repl_digest, declared_order=2, reachable=True, status_claim="effective"),
+    ]
+    disables = [
+        _mk_disable(
+            "dis-ws-1",
+            "place-ws1",
+            "it-ws-tool",
+            target_item_name="tool-x",
+            target_item_kind="tool",
+            target_place_id="place-ws1",
+            disable_action="disable",
+        )
+    ]
+    sessions = [
+        _mk_session(
+            "ses-1",
+            "place-s1",
+            effective_claims=[repl_id],
+            describe_items=[repl_id],
+            prompt_items=[repl_id],
+            prompt_order_claimed=[repl_id],
+        )
+    ]
+    inv = _mk_inv(places, items, [], disables, sessions)
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-repl-block",
+        inventory=inv,
+        places=places,
+        items=items,
+        disables=disables,
+        sessions=sessions,
+        as_of_utc=AS_OF,
+    )
+    assert rep["verdict"] == pip.VERDICT_BLOCKED
+    assert rep["counts"]["disable_violations_count"] >= 1
+    assert any("silent_reenable_by_replacement" in v for v in rep["disable_violations"])
+
+
+def test_item0_replacement_with_declared_reenable_rule_completes() -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-ws1", "workspace", "place-g1"),
+        _mk_place("place-s1", "session", "place-ws1"),
+    ]
+    items = [
+        _mk_item("it-ws-tool", "place-ws1", "tool-x", "tool", DIG_A, declared_order=1, reachable=False, status_claim="disabled"),
+        _mk_item("it-s-repl", "place-s1", "tool-x", "tool", DIG_B, declared_order=2, reachable=True, status_claim="effective"),
+    ]
+    disables = [
+        _mk_disable(
+            "dis-ws-1",
+            "place-ws1",
+            "it-ws-tool",
+            target_item_name="tool-x",
+            target_item_kind="tool",
+            target_place_id="place-ws1",
+            disable_action="disable",
+        ),
+        _mk_disable(
+            "dis-s-lift",
+            "place-s1",
+            "it-s-repl",
+            target_item_name="tool-x",
+            target_item_kind="tool",
+            target_place_id="place-s1",
+            disable_action="re_enable",
+            reenable_rule="explicit_reenable",
+            lifts_disable_id="dis-ws-1",
+        ),
+    ]
+    sessions = [
+        _mk_session(
+            "ses-1",
+            "place-s1",
+            effective_claims=["it-s-repl"],
+            describe_items=["it-s-repl"],
+            prompt_items=["it-s-repl"],
+            prompt_order_claimed=["it-s-repl"],
+        )
+    ]
+    inv = _mk_inv(places, items, [], disables, sessions)
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-repl-allowed",
+        inventory=inv,
+        places=places,
+        items=items,
+        disables=disables,
+        sessions=sessions,
+        as_of_utc=AS_OF,
+    )
+    assert rep["verdict"] == pip.VERDICT_COMPLETE
+    ses_by_id = {r["item_id"]: r for r in rep["per_session_effective"]["ses-1"]}
+    assert ses_by_id["it-s-repl"]["outcome"] == "effective"
+    assert ses_by_id["it-s-repl"]["reenabled_by"] == "dis-s-lift"
+
+
+@pytest.mark.parametrize(
+    "scope_label",
+    [
+        "bounded_case",
+        "bounded-subset",
+        "case_a_only",
+        "narrow_sample",
+        "single_session_view",
+        "partial_slice",
+        None,
+        "whole_fleet",
+    ],
+)
+def test_item0_zero_item_denominator_unknown_under_every_scope(scope_label: str | None) -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-s1", "session", "place-g1"),
+    ]
+    sessions = [
+        _mk_session("ses-1", "place-s1", effective_claims=[], describe_items=[], prompt_items=[], prompt_order_claimed=[])
+    ]
+    inv = _mk_inv(places, [], [], [], sessions, scope=scope_label)
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-zero-items",
+        inventory=inv,
+        places=places,
+        items=[],
+        sessions=sessions,
+        declared_scope=scope_label,
+        as_of_utc=AS_OF,
+    )
+    assert rep["inheritance_denominator"]["declared_total"] == 0
+    assert rep["verdict"] == pip.VERDICT_UNKNOWN
+    assert "zero_item_denominator" in rep["reasons"]
+
+    # Resealed zero-item report claiming complete MUST be rejected by shared guard
+    forged = copy.deepcopy(rep)
+    forged["verdict"] = pip.VERDICT_COMPLETE
+    forged["inheritance_phase"] = "reconciled"
+    forged["reasons"] = []
+    forged["report_seal"] = pip.compute_report_seal(forged)
+    with pytest.raises(pip.PlaceInheritanceFailure, match="verdict_contradiction"):
+        pip.verify_report_seal_and_rederive(forged)
+
+
+def test_item0_nonzero_bounded_scope_still_completes() -> None:
+    src = _base_complete_source()
+    src["declared_scope"] = "bounded_case"
+    inv = dict(src["inventory"])
+    inv["declared_scope"] = "bounded_case"
+    src["inventory"] = _seal(inv, pip.compute_inventory_seal, "inventory_seal")
+    rep = pip.evaluate_place_inheritance(**src)
+    assert rep["verdict"] == pip.VERDICT_COMPLETE
+    assert rep["inheritance_denominator"]["declared_total"] >= 1

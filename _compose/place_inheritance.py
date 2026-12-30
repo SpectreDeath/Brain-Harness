@@ -631,6 +631,66 @@ def _canon_id(raw: str) -> str:
     return _norm_token(raw)
 
 
+_KIND_ADJACENCY_GROUPS: tuple[frozenset[str], ...] = (
+    frozenset({"tool", "skill"}),
+    frozenset({"instruction", "default"}),
+)
+_NAME_ALIAS_SUFFIX_RE = re.compile(
+    r"(?:[_\-\s./:]+(?:v\d+(?:[._]\d+)*|alias|copy|clone|new|alt|repl|replacement|shadow|fork|shim|proxy|next|bis))+$",
+    re.IGNORECASE,
+)
+
+
+def _canon_disable_names(raw: str) -> frozenset[str]:
+    """Canonical identity keys for binding disables across separator/alias/version renames."""
+    norm = _norm_token(raw)
+    compact = re.sub(r"[^a-z0-9]", "", norm)
+    names: set[str] = set()
+    if norm:
+        names.add(norm)
+    if compact:
+        names.add(compact)
+    base = _NAME_ALIAS_SUFFIX_RE.sub("", norm).strip("_-./: ")
+    if base:
+        names.add(base)
+        base_compact = re.sub(r"[^a-z0-9]", "", base)
+        if base_compact:
+            names.add(base_compact)
+    return frozenset(names)
+
+
+def _kinds_compatible_for_disable(kind_a: str, kind_a_unk: bool, kind_b: str, kind_b_unk: bool) -> bool:
+    """True when two item kinds match exactly, share a capability/declarative adjacency group, or one is unknown."""
+    if kind_a_unk or kind_b_unk or kind_a == "unknown" or kind_b == "unknown":
+        return True
+    if kind_a == kind_b:
+        return True
+    return any(kind_a in grp and kind_b in grp for grp in _KIND_ADJACENCY_GROUPS)
+
+
+def _disable_matches_item_identity(
+    dis: Mapping[str, Any],
+    dis_target: Mapping[str, Any] | None,
+    item: Mapping[str, Any],
+) -> bool:
+    """True iff *dis* binds to *item* by exact id OR by canonical (name/alias + kind/adjacent-kind) identity."""
+    if dis["target_item_canon_id"] == item["canon_id"]:
+        return True
+    dis_names: set[str] = set()
+    if dis_target is not None:
+        dis_names.update(_canon_disable_names(dis_target["item_name"]))
+    if dis["target_item_name"] is not None:
+        dis_names.update(_canon_disable_names(dis["target_item_name"]))
+    if not dis_names:
+        return False
+    it_names = _canon_disable_names(item["item_name"])
+    if not (dis_names & it_names):
+        return False
+    d_kind = dis_target["item_kind"] if dis_target is not None else dis["target_item_kind"]
+    d_kind_unk = dis_target["item_kind_unknown"] if dis_target is not None else dis["target_item_kind_unknown"]
+    return _kinds_compatible_for_disable(d_kind, d_kind_unk, item["item_kind"], item["item_kind_unknown"])
+
+
 def _sanitize_text_field(
     val: Any,
     field: str,
@@ -2060,13 +2120,18 @@ def evaluate_place_inheritance(
                     lifted = disable_by_canon.get(dis["lifts_disable_canon_id"])
                     if lifted is None or lifted["disable_action"] != "disable":
                         disable_violations.append(f"reenable_missing_disable_link:{did}")
-                    elif lifted["target_item_canon_id"] != dis["target_item_canon_id"]:
-                        disable_violations.append(f"reenable_target_mismatch:{did}")
                     else:
-                        lifted_chain, lc, lm = place_chain_cache.get(d_plc["canon_id"], ([], False, True))
-                        lc_ids = [c["canon_id"] for c in lifted_chain]
-                        if not lc and not lm and lifted["place_canon_id"] not in lc_ids[:-1]:
-                            disable_violations.append(f"reenable_not_below_disable:{did}")
+                        lifted_target = item_by_canon.get(lifted["target_item_canon_id"])
+                        same_target = lifted["target_item_canon_id"] == dis["target_item_canon_id"] or _disable_matches_item_identity(
+                            lifted, lifted_target, target
+                        )
+                        if not same_target:
+                            disable_violations.append(f"reenable_target_mismatch:{did}")
+                        else:
+                            lifted_chain, lc, lm = place_chain_cache.get(d_plc["canon_id"], ([], False, True))
+                            lc_ids = [c["canon_id"] for c in lifted_chain]
+                            if not lc and not lm and lifted["place_canon_id"] not in lc_ids[:-1]:
+                                disable_violations.append(f"reenable_not_below_disable:{did}")
                 else:
                     disable_violations.append(f"reenable_missing_lifts_disable_id:{did}")
 
@@ -2166,13 +2231,39 @@ def evaluate_place_inheritance(
                 chain_items.append(it)
         chain_items.sort(key=lambda x: (level_index_by_place[x["place_canon_id"]], x["canon_id"]))
 
-        # Build valid disable / re-enable effective state per item within this chain
+        # Build valid disable / re-enable effective state per item within this chain.
+        # Disables bind by exact item_id AND by (name/alias + kind/adjacent-kind) identity
+        # across replacements appearing at or below the disable.
         disabled_state: dict[str, dict[str, Any]] = {}
         for it in chain_items:
-            t_disables = [
+            it_lvl = level_index_by_place[it["place_canon_id"]]
+            exact_disables = [
                 d for d in disables_by_target.get(it["canon_id"], []) if d["place_canon_id"] in level_index_by_place
             ]
-            t_disables.sort(key=lambda d: (level_index_by_place[d["place_canon_id"]], d["canon_id"]))
+            seen_dids = {d["canon_id"] for d in exact_disables}
+            identity_disables: list[dict[str, Any]] = []
+            for d in norm_disables:
+                if d["canon_id"] in seen_dids or d["place_canon_id"] not in level_index_by_place:
+                    continue
+                if d["disable_action"] != "disable":
+                    # A re_enable authorizes only its own target_item_id, never unrelated items by name.
+                    continue
+                d_target = item_by_canon.get(d["target_item_canon_id"])
+                if not _disable_matches_item_identity(d, d_target, it):
+                    continue
+                d_lvl = level_index_by_place[d["place_canon_id"]]
+                # Bind across replacement at/below disable (or sibling of disabled target)
+                if d_lvl <= it_lvl or (d_target is not None and d_target["place_canon_id"] == it["place_canon_id"]):
+                    identity_disables.append(d)
+                    seen_dids.add(d["canon_id"])
+            t_disables = exact_disables + identity_disables
+            t_disables.sort(
+                key=lambda d: (
+                    level_index_by_place[d["place_canon_id"]],
+                    0 if d["disable_action"] == "disable" else 1,
+                    d["canon_id"],
+                )
+            )
             active_disable: dict[str, Any] | None = None
             reenabled_by: dict[str, Any] | None = None
             for d in t_disables:
@@ -2190,12 +2281,30 @@ def evaluate_place_inheritance(
                     ):
                         reenabled_by = d
                         active_disable = None
-                    else:
+                    elif d["target_item_canon_id"] == it["canon_id"]:
                         disable_violations.append(f"invalid_reenable_in_session:{sid}:{d['disable_id']}")
             if active_disable is not None:
-                disabled_state[it["canon_id"]] = {"disabled": True, "by": active_disable, "reenabled_by": None}
+                is_replacement = active_disable["target_item_canon_id"] != it["canon_id"]
+                if is_replacement:
+                    disable_violations.append(
+                        f"silent_reenable_by_replacement:{sid}:{it['item_id']}:dis={active_disable['disable_id']}"
+                    )
+                    contradictions.append(
+                        f"silent_reenable_by_replacement:{sid}:{it['item_id']}:dis={active_disable['disable_id']}"
+                    )
+                disabled_state[it["canon_id"]] = {
+                    "disabled": True,
+                    "by": active_disable,
+                    "reenabled_by": None,
+                    "replacement": is_replacement,
+                }
             elif reenabled_by is not None:
-                disabled_state[it["canon_id"]] = {"disabled": False, "by": None, "reenabled_by": reenabled_by}
+                disabled_state[it["canon_id"]] = {
+                    "disabled": False,
+                    "by": None,
+                    "reenabled_by": reenabled_by,
+                    "replacement": False,
+                }
 
         # Group items by (canon_name, item_kind) for conflict resolution
         items_by_nk: dict[tuple[str, str], list[dict[str, Any]]] = {}
@@ -2467,6 +2576,10 @@ def evaluate_place_inheritance(
         ),
     }
 
+    # Zero/absent item denominator is unknown under EVERY scope label (bounded included)
+    if not norm_items or agg_inh["declared_total"] == 0:
+        unknown_reasons.append("zero_item_denominator")
+
     # Deduplicate lists deterministically
     private_boundary_leaks = sorted(set(private_boundary_leaks))
     override_violations = sorted(set(override_violations))
@@ -2543,6 +2656,8 @@ def evaluate_place_inheritance(
         or not prompt_assembly_denominator["reconciled"]
         or not norm_places
         or not norm_sessions
+        or not norm_items
+        or agg_inh["declared_total"] == 0
     )
     has_partial = bool(
         partial_reasons
@@ -2745,7 +2860,7 @@ _DENOMINATOR_SPECS: tuple[DenominatorSpec, ...] = (
         section="inheritance_denominator",
         total_key="declared_total",
         component_keys=("effective", "overridden", "disabled", "shadowed", "private_blocked", "unknown"),
-        require_positive_when_complete=False,
+        require_positive_when_complete=True,
         require_zero_keys_when_complete=("shadowed", "unknown"),
     ),
     DenominatorSpec(
@@ -2872,7 +2987,9 @@ def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
             summary_bindings=_SUMMARY_COUNT_BINDINGS,
             list_count_bindings=_LIST_COUNT_BINDINGS,
             denominator_specs=_DENOMINATOR_SPECS,
-            required_positive_counts_when_complete=frozenset({"places_total", "sessions_total"}),
+            required_positive_counts_when_complete=frozenset(
+                {"places_total", "sessions_total", "inheritance_declared_total"}
+            ),
             zero_required_counts_when_complete=frozenset(
                 {
                     "inheritance_shadowed",
