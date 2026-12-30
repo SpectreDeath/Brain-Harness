@@ -2481,7 +2481,8 @@
         "multiplayer-convergence",
         "invite-link-principal",
         "lazy-tool-disclosure",
-        "dependency-culprit-bisect"
+        "dependency-culprit-bisect",
+        "cited-context-compiler"
       ],
       "domain_tags": [
         "portal",
@@ -9112,6 +9113,17 @@
       "recipe_id": "checkpointed_stream_ingest_kg_chain",
       "path": "recipes/checkpointed_stream_ingest_kg_chain.json",
       "description": "Audit offline checkpointed bounded stream ingest runs (available_now trigger bounds, per-partition offset contiguity, retention/offset expiry, checkpoint digest and prior_after regression/replay detection, checkpoint-ahead-of-sink refusal, read=written+quarantined reconciliation, and non-degenerate idempotent sink key evidence) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "cited_context_compiler_kg_chain",
+      "path": "recipes/cited_context_compiler_kg_chain.json",
+      "description": "Evaluate offline Trend3 #2 cited context compiler & supersession (pack, citation, supersession, optimistic-concurrency write, and per-principal permission denominators, existence-hiding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16829,5 +16841,5 @@
       }
     }
   ],
-  "landscape_sha256": "1c9abf81a4c206afc10edad7a11fc23fea0207e587005123a482b4d7122d18bf"
+  "landscape_sha256": "ef50ff86d5b48e3d6a4afb637e01de87ee80e19531fe4be0f05825955ed36453"
 }

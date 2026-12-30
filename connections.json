@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 137,
+  "connection_count": 138,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1465,6 +1465,17 @@
       "description": "Offline generic synthetic fixture for Trend3 #1 dependency culprit-set delta-debugging.",
       "expected_sha256": "e1d8e786fd3c6272745da204b5e45a7f1c1ab9a7e0293d65698795a2aca79a64",
       "bound_at_utc": "2026-12-30T21:55:00Z"
+    },
+    {
+      "name": "portal-hub-cited-context-compiler-manifest-json",
+      "ref": "conn:portal-hub-cited-context-compiler-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/cited_context_compiler_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Trend3 #2 cited context compiler & supersession.",
+      "expected_sha256": "768b4272fadd10a4be6a37e164bbc63c39103f46baf1806121d916898f7e3089",
+      "bound_at_utc": "2026-12-30T22:55:00Z"
     }
   ]
 }

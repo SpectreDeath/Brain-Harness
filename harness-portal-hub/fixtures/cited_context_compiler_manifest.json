@@ -1,0 +1,1228 @@
+{
+  "schema": "portal_core.ccc_manifest/1",
+  "case_id": "trend3-2-ccc-fixture",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "ccc-hub-a",
+  "notes": "Offline generic synthetic fixture for Trend3 #2 cited context compiler & supersession.",
+  "cases": [
+    {
+      "compile_run_id": "case-a-complete-cited-pack",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": 60,
+        "claimed_citation_count": 1,
+        "claimed_chain_length": 1,
+        "claimed_terminal_fact_id": "fact-2",
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:8d056aa899e06657d106c715c4e1b14fbb4ff3934437e315fad3a25960d3e903"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": "verified"
+    },
+    {
+      "compile_run_id": "case-b-partial-budget-excluded",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2",
+          "fact-3"
+        ],
+        "declared_fact_count": 3,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": null,
+        "claimed_citation_count": null,
+        "claimed_chain_length": null,
+        "claimed_terminal_fact_id": null,
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:aa0949556da4447aba21d3802a037ca9ea580906493504cd16ea69cefd7c830c"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-3",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 120,
+          "claimed_state": "excluded_budget",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:88693fef6faed674d30e34bba3c6cc8861b6a227f38db232d84c1793416b6672"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "bounded_case",
+      "declared_label": null
+    },
+    {
+      "compile_run_id": "case-c-unknown-missing-citation",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": null,
+        "claimed_citation_count": null,
+        "claimed_chain_length": null,
+        "claimed_terminal_fact_id": null,
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:0447c914491acd5a83b24c8fbac857a9f8805aaabf6feb2ecc679258a91edc9a"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": null,
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:b21ca4829c3bf7f35526e252267f7851a5c6cace0c018a70abef85d992e1280c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": null
+    },
+    {
+      "compile_run_id": "case-d-unknown-missing-supersession",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [],
+        "declared_supersession_count": 0,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": null,
+        "claimed_citation_count": null,
+        "claimed_chain_length": null,
+        "claimed_terminal_fact_id": null,
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:f560a1206b9bcd1baf71703a26d4993e8fc1fc5a8cde669748d04689f1b05d9b"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": null
+    },
+    {
+      "compile_run_id": "case-e-blocked-superseded-as-current",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": 60,
+        "claimed_citation_count": 1,
+        "claimed_chain_length": 1,
+        "claimed_terminal_fact_id": "fact-2",
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:8d056aa899e06657d106c715c4e1b14fbb4ff3934437e315fad3a25960d3e903"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:3977d948a9a02facae851bc327993411682686a70d02a45be5a4a2b2e9b8d231"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": "verified"
+    },
+    {
+      "compile_run_id": "case-f-blocked-stale-write",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [
+          "cit-2"
+        ],
+        "declared_citation_count": 1,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": 60,
+        "claimed_citation_count": 1,
+        "claimed_chain_length": 1,
+        "claimed_terminal_fact_id": "fact-2",
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:8d056aa899e06657d106c715c4e1b14fbb4ff3934437e315fad3a25960d3e903"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [
+        {
+          "schema": "compose_core.ccc_citation/1",
+          "citation_id": "cit-2",
+          "fact_id": "fact-2",
+          "source_id": "src-a",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "citation_kind": "sentence_span",
+          "span_start": 0,
+          "span_end": 27,
+          "span_spec": null,
+          "quoted_text": "Case-A uses bounded tokens.",
+          "presented_as_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "citation_seal": "ccccit:56b2da1dbb1f0ba8307b27c88819adfa2efe1cf627f0285a4a0afaf81977c74d"
+        }
+      ],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69b90e36d90d23f699aad244a182a11515c6b02fa0f860f9cd36d5493516a46a"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": "verified"
+    },
+    {
+      "compile_run_id": "case-g-blocked-uncited-fact",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "viewer_principal_id": "principal-a",
+      "pack_version": "2.0",
+      "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+      "inventory": {
+        "schema": "compose_core.ccc_inventory/1",
+        "declared_scope": "whole_pack",
+        "declared_source_ids": [
+          "src-a"
+        ],
+        "declared_source_count": 1,
+        "declared_fact_ids": [
+          "fact-1",
+          "fact-2"
+        ],
+        "declared_fact_count": 2,
+        "declared_citation_ids": [],
+        "declared_citation_count": 0,
+        "declared_supersession_ids": [
+          "sup-1"
+        ],
+        "declared_supersession_count": 1,
+        "declared_write_ids": [
+          "wrt-1",
+          "wrt-2"
+        ],
+        "declared_write_count": 2,
+        "claimed_included_tokens": null,
+        "claimed_citation_count": null,
+        "claimed_chain_length": null,
+        "claimed_terminal_fact_id": null,
+        "pack_version": "2.0",
+        "pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+        "inventory_seal": "cccinv:f59917a5338a164c65e66de0612d030fd2d660a70e14b5380605c03f57afcb96"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.ccc_source/1",
+          "source_id": "src-a",
+          "source_kind": "document",
+          "source_version": "2.0",
+          "source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "source_text": "Case-A uses bounded tokens. Case-A retains prior facts.",
+          "is_superseded": false,
+          "permission_state": "visible",
+          "allowed_principals": [
+            "principal-a"
+          ],
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "source_seal": "cccsrc:1c016e7a98092b592ac5184b72230c71ee04618429812d3dd0d6b8bb2114913c"
+        }
+      ],
+      "facts": [
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-1",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 40,
+          "claimed_state": "superseded",
+          "presented_as_current": false,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:cff3d994d4eaf98034f49c0b08213fd9743658c16cf8226b1d71899575448996"
+        },
+        {
+          "schema": "compose_core.ccc_fact/1",
+          "fact_id": "fact-2",
+          "fact_kind": "claim",
+          "source_id": "src-a",
+          "token_count": 60,
+          "claimed_state": "included",
+          "presented_as_current": true,
+          "principal_id": "principal-a",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "fact_seal": "cccfct:5b8a84a94da84467e0a41ccaab522664493ed6dde2d6dad39a0c57d57ea74483"
+        }
+      ],
+      "citations": [],
+      "supersessions": [
+        {
+          "schema": "compose_core.ccc_supersession/1",
+          "supersession_id": "sup-1",
+          "supersession_kind": "supersedes",
+          "predecessor_fact_id": "fact-1",
+          "successor_fact_id": "fact-2",
+          "predecessor_version": "1.0",
+          "successor_version": "2.0",
+          "predecessor_digest": "sha256:8972e5e169798e8bcbad823feb29643a56d172926a41bdbd1eac207191de5bf8",
+          "successor_digest": "sha256:0e65679b5e4ccd677c1ce69564694c5ac21aed8c82f16dc0da499770af323a6b",
+          "reconciled": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "supersession_seal": "cccsup:098fee42ea41312ce484f653d556ce8e83c6cf53bc7f3522e03f4b771cd6e5a9"
+        }
+      ],
+      "write_ops": [
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-1",
+          "write_kind": "append_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:b51b865cbceb83d7dc8d82edaef4c923e035ba4ca6e4bb1684ba5e8e9a1d3812",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:9109c9c067e2752a94b508d8ff495c42a38a2262eeed977368768d679efddf78",
+          "claimed_fresh": true,
+          "claimed_accepted": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:69063aff7acbfc1a47de4088475860b8020e0597e37ad9b5da0d6963ee4dc0bf"
+        },
+        {
+          "schema": "compose_core.ccc_write_op/1",
+          "write_id": "wrt-2",
+          "write_kind": "update_fact",
+          "target_source_id": "src-a",
+          "base_pack_version": "2.0",
+          "base_pack_digest": "sha256:621d94e635418c7f9adde0f69f132d8a7ead3ea43cd41418276982fdf09a0b5c",
+          "base_source_version": "2.0",
+          "base_source_digest": "sha256:e9f929f6cda1123ad9e392bf883250ffe8f8621d058d7d0e1727467a8826e208",
+          "claimed_fresh": false,
+          "claimed_accepted": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "write_seal": "cccwrt:df17bacbfb63a99a8a647fc3434380540992eaf1a9c7b322c7f9e24b1d36878d"
+        }
+      ],
+      "declared_scope": "whole_pack",
+      "declared_label": "verified"
+    }
+  ]
+}
