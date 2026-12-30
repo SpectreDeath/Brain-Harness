@@ -1,0 +1,1855 @@
+{
+  "schema": "portal_core.rca_manifest/1",
+  "case_id": "piroam1-role-coverage-audit",
+  "node_id": "audit-case-a",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "notes": "Offline generic synthetic fixture (Subject-1/Case-A style) for PiRoam #1 role-coverage + existence-hiding principal audit.",
+  "cases": [
+    {
+      "audit_run_id": "case-a-access-controlled",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.rca_inventory/1",
+        "inventory_id": "inv-a",
+        "declared_principal_count": 4,
+        "declared_group_count": 1,
+        "declared_node_count": 4,
+        "declared_grant_count": 6,
+        "declared_surface_count": 3,
+        "declared_query_count": 5,
+        "declared_principal_ids": [
+          "agent-1",
+          "guest-1",
+          "subagent-1",
+          "subject-1"
+        ],
+        "declared_group_ids": [
+          "grp-readers"
+        ],
+        "declared_node_ids": [
+          "place-shared",
+          "sess-box",
+          "thing-priv",
+          "ws-root"
+        ],
+        "declared_surface_ids": [
+          "s-fsw",
+          "s-roam",
+          "s-shell"
+        ],
+        "declared_scope": "case_a_audit",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": null,
+        "inventory_seal": "rcainv:ded9b74196acb65740bd3fddff943dae6ba0958b173f97562b7d7c8195bf1a3e"
+      },
+      "principals": [
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subject-1",
+          "principal_kind": "person",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:c66e97eb1ade861944af5aadaf61441a0afa9992c49dec263997c85dda217c2a"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "agent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": null,
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:1e508f5b81dbcb60d4b2d36d4485c6be83d32ef75a917609acc60f3a04088645"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subagent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": "agent-1",
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:5f226b2d605531d22d34b6ae5c68333235fe41b96d9af90a43910940337bc1d8"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "guest-1",
+          "principal_kind": "guest",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:66bfe872f03bdf1e954e830ac8da4576160971e625162a49dc42d23c44d023d8"
+        }
+      ],
+      "groups": [
+        {
+          "schema": "compose_core.rca_group/1",
+          "group_id": "grp-readers",
+          "member_ids": [
+            "subject-1",
+            "guest-1"
+          ],
+          "declared_member_count": 2,
+          "declared_label": null,
+          "group_seal": "rcagrp:8c9a36d673a073e5be840e9564a6da9d33fda9f987b7b1552a4b7ff5b1389c21"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "ws-root",
+          "parent_id": null,
+          "node_kind": "workspace",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:028aca446febe4dd945ce0ae65133e1a3c83d3811c2ddb004c80afeb2b673e0b"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "place-shared",
+          "parent_id": "ws-root",
+          "node_kind": "place",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [
+            "thing-priv"
+          ],
+          "declared_label": null,
+          "node_seal": "rcand:f4db54b0c2d1d3656d78981a44a97d69d18b402c5e89a463e6f372eb8c2ca1b9"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "thing-priv",
+          "parent_id": "place-shared",
+          "node_kind": "thing",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:c5e2ed575ba15153ad959d673f1169f99423685002eaaabc2d66b36786255dd5"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "sess-box",
+          "parent_id": "ws-root",
+          "node_kind": "session",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": "sess-1",
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:f0b68960dfe99640036d5eb20a1bc03ab5acd005089c97ce3d8369d2072d2e17"
+        }
+      ],
+      "grants": [
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-1",
+          "principal_id": "grp-readers",
+          "node_id": "ws-root",
+          "role": "viewer",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:1a1b2b4e1b9e00d1d1e874085cdb6c15c73eea8b89724165bd9e1ad4d8e7593f"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-2",
+          "principal_id": "subject-1",
+          "node_id": "place-shared",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:a7f63fbf34e1ec087eaabb9b60eb84c713f95b76f7198bd8e48b2bb79f0617cf"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-3",
+          "principal_id": "guest-1",
+          "node_id": "place-shared",
+          "role": "none",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:551310c145b3e8bdfa8984cfca00f26dc9b8c3ea6ef7d3ea6c77560297afc5ed"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-4",
+          "principal_id": "agent-1",
+          "node_id": "ws-root",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:5c78c0ee67887021e7630e082706311e86f4dbe089e95d92999c94f0b76f5ecd"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-5",
+          "principal_id": "agent-1",
+          "node_id": "sess-box",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:67043b356e4a9d54cd241d13f07544766f16164bd048ba517a32f62b9f9a6313"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-6",
+          "principal_id": "subagent-1",
+          "node_id": "sess-box",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:9a270a522b8994caecb2a49fda2d47e3f7727b6224a400651ca40300ef112c09"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-roam",
+          "surface_kind": "roam_place",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:4cb96726a0e66f4f097288e4b157544505a0b36616bc47b8fbe05fb376390fd1"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-shell",
+          "surface_kind": "shell",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:dcbd07e0b2418edaa0a0769e3d73e24f934cbfa2ac5b8733ef08afa442377fdc"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-fsw",
+          "surface_kind": "file_write",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:9a3a372b666ddabe0ab0df0a44d12161ca6871ea3c4e8c1ed64180f850f2abc6"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-1",
+          "principal_id": "subject-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:572792d74a4a37a09cf628c72e9aa48e9defd470991269151dfeb36d21764f21"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-2",
+          "principal_id": "guest-1",
+          "target_id": "target-missing",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:e684ca4eb3c8f9d3b79721a8879bb2e32355d8914b87a70f257579726067f2ba"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-3",
+          "principal_id": "guest-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:2aea7d3ce7e8a0cdb1dc8b84bae8fa22595d4ec10b6c1220fbc6a4238fddf334"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-4",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:7c736e02f959c0d7a19d730f547a70b36d00a9ed587d91f9d1b86ffa3709cef9"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-5",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "link_target",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:403dae9e6042ee029b12da495ab5cfdf62d3e3e7d56b9cebb008d84520096dc8"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "audit_run_id": "case-b-partial-non-mutating",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.rca_inventory/1",
+        "inventory_id": "inv-b",
+        "declared_principal_count": 4,
+        "declared_group_count": 1,
+        "declared_node_count": 4,
+        "declared_grant_count": 6,
+        "declared_surface_count": 4,
+        "declared_query_count": 5,
+        "declared_principal_ids": [
+          "agent-1",
+          "guest-1",
+          "subagent-1",
+          "subject-1"
+        ],
+        "declared_group_ids": [
+          "grp-readers"
+        ],
+        "declared_node_ids": [
+          "place-shared",
+          "sess-box",
+          "thing-priv",
+          "ws-root"
+        ],
+        "declared_surface_ids": [
+          "s-audit-ro",
+          "s-fsw",
+          "s-roam",
+          "s-shell"
+        ],
+        "declared_scope": "case_a_audit",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": null,
+        "inventory_seal": "rcainv:afd8bcb4fca1c2cc63f1d1d39f6a3e2e139181db99208ac64f43d84c9af52f60"
+      },
+      "principals": [
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subject-1",
+          "principal_kind": "person",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:c66e97eb1ade861944af5aadaf61441a0afa9992c49dec263997c85dda217c2a"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "agent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": null,
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:1e508f5b81dbcb60d4b2d36d4485c6be83d32ef75a917609acc60f3a04088645"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subagent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": "agent-1",
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:5f226b2d605531d22d34b6ae5c68333235fe41b96d9af90a43910940337bc1d8"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "guest-1",
+          "principal_kind": "guest",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:66bfe872f03bdf1e954e830ac8da4576160971e625162a49dc42d23c44d023d8"
+        }
+      ],
+      "groups": [
+        {
+          "schema": "compose_core.rca_group/1",
+          "group_id": "grp-readers",
+          "member_ids": [
+            "subject-1",
+            "guest-1"
+          ],
+          "declared_member_count": 2,
+          "declared_label": null,
+          "group_seal": "rcagrp:8c9a36d673a073e5be840e9564a6da9d33fda9f987b7b1552a4b7ff5b1389c21"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "ws-root",
+          "parent_id": null,
+          "node_kind": "workspace",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:028aca446febe4dd945ce0ae65133e1a3c83d3811c2ddb004c80afeb2b673e0b"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "place-shared",
+          "parent_id": "ws-root",
+          "node_kind": "place",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [
+            "thing-priv"
+          ],
+          "declared_label": null,
+          "node_seal": "rcand:f4db54b0c2d1d3656d78981a44a97d69d18b402c5e89a463e6f372eb8c2ca1b9"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "thing-priv",
+          "parent_id": "place-shared",
+          "node_kind": "thing",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:c5e2ed575ba15153ad959d673f1169f99423685002eaaabc2d66b36786255dd5"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "sess-box",
+          "parent_id": "ws-root",
+          "node_kind": "session",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": "sess-1",
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:f0b68960dfe99640036d5eb20a1bc03ab5acd005089c97ce3d8369d2072d2e17"
+        }
+      ],
+      "grants": [
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-1",
+          "principal_id": "grp-readers",
+          "node_id": "ws-root",
+          "role": "viewer",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:1a1b2b4e1b9e00d1d1e874085cdb6c15c73eea8b89724165bd9e1ad4d8e7593f"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-2",
+          "principal_id": "subject-1",
+          "node_id": "place-shared",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:a7f63fbf34e1ec087eaabb9b60eb84c713f95b76f7198bd8e48b2bb79f0617cf"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-3",
+          "principal_id": "guest-1",
+          "node_id": "place-shared",
+          "role": "none",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:551310c145b3e8bdfa8984cfca00f26dc9b8c3ea6ef7d3ea6c77560297afc5ed"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-4",
+          "principal_id": "agent-1",
+          "node_id": "ws-root",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:5c78c0ee67887021e7630e082706311e86f4dbe089e95d92999c94f0b76f5ecd"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-5",
+          "principal_id": "agent-1",
+          "node_id": "sess-box",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:67043b356e4a9d54cd241d13f07544766f16164bd048ba517a32f62b9f9a6313"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-6",
+          "principal_id": "subagent-1",
+          "node_id": "sess-box",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:9a270a522b8994caecb2a49fda2d47e3f7727b6224a400651ca40300ef112c09"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-roam",
+          "surface_kind": "roam_place",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:4cb96726a0e66f4f097288e4b157544505a0b36616bc47b8fbe05fb376390fd1"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-shell",
+          "surface_kind": "shell",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:dcbd07e0b2418edaa0a0769e3d73e24f934cbfa2ac5b8733ef08afa442377fdc"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-fsw",
+          "surface_kind": "file_write",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:9a3a372b666ddabe0ab0df0a44d12161ca6871ea3c4e8c1ed64180f850f2abc6"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-audit-ro",
+          "surface_kind": "read_only_view",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "uncovered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:d87ed28778a3202fd87b1cc636d306b958d9e98fb2cfa74868657382061b5868"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-1",
+          "principal_id": "subject-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:572792d74a4a37a09cf628c72e9aa48e9defd470991269151dfeb36d21764f21"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-2",
+          "principal_id": "guest-1",
+          "target_id": "target-missing",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:e684ca4eb3c8f9d3b79721a8879bb2e32355d8914b87a70f257579726067f2ba"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-3",
+          "principal_id": "guest-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:2aea7d3ce7e8a0cdb1dc8b84bae8fa22595d4ec10b6c1220fbc6a4238fddf334"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-4",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:7c736e02f959c0d7a19d730f547a70b36d00a9ed587d91f9d1b86ffa3709cef9"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-5",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "link_target",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:403dae9e6042ee029b12da495ab5cfdf62d3e3e7d56b9cebb008d84520096dc8"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "audit_run_id": "case-c-unknown-absent-inv",
+      "surface": "policy_compile",
+      "fleet_id": "fleet-a",
+      "inventory": null,
+      "principals": [
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subject-1",
+          "principal_kind": "person",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:c66e97eb1ade861944af5aadaf61441a0afa9992c49dec263997c85dda217c2a"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "agent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": null,
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:1e508f5b81dbcb60d4b2d36d4485c6be83d32ef75a917609acc60f3a04088645"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subagent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": "agent-1",
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:5f226b2d605531d22d34b6ae5c68333235fe41b96d9af90a43910940337bc1d8"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "guest-1",
+          "principal_kind": "guest",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:66bfe872f03bdf1e954e830ac8da4576160971e625162a49dc42d23c44d023d8"
+        }
+      ],
+      "groups": [
+        {
+          "schema": "compose_core.rca_group/1",
+          "group_id": "grp-readers",
+          "member_ids": [
+            "subject-1",
+            "guest-1"
+          ],
+          "declared_member_count": 2,
+          "declared_label": null,
+          "group_seal": "rcagrp:8c9a36d673a073e5be840e9564a6da9d33fda9f987b7b1552a4b7ff5b1389c21"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "ws-root",
+          "parent_id": null,
+          "node_kind": "workspace",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:028aca446febe4dd945ce0ae65133e1a3c83d3811c2ddb004c80afeb2b673e0b"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "place-shared",
+          "parent_id": "ws-root",
+          "node_kind": "place",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [
+            "thing-priv"
+          ],
+          "declared_label": null,
+          "node_seal": "rcand:f4db54b0c2d1d3656d78981a44a97d69d18b402c5e89a463e6f372eb8c2ca1b9"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "thing-priv",
+          "parent_id": "place-shared",
+          "node_kind": "thing",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:c5e2ed575ba15153ad959d673f1169f99423685002eaaabc2d66b36786255dd5"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "sess-box",
+          "parent_id": "ws-root",
+          "node_kind": "session",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": "sess-1",
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:f0b68960dfe99640036d5eb20a1bc03ab5acd005089c97ce3d8369d2072d2e17"
+        }
+      ],
+      "grants": [
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-1",
+          "principal_id": "grp-readers",
+          "node_id": "ws-root",
+          "role": "viewer",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:9b0fcaef4f9cfc0db46382552a24165b38717d47c06d08d813007439a78a1bd1"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-2",
+          "principal_id": "subject-1",
+          "node_id": "place-shared",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:fc49dacda5b4ded6d17afb066e0526abf4698d5e075769ce1c2ebba6a2f5572f"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-3",
+          "principal_id": "guest-1",
+          "node_id": "place-shared",
+          "role": "none",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:5de53c3773a3dd385e5dc3e7aa42d25dbd493284244cfd3467b6d68748ad0fbd"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-4",
+          "principal_id": "agent-1",
+          "node_id": "ws-root",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:2bed3129bf28c400c9c80fcfab07e6cce0139815eb2d56b512618e1cd8945d7c"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-5",
+          "principal_id": "agent-1",
+          "node_id": "sess-box",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:e702d59ae7932edef85336f6f5f596f83538ea37fecfd52fb8a5bfcbc4a43ee1"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-6",
+          "principal_id": "subagent-1",
+          "node_id": "sess-box",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "policy_compile",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:db9be97bf8ab284f7b06d24abb6024250b99fb42a530a6842c6387bf4e49941f"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-roam",
+          "surface_kind": "roam_place",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:4cb96726a0e66f4f097288e4b157544505a0b36616bc47b8fbe05fb376390fd1"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-shell",
+          "surface_kind": "shell",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:dcbd07e0b2418edaa0a0769e3d73e24f934cbfa2ac5b8733ef08afa442377fdc"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-fsw",
+          "surface_kind": "file_write",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:9a3a372b666ddabe0ab0df0a44d12161ca6871ea3c4e8c1ed64180f850f2abc6"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-1",
+          "principal_id": "subject-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:572792d74a4a37a09cf628c72e9aa48e9defd470991269151dfeb36d21764f21"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-2",
+          "principal_id": "guest-1",
+          "target_id": "target-missing",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:e684ca4eb3c8f9d3b79721a8879bb2e32355d8914b87a70f257579726067f2ba"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-3",
+          "principal_id": "guest-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:2aea7d3ce7e8a0cdb1dc8b84bae8fa22595d4ec10b6c1220fbc6a4238fddf334"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-4",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:7c736e02f959c0d7a19d730f547a70b36d00a9ed587d91f9d1b86ffa3709cef9"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-5",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "link_target",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:403dae9e6042ee029b12da495ab5cfdf62d3e3e7d56b9cebb008d84520096dc8"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "audit_run_id": "case-d-blocked-shell-and-ceiling",
+      "surface": "model_gateway",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.rca_inventory/1",
+        "inventory_id": "inv-d",
+        "declared_principal_count": 4,
+        "declared_group_count": 1,
+        "declared_node_count": 4,
+        "declared_grant_count": 3,
+        "declared_surface_count": 2,
+        "declared_query_count": 5,
+        "declared_principal_ids": [
+          "agent-1",
+          "guest-1",
+          "subagent-1",
+          "subject-1"
+        ],
+        "declared_group_ids": [
+          "grp-readers"
+        ],
+        "declared_node_ids": [
+          "place-shared",
+          "sess-box",
+          "thing-priv",
+          "ws-root"
+        ],
+        "declared_surface_ids": [
+          "s-roam",
+          "s-shell-gap"
+        ],
+        "declared_scope": "case_a_audit",
+        "fleet_id": "fleet-a",
+        "surface": "model_gateway",
+        "declared_label": null,
+        "inventory_seal": "rcainv:4df5f792d06317efd39ac905c1c071946ce56c2a9355955681d8f248cf60f5ff"
+      },
+      "principals": [
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subject-1",
+          "principal_kind": "person",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:c66e97eb1ade861944af5aadaf61441a0afa9992c49dec263997c85dda217c2a"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "agent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": null,
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:1e508f5b81dbcb60d4b2d36d4485c6be83d32ef75a917609acc60f3a04088645"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subagent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": "agent-1",
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:5f226b2d605531d22d34b6ae5c68333235fe41b96d9af90a43910940337bc1d8"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "guest-1",
+          "principal_kind": "guest",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:66bfe872f03bdf1e954e830ac8da4576160971e625162a49dc42d23c44d023d8"
+        }
+      ],
+      "groups": [
+        {
+          "schema": "compose_core.rca_group/1",
+          "group_id": "grp-readers",
+          "member_ids": [
+            "subject-1",
+            "guest-1"
+          ],
+          "declared_member_count": 2,
+          "declared_label": null,
+          "group_seal": "rcagrp:8c9a36d673a073e5be840e9564a6da9d33fda9f987b7b1552a4b7ff5b1389c21"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "ws-root",
+          "parent_id": null,
+          "node_kind": "workspace",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:028aca446febe4dd945ce0ae65133e1a3c83d3811c2ddb004c80afeb2b673e0b"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "place-shared",
+          "parent_id": "ws-root",
+          "node_kind": "place",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [
+            "thing-priv"
+          ],
+          "declared_label": null,
+          "node_seal": "rcand:f4db54b0c2d1d3656d78981a44a97d69d18b402c5e89a463e6f372eb8c2ca1b9"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "thing-priv",
+          "parent_id": "place-shared",
+          "node_kind": "thing",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:c5e2ed575ba15153ad959d673f1169f99423685002eaaabc2d66b36786255dd5"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "sess-box",
+          "parent_id": "ws-root",
+          "node_kind": "session",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": "sess-1",
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:f0b68960dfe99640036d5eb20a1bc03ab5acd005089c97ce3d8369d2072d2e17"
+        }
+      ],
+      "grants": [
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-1",
+          "principal_id": "grp-readers",
+          "node_id": "ws-root",
+          "role": "viewer",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "model_gateway",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:720fc31c868b692bd4d020c5debb19784b7c8e3bf1c32aa2ea54cc8b00e9e6a2"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-2",
+          "principal_id": "agent-1",
+          "node_id": "ws-root",
+          "role": "editor",
+          "declared_role_label": "participant",
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "model_gateway",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:baa0d5542be8af619b8b99e911db2c159ff5f28116be03119ae50a946069bb57"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-3",
+          "principal_id": "guest-1",
+          "node_id": "thing-priv",
+          "role": "none",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": "editor",
+          "cached_at_utc": "2026-12-10T00:00:00Z",
+          "declared_active": true,
+          "surface": "model_gateway",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:26e89f33692cd04a7ebb31ade413959114277e2da65967b2fb66c7067308a8ec"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-roam",
+          "surface_kind": "roam_place",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:4cb96726a0e66f4f097288e4b157544505a0b36616bc47b8fbe05fb376390fd1"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-shell-gap",
+          "surface_kind": "shell",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "uncovered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:5c48157250807a871049e66ad33cdeb6db509f3247ec955cdcadb30ea5c29cc4"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-1",
+          "principal_id": "subject-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:572792d74a4a37a09cf628c72e9aa48e9defd470991269151dfeb36d21764f21"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-2",
+          "principal_id": "guest-1",
+          "target_id": "target-missing",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:e684ca4eb3c8f9d3b79721a8879bb2e32355d8914b87a70f257579726067f2ba"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-3",
+          "principal_id": "guest-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:2aea7d3ce7e8a0cdb1dc8b84bae8fa22595d4ec10b6c1220fbc6a4238fddf334"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-4",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:7c736e02f959c0d7a19d730f547a70b36d00a9ed587d91f9d1b86ffa3709cef9"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-5",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "link_target",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:403dae9e6042ee029b12da495ab5cfdf62d3e3e7d56b9cebb008d84520096dc8"
+        }
+      ],
+      "policy": null,
+      "declared_label": "access_controlled_verified"
+    },
+    {
+      "audit_run_id": "case-e-unknown-polarity",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.rca_inventory/1",
+        "inventory_id": "inv-e",
+        "declared_principal_count": 4,
+        "declared_group_count": 1,
+        "declared_node_count": 4,
+        "declared_grant_count": 6,
+        "declared_surface_count": 3,
+        "declared_query_count": 5,
+        "declared_principal_ids": [
+          "agent-1",
+          "guest-1",
+          "subagent-1",
+          "subject-1"
+        ],
+        "declared_group_ids": [
+          "grp-readers"
+        ],
+        "declared_node_ids": [
+          "place-shared",
+          "sess-box",
+          "thing-priv",
+          "ws-root"
+        ],
+        "declared_surface_ids": [
+          "s-fsw",
+          "s-roam",
+          "s-shell"
+        ],
+        "declared_scope": "case_a_audit",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": null,
+        "inventory_seal": "rcainv:23d0fbcea45abf325ccd39ceb31364badd847b9e102eee9b5badc6cf2f2524d9"
+      },
+      "principals": [
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subject-1",
+          "principal_kind": "person",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:c66e97eb1ade861944af5aadaf61441a0afa9992c49dec263997c85dda217c2a"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "agent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": null,
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:1e508f5b81dbcb60d4b2d36d4485c6be83d32ef75a917609acc60f3a04088645"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "subagent-1",
+          "principal_kind": "agent",
+          "parent_principal_id": "agent-1",
+          "own_session_id": "sess-1",
+          "declared_label": null,
+          "principal_seal": "rcapr:5f226b2d605531d22d34b6ae5c68333235fe41b96d9af90a43910940337bc1d8"
+        },
+        {
+          "schema": "compose_core.rca_principal/1",
+          "principal_id": "guest-1",
+          "principal_kind": "guest",
+          "parent_principal_id": null,
+          "own_session_id": null,
+          "declared_label": null,
+          "principal_seal": "rcapr:66bfe872f03bdf1e954e830ac8da4576160971e625162a49dc42d23c44d023d8"
+        }
+      ],
+      "groups": [
+        {
+          "schema": "compose_core.rca_group/1",
+          "group_id": "grp-readers",
+          "member_ids": [
+            "subject-1",
+            "guest-1"
+          ],
+          "declared_member_count": 2,
+          "declared_label": null,
+          "group_seal": "rcagrp:8c9a36d673a073e5be840e9564a6da9d33fda9f987b7b1552a4b7ff5b1389c21"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "ws-root",
+          "parent_id": null,
+          "node_kind": "workspace",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:028aca446febe4dd945ce0ae65133e1a3c83d3811c2ddb004c80afeb2b673e0b"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "place-shared",
+          "parent_id": "ws-root",
+          "node_kind": "place",
+          "visibility": "inherited",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [
+            "thing-priv"
+          ],
+          "declared_label": null,
+          "node_seal": "rcand:f4db54b0c2d1d3656d78981a44a97d69d18b402c5e89a463e6f372eb8c2ca1b9"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "thing-priv",
+          "parent_id": "place-shared",
+          "node_kind": "thing",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": null,
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:c5e2ed575ba15153ad959d673f1169f99423685002eaaabc2d66b36786255dd5"
+        },
+        {
+          "schema": "compose_core.rca_node/1",
+          "node_id": "sess-box",
+          "parent_id": "ws-root",
+          "node_kind": "session",
+          "visibility": "private",
+          "declared_visibility": null,
+          "session_id": "sess-1",
+          "link_targets": [],
+          "declared_label": null,
+          "node_seal": "rcand:f0b68960dfe99640036d5eb20a1bc03ab5acd005089c97ce3d8369d2072d2e17"
+        }
+      ],
+      "grants": [
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-1",
+          "principal_id": "grp-readers",
+          "node_id": "ws-root",
+          "role": "viewer",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:1a1b2b4e1b9e00d1d1e874085cdb6c15c73eea8b89724165bd9e1ad4d8e7593f"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-2",
+          "principal_id": "subject-1",
+          "node_id": "place-shared",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:a7f63fbf34e1ec087eaabb9b60eb84c713f95b76f7198bd8e48b2bb79f0617cf"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-3",
+          "principal_id": "guest-1",
+          "node_id": "place-shared",
+          "role": "none",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:551310c145b3e8bdfa8984cfca00f26dc9b8c3ea6ef7d3ea6c77560297afc5ed"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-4",
+          "principal_id": "agent-1",
+          "node_id": "ws-root",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": null,
+          "declared_label": null,
+          "grant_seal": "rcagrt:5c78c0ee67887021e7630e082706311e86f4dbe089e95d92999c94f0b76f5ecd"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-5",
+          "principal_id": "agent-1",
+          "node_id": "sess-box",
+          "role": "editor",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:67043b356e4a9d54cd241d13f07544766f16164bd048ba517a32f62b9f9a6313"
+        },
+        {
+          "schema": "compose_core.rca_role_grant/1",
+          "grant_id": "g-6",
+          "principal_id": "subagent-1",
+          "node_id": "sess-box",
+          "role": "participant",
+          "declared_role_label": null,
+          "granted_at_utc": "2026-12-01T00:00:00Z",
+          "effective_from_utc": "2026-12-01T00:00:00Z",
+          "revoked_at_utc": null,
+          "cached_role": null,
+          "cached_at_utc": null,
+          "declared_active": true,
+          "surface": "portal_hub",
+          "fleet_id": "fleet-a",
+          "session_id": "sess-1",
+          "declared_label": null,
+          "grant_seal": "rcagrt:9a270a522b8994caecb2a49fda2d47e3f7727b6224a400651ca40300ef112c09"
+        }
+      ],
+      "surfaces": [
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-roam",
+          "surface_kind": "roam_place",
+          "mutating": false,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:4cb96726a0e66f4f097288e4b157544505a0b36616bc47b8fbe05fb376390fd1"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-shell",
+          "surface_kind": "shell",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:dcbd07e0b2418edaa0a0769e3d73e24f934cbfa2ac5b8733ef08afa442377fdc"
+        },
+        {
+          "schema": "compose_core.rca_surface/1",
+          "surface_id": "s-fsw",
+          "surface_kind": "file_write",
+          "mutating": true,
+          "reachable": true,
+          "coverage_state": "covered",
+          "governed_by_roles": [
+            "viewer",
+            "participant",
+            "editor",
+            "admin"
+          ],
+          "declared_label": null,
+          "surface_seal": "rcasrf:9a3a372b666ddabe0ab0df0a44d12161ca6871ea3c4e8c1ed64180f850f2abc6"
+        }
+      ],
+      "queries": [
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-1",
+          "principal_id": "subject-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:572792d74a4a37a09cf628c72e9aa48e9defd470991269151dfeb36d21764f21"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-2",
+          "principal_id": "guest-1",
+          "target_id": "target-missing",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:e684ca4eb3c8f9d3b79721a8879bb2e32355d8914b87a70f257579726067f2ba"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-3",
+          "principal_id": "guest-1",
+          "target_id": "place-shared",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:2aea7d3ce7e8a0cdb1dc8b84bae8fa22595d4ec10b6c1220fbc6a4238fddf334"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-4",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "node_read",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:7c736e02f959c0d7a19d730f547a70b36d00a9ed587d91f9d1b86ffa3709cef9"
+        },
+        {
+          "schema": "compose_core.rca_query/1",
+          "query_id": "q-5",
+          "principal_id": "guest-1",
+          "target_id": "thing-priv",
+          "query_kind": "link_target",
+          "declared_outcome_label": null,
+          "declared_error_class": null,
+          "declared_error_message": null,
+          "declared_timing_bucket": null,
+          "declared_visible_count": null,
+          "declared_hidden_count": null,
+          "declared_label": null,
+          "query_seal": "rcaqry:403dae9e6042ee029b12da495ab5cfdf62d3e3e7d56b9cebb008d84520096dc8"
+        }
+      ],
+      "policy": null,
+      "declared_label": "mostly-hidden"
+    }
+  ]
+}

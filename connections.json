@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 128,
+  "connection_count": 129,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1366,6 +1366,17 @@
       "description": "Offline generic synthetic fixture for Dasel #8 selector dialect / version migration honesty.",
       "expected_sha256": "78147898fd9a1ca5d06fe40aad34b3d2af165376d7c2975f58ff9333a2256a22",
       "bound_at_utc": "2026-12-30T16:00:00Z"
+    },
+    {
+      "name": "portal-hub-role-coverage-audit-manifest-json",
+      "ref": "conn:portal-hub-role-coverage-audit-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/role_coverage_audit_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #1 role-coverage + existence-hiding principal audit.",
+      "expected_sha256": "b6d2655b57ae70a25e673194bdd6fcf07e0e68eb9e3439b7901a2238208aab27",
+      "bound_at_utc": "2026-12-30T16:25:00Z"
     }
   ]
 }

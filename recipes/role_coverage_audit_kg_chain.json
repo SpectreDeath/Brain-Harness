@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "role_coverage_audit_kg_chain",
+  "description": "Evaluate offline PiRoam #1 role-coverage + existence-hiding principal audit (effective role inheritance/Private/None/group expansion, mutating-surface denominator, agent/subagent ceilings, revocation/replay checks, existence-hiding oracles, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify effective role derivation, uncover mutating surfaces blocking access-controlled verdicts, enforce agent/subagent ceilings and revocation timing, guarantee uniform existence-hiding responses, and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "role-coverage-audit",
+      "piroam",
+      "existence-hiding",
+      "agent-ceiling",
+      "revocation",
+      "surface-coverage",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T16:25:00Z",
+    "last_receipt_id": "compb:fc87afc8515f0c08e05ba3d363f4fc0af322334d285ddbcae7b90ece9067d624",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "role_coverage_audit",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "role-coverage-audit",
+        "conn:portal-hub-role-coverage-audit-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "role_coverage_audit_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "role-coverage-audit",
+        "conn:portal-hub-role-coverage-audit-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of PiRoam #1 role-coverage + existence-hiding principal audit verdicts, uncovered mutating surfaces, agent ceiling violations, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.role_coverage_audit.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "rca_triples": {
+          "from": "role_coverage_audit.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived PiRoam #1 role-coverage + existence-hiding principal audit verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

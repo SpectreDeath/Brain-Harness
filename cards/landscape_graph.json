@@ -2472,7 +2472,8 @@
         "scalar-type-fidelity",
         "recursive-search-coverage",
         "merge-spread-conflict",
-        "selector-dialect-migration"
+        "selector-dialect-migration",
+        "role-coverage-audit"
       ],
       "domain_tags": [
         "portal",
@@ -9912,6 +9913,17 @@
       ]
     },
     {
+      "recipe_id": "role_coverage_audit_kg_chain",
+      "path": "recipes/role_coverage_audit_kg_chain.json",
+      "description": "Evaluate offline PiRoam #1 role-coverage + existence-hiding principal audit (effective role inheritance/Private/None/group expansion, mutating-surface denominator, agent/subagent ceilings, revocation/replay checks, existence-hiding oracles, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "scalar_type_fidelity_kg_chain",
       "path": "recipes/scalar_type_fidelity_kg_chain.json",
       "description": "Evaluate offline Dasel #5 scalar type fidelity (ambiguous lexemes preserved, no silent coercion, declared-schema inference labelled inferred, IEEE-754 float53/decimal/overflow/NaN/datetime precision honesty, 12-inventory reconciliation, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16721,5 +16733,5 @@
       }
     }
   ],
-  "landscape_sha256": "8997988439a83330336b242ee89369e7f1a78f307f6545cd39f7ab31ca4b3951"
+  "landscape_sha256": "dc77195aee62ec63cfdea45a0fdcb23b21ce8e7d25464ddbd0a92e17db98e7d5"
 }
