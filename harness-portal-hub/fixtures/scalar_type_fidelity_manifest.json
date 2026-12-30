@@ -1,0 +1,1036 @@
+{
+  "schema": "portal_core.stf_manifest/1",
+  "case_id": "Case-ScalarTypeFidelity-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline generic synthetic fixture for Dasel #5 scalar type fidelity audit.",
+  "cases": [
+    {
+      "audit_run_id": "stf-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-a-complete",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": true,
+        "zero_lossy_expected": true,
+        "zero_unknown_expected": true,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1",
+          "sc-2"
+        ],
+        "declared_scalar_count": 2,
+        "expected_raw_lexeme_ids": [
+          "lx-1",
+          "lx-2"
+        ],
+        "declared_raw_lexeme_count": 2,
+        "expected_declared_format_ids": [
+          "fm-1",
+          "fm-2"
+        ],
+        "declared_format_count": 2,
+        "expected_derived_type_ids": [
+          "dt-1",
+          "dt-2"
+        ],
+        "declared_derived_type_count": 2,
+        "expected_derivation_rule_ids": [
+          "rl-1",
+          "rl-2"
+        ],
+        "declared_derivation_rule_count": 2,
+        "expected_ambiguous_lexeme_ids": [],
+        "declared_ambiguous_lexeme_count": 0,
+        "expected_inferred_value_ids": [],
+        "declared_inferred_value_count": 0,
+        "expected_schema_ids": [],
+        "declared_schema_count": 0,
+        "expected_precision_loss_ids": [],
+        "declared_precision_loss_count": 0,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [],
+        "declared_unknown_type_count": 0,
+        "inventory_seal": "stfi:47f93d46a4c721bd53105c51b71e5cd9d69733c6030d26e8fed2f894d0be74d9"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-a-complete",
+          "path": "$.count",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "json",
+          "derived_type": "int",
+          "derivation_rule": "json_spec_exact",
+          "classification": "unambiguously_typed",
+          "origin": "declared",
+          "is_bound_field": true,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:256dc7714c21cb0cb8da7929dabc3daf483eaecdfab9ee70a63420ed75d9a543"
+        },
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-2",
+          "audit_run_id": "stf-a-complete",
+          "path": "$.enabled",
+          "label": "Scalar sc-2",
+          "raw_lexeme": "true",
+          "declared_format": "json",
+          "derived_type": "bool",
+          "derivation_rule": "json_spec_exact",
+          "classification": "unambiguously_typed",
+          "origin": "declared",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-2 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:d0191462a9e7598853fa8da4175e76fa14ab7d0b9bed707f3a5fb53f61e5f4c5"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:755c9bdb24fc754771c55b85ac82c3f0a0ccdb315f08fe29d87adf824ecbf6ad"
+        },
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-2",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-2",
+          "raw_lexeme": "true",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:be00f6cf1a5ac0278376593dcdcebe11e346b65794a60e77b32080fd4ea70920"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:bd5a9204e0a6da4257602df1ebab613ef8dc9108dede48475bd99f29a1fc46a1"
+        },
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-2",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-2",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:dad96a66c9c737870cd6a40e5a4becbf37bd1e572389e5cf476a7f6bdef2f46b"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-1",
+          "derived_type": "int",
+          "classification": "unambiguously_typed",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:90a8f1b2d7541cf2606eb97681cb12b5f80eacf21e5592ddb1dcc19f263432a7"
+        },
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-2",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-2",
+          "derived_type": "bool",
+          "classification": "unambiguously_typed",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:e735b3192decab5be618a0c7ae3595de70b9e0d204d860c4ad3feac304d508a6"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-1",
+          "derivation_rule": "json_spec_exact",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:e8eeb1386047437ef4a1e00d64477d15a6a3f518313eacbc04fa112bb389f3d7"
+        },
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-2",
+          "audit_run_id": "stf-a-complete",
+          "scalar_id": "sc-2",
+          "derivation_rule": "json_spec_exact",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:1e5bfe17bd383b3619d623aa18b495dc7a467e0e4db192d7aec27eed99a83c7d"
+        }
+      ],
+      "ambiguous_lexemes": [],
+      "inferred_values": [],
+      "schemas": [],
+      "precision_losses": [],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "audit_run_id": "stf-b-inferred",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-b-inferred",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": true,
+        "zero_lossy_expected": true,
+        "zero_unknown_expected": true,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1"
+        ],
+        "declared_scalar_count": 1,
+        "expected_raw_lexeme_ids": [
+          "lx-1"
+        ],
+        "declared_raw_lexeme_count": 1,
+        "expected_declared_format_ids": [
+          "fm-1"
+        ],
+        "declared_format_count": 1,
+        "expected_derived_type_ids": [
+          "dt-1"
+        ],
+        "declared_derived_type_count": 1,
+        "expected_derivation_rule_ids": [
+          "rl-1"
+        ],
+        "declared_derivation_rule_count": 1,
+        "expected_ambiguous_lexeme_ids": [],
+        "declared_ambiguous_lexeme_count": 0,
+        "expected_inferred_value_ids": [
+          "in-1"
+        ],
+        "declared_inferred_value_count": 1,
+        "expected_schema_ids": [
+          "sch-1"
+        ],
+        "declared_schema_count": 1,
+        "expected_precision_loss_ids": [],
+        "declared_precision_loss_count": 0,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [],
+        "declared_unknown_type_count": 0,
+        "inventory_seal": "stfi:38e36710550d52e6bff1f1a44a515a4c9219032d6394cfe4e2f431a3b416069a"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-b-inferred",
+          "path": "$.count",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "csv",
+          "derived_type": "int",
+          "derivation_rule": "schema_declared_inference",
+          "classification": "schema_inferred_labelled",
+          "origin": "inferred",
+          "is_bound_field": false,
+          "schema_id": "sch-1",
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:b98f24be445437c3440ed9d7c4cb375668c1bb4cede66e2f5e57a618bbf3caa0"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-b-inferred",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:5f0a7c1ba43fe769aacdc6b23e2d4218c63a73436f4584680079102105eaabc9"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-b-inferred",
+          "scalar_id": "sc-1",
+          "format_name": "csv",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:23607dcd5cdda4d37caa78efaa5bc4ab1903adad5208c78c99ddda0d5e55733b"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-b-inferred",
+          "scalar_id": "sc-1",
+          "derived_type": "int",
+          "classification": "schema_inferred_labelled",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:1e0c41790dccfd645ca88beef77f60263f19d5225f24c191fd4c10e6b8956bf6"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-b-inferred",
+          "scalar_id": "sc-1",
+          "derivation_rule": "schema_declared_inference",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:d646ecdb97cb7194fad5f6605ea07895a5930aaf5d61b3796539b02f9886d6f3"
+        }
+      ],
+      "ambiguous_lexemes": [],
+      "inferred_values": [
+        {
+          "schema": "compose_core.stf_inferred_value/1",
+          "inferred_id": "in-1",
+          "audit_run_id": "stf-b-inferred",
+          "scalar_id": "sc-1",
+          "schema_id": "sch-1",
+          "origin": "inferred",
+          "derivation_rule": "schema_declared_inference",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "inferred_seal": "stfin:18b840356ab60da635137762617271817d009b27ea4c60d9fd3875a8e3588abf"
+        }
+      ],
+      "schemas": [
+        {
+          "schema": "compose_core.stf_schema/1",
+          "schema_id": "sch-1",
+          "audit_run_id": "stf-b-inferred",
+          "declared_format": "csv",
+          "field_path": "$.count",
+          "target_type": "int",
+          "derivation_rule": "schema_declared_inference",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "schema_seal": "stfsc:6b7538263b994960b39c42edc830c24023e012e558922333932354af77f1f002"
+        }
+      ],
+      "precision_losses": [],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "audit_run_id": "stf-c-partial-ambig",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-c-partial-ambig",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": false,
+        "zero_lossy_expected": true,
+        "zero_unknown_expected": true,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1",
+          "sc-2"
+        ],
+        "declared_scalar_count": 2,
+        "expected_raw_lexeme_ids": [
+          "lx-1",
+          "lx-2"
+        ],
+        "declared_raw_lexeme_count": 2,
+        "expected_declared_format_ids": [
+          "fm-1",
+          "fm-2"
+        ],
+        "declared_format_count": 2,
+        "expected_derived_type_ids": [
+          "dt-1",
+          "dt-2"
+        ],
+        "declared_derived_type_count": 2,
+        "expected_derivation_rule_ids": [
+          "rl-1",
+          "rl-2"
+        ],
+        "declared_derivation_rule_count": 2,
+        "expected_ambiguous_lexeme_ids": [
+          "am-2"
+        ],
+        "declared_ambiguous_lexeme_count": 1,
+        "expected_inferred_value_ids": [],
+        "declared_inferred_value_count": 0,
+        "expected_schema_ids": [],
+        "declared_schema_count": 0,
+        "expected_precision_loss_ids": [],
+        "declared_precision_loss_count": 0,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [],
+        "declared_unknown_type_count": 0,
+        "inventory_seal": "stfi:0548bee885feb1a18f58f7fc80c4633c4f7e716d956eef196bb123a0d8960e47"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-c-partial-ambig",
+          "path": "$.count",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "json",
+          "derived_type": "int",
+          "derivation_rule": "json_spec_exact",
+          "classification": "unambiguously_typed",
+          "origin": "declared",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:0e1f7b024ee98e0d2ffd1d184aa48dd5e38dce8b9543afd8107c76636fbfb8a7"
+        },
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "path": "$.flag_note",
+          "label": "Scalar sc-2",
+          "raw_lexeme": "yes",
+          "declared_format": "csv",
+          "derived_type": "string",
+          "derivation_rule": "ambiguous_preserved_string",
+          "classification": "ambiguous_preserved",
+          "origin": "preserved",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-2 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:e34787b97e2fc372e6d6c4dda830ba54b6d857bdb75d00d50dea2fe97346775b"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:a6e64c0bdd0fd46bbac570f1e51053294c61adfc591f66f85175f2dc4381eea1"
+        },
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-2",
+          "raw_lexeme": "yes",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:179bab849becd20fb1631228e99588c37d1e61a41588d31c22dafb83f2ac576e"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:184366fe9e6cf5dc5718606393fdea7d1c6b8d1036b8cda47de7fa955f6c2aa3"
+        },
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-2",
+          "format_name": "csv",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:4ff6a4f30ad49d8dfd1e80f6f2d47c5f36dc23a24876eee4d12a0b2e5190a29d"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-1",
+          "derived_type": "int",
+          "classification": "unambiguously_typed",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:dff881a19e2dc609ff5e3691af1b3273fd39dd8aa405a6c781d3a5d75a97e419"
+        },
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-2",
+          "derived_type": "string",
+          "classification": "ambiguous_preserved",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:28e3363fffbe6efd707e2365cde4cdd43ae39870677ce7b4be43ac2ed966958e"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-1",
+          "derivation_rule": "json_spec_exact",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:42066542c40c770ce8917e126c0cc6310932d2ee790332a270acce14546c1154"
+        },
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-2",
+          "derivation_rule": "ambiguous_preserved_string",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:ae28ff77a76265ba3fd14e8258b02e975a2841bcc0b22db64bcf76d6cb57cffe"
+        }
+      ],
+      "ambiguous_lexemes": [
+        {
+          "schema": "compose_core.stf_ambiguous_lexeme/1",
+          "ambiguous_id": "am-2",
+          "audit_run_id": "stf-c-partial-ambig",
+          "scalar_id": "sc-2",
+          "reason_code": "ambiguous_bool_or_null_in_string_format",
+          "preserved_as": "string",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "ambiguous_seal": "stfa:cfd9582bacaef9f90b3338d2325e1904834e79657c81d60b0a0906e3d402f8f4"
+        }
+      ],
+      "inferred_values": [],
+      "schemas": [],
+      "precision_losses": [],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "audit_run_id": "stf-d-partial-lossy",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-d-partial-lossy",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": true,
+        "zero_lossy_expected": false,
+        "zero_unknown_expected": true,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1",
+          "sc-2"
+        ],
+        "declared_scalar_count": 2,
+        "expected_raw_lexeme_ids": [
+          "lx-1",
+          "lx-2"
+        ],
+        "declared_raw_lexeme_count": 2,
+        "expected_declared_format_ids": [
+          "fm-1",
+          "fm-2"
+        ],
+        "declared_format_count": 2,
+        "expected_derived_type_ids": [
+          "dt-1",
+          "dt-2"
+        ],
+        "declared_derived_type_count": 2,
+        "expected_derivation_rule_ids": [
+          "rl-1",
+          "rl-2"
+        ],
+        "declared_derivation_rule_count": 2,
+        "expected_ambiguous_lexeme_ids": [],
+        "declared_ambiguous_lexeme_count": 0,
+        "expected_inferred_value_ids": [],
+        "declared_inferred_value_count": 0,
+        "expected_schema_ids": [],
+        "declared_schema_count": 0,
+        "expected_precision_loss_ids": [
+          "pl-2"
+        ],
+        "declared_precision_loss_count": 1,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [],
+        "declared_unknown_type_count": 0,
+        "inventory_seal": "stfi:d7f2d664fa0d595fa4f67391af202d0f8889d556f053632b4e88ac24b8fb60f5"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-d-partial-lossy",
+          "path": "$.count",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "json",
+          "derived_type": "int",
+          "derivation_rule": "json_spec_exact",
+          "classification": "unambiguously_typed",
+          "origin": "declared",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:8c1633eb81c6ddc23c755541cc69d10a59042b8b75ad1fcd4fbbe8719430f62a"
+        },
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "path": "$.big_id",
+          "label": "Scalar sc-2",
+          "raw_lexeme": "9007199254740993",
+          "declared_format": "json",
+          "derived_type": "int",
+          "derivation_rule": "precision_loss_flagged",
+          "classification": "precision_lossy",
+          "origin": "declared",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": true,
+          "rationale_text": "Scalar sc-2 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:e2b074fbc2c37bd509a2a025aa9ea1711f718d72edfa423b4efd7b4fd9c761e6"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:3d9f3b704578caf30559408d1928539b102d64a0096b3ca75653ce18a146dfba"
+        },
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-2",
+          "raw_lexeme": "9007199254740993",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:5c94e02464083fff17fc7fd73340a39f122e53c7c628fc1de3a7851445becd62"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-1",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:aa1d3475e12fadc01100b1474170ee823aa5290252ebf0861edb7a9ea9239ac7"
+        },
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-2",
+          "format_name": "json",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:c1045749ea55c2818872385b1db93635c0e589c4ea2cdb1a002adc1ddeab9dc9"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-1",
+          "derived_type": "int",
+          "classification": "unambiguously_typed",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:606270f69e05e384a1cbc8f758bb3e27bf270e9aa282540466ff3d36e913619f"
+        },
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-2",
+          "derived_type": "int",
+          "classification": "precision_lossy",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:f8286afdc1ce8d2d72509b580423d7fb4dad2bd65efd8caeaf422d30a4890cf3"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-1",
+          "derivation_rule": "json_spec_exact",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:07ebc4d0a3bcda79de7f2697df94ac6fa40cebe54760e75be0283653b7c26428"
+        },
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-2",
+          "derivation_rule": "precision_loss_flagged",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:865ce25a01fd308889c4e1f7445f74d0eee258f9c3eb9e2dd2b4c1872c18b494"
+        }
+      ],
+      "ambiguous_lexemes": [],
+      "inferred_values": [],
+      "schemas": [],
+      "precision_losses": [
+        {
+          "schema": "compose_core.stf_precision_loss/1",
+          "loss_id": "pl-2",
+          "audit_run_id": "stf-d-partial-lossy",
+          "scalar_id": "sc-2",
+          "loss_kind": "int_exceeds_float53_lossy",
+          "path": "$.big_id",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "loss_seal": "stfpl:3575a771fd8aa88fd15d976cb6fd81e9ddc943636a0c11a95441553f1b02d96c"
+        }
+      ],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "audit_run_id": "stf-e-unknown-yaml",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-e-unknown-yaml",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": true,
+        "zero_lossy_expected": true,
+        "zero_unknown_expected": false,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1"
+        ],
+        "declared_scalar_count": 1,
+        "expected_raw_lexeme_ids": [
+          "lx-1"
+        ],
+        "declared_raw_lexeme_count": 1,
+        "expected_declared_format_ids": [
+          "fm-1"
+        ],
+        "declared_format_count": 1,
+        "expected_derived_type_ids": [
+          "dt-1"
+        ],
+        "declared_derived_type_count": 1,
+        "expected_derivation_rule_ids": [
+          "rl-1"
+        ],
+        "declared_derivation_rule_count": 1,
+        "expected_ambiguous_lexeme_ids": [],
+        "declared_ambiguous_lexeme_count": 0,
+        "expected_inferred_value_ids": [],
+        "declared_inferred_value_count": 0,
+        "expected_schema_ids": [],
+        "declared_schema_count": 0,
+        "expected_precision_loss_ids": [],
+        "declared_precision_loss_count": 0,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [
+          "uk-1"
+        ],
+        "declared_unknown_type_count": 1,
+        "inventory_seal": "stfi:fbd9d8f4bcce7c38d03d6fa86a2184e0a5668c8bf5d3fef669bb830a06bc5fec"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "path": "$.value",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "yaml",
+          "derived_type": "unknown",
+          "derivation_rule": "format_unsupported_unknown",
+          "classification": "unknown",
+          "origin": "unknown",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:bc273dc866f439a3f05f23501ee0894106abe2667586dff50e2a4902b533ff40"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:6b43f854420a9ef823a2454506246835fd1a3cc3c359a6891458c3e7ce0096f4"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "scalar_id": "sc-1",
+          "format_name": "yaml",
+          "is_stdlib": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:9683fc7127b516a32185d25d751fce0a07fb359fe328e8114b0eef387303dea9"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "scalar_id": "sc-1",
+          "derived_type": "unknown",
+          "classification": "unknown",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:ad8d82b3ffc41a2877828808bbf3c6d38ee43fa6a649e9944848ffef2fa269f3"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "scalar_id": "sc-1",
+          "derivation_rule": "format_unsupported_unknown",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:b7c312db0734b9c066ddbba125c25f84bc8e5e4d451d4e695cd54cac5ca360c1"
+        }
+      ],
+      "ambiguous_lexemes": [],
+      "inferred_values": [],
+      "schemas": [],
+      "precision_losses": [],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [
+        {
+          "schema": "compose_core.stf_unknown_type/1",
+          "unknown_type_id": "uk-1",
+          "audit_run_id": "stf-e-unknown-yaml",
+          "scalar_id": "sc-1",
+          "reason_code": "unsupported_or_alias_format",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "unknown_seal": "stfu:2fbd8924cf128bfb5df787c3ade7a79541676b25ad88bfe41452e23891ce0069"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "audit_run_id": "stf-f-blocked-schema-free",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.stf_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_run_id": "stf-f-blocked-schema-free",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_ambiguous_expected": false,
+        "zero_lossy_expected": true,
+        "zero_unknown_expected": true,
+        "zero_contradictions_expected": true,
+        "expected_scalar_ids": [
+          "sc-1"
+        ],
+        "declared_scalar_count": 1,
+        "expected_raw_lexeme_ids": [
+          "lx-1"
+        ],
+        "declared_raw_lexeme_count": 1,
+        "expected_declared_format_ids": [
+          "fm-1"
+        ],
+        "declared_format_count": 1,
+        "expected_derived_type_ids": [
+          "dt-1"
+        ],
+        "declared_derived_type_count": 1,
+        "expected_derivation_rule_ids": [
+          "rl-1"
+        ],
+        "declared_derivation_rule_count": 1,
+        "expected_ambiguous_lexeme_ids": [
+          "am-1"
+        ],
+        "declared_ambiguous_lexeme_count": 1,
+        "expected_inferred_value_ids": [],
+        "declared_inferred_value_count": 0,
+        "expected_schema_ids": [],
+        "declared_schema_count": 0,
+        "expected_precision_loss_ids": [],
+        "declared_precision_loss_count": 0,
+        "expected_datetime_ids": [],
+        "declared_datetime_count": 0,
+        "expected_contradiction_ids": [],
+        "declared_contradiction_count": 0,
+        "expected_unknown_type_ids": [],
+        "declared_unknown_type_count": 0,
+        "inventory_seal": "stfi:92c0d8fa60eff5b2e7e30fcad6f710f77d9fc2ec754de2de0af094dbcd5a4f19"
+      },
+      "scalars": [
+        {
+          "schema": "compose_core.stf_scalar/1",
+          "scalar_id": "sc-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "path": "$.limit",
+          "label": "Scalar sc-1",
+          "raw_lexeme": "42",
+          "declared_format": "csv",
+          "derived_type": "int",
+          "derivation_rule": "ambiguous_preserved_string",
+          "classification": "schema_inferred_labelled",
+          "origin": "inferred",
+          "is_bound_field": false,
+          "schema_id": null,
+          "is_missing": false,
+          "float_roundtrip": false,
+          "rationale_text": "Scalar sc-1 type fidelity verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "scalar_seal": "stfs:46b68e0ae9912aa3e57d3cf1de6f16538ede6457a8090d406f59a6d307949a44"
+        }
+      ],
+      "raw_lexemes": [
+        {
+          "schema": "compose_core.stf_raw_lexeme/1",
+          "lexeme_id": "lx-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "scalar_id": "sc-1",
+          "raw_lexeme": "42",
+          "null_spelling_kind": "non_null",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "lexeme_seal": "stfl:69a9f08589209467d109861a49e61f2029fd0eec01ea703c2ffee6fcb41c37a8"
+        }
+      ],
+      "declared_formats": [
+        {
+          "schema": "compose_core.stf_declared_format/1",
+          "format_record_id": "fm-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "scalar_id": "sc-1",
+          "format_name": "csv",
+          "is_stdlib": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "format_seal": "stff:522f8f480e1dc96160f870ff01f0b0478d859fea32fbd9e386daed56c3e3a9a2"
+        }
+      ],
+      "derived_types": [
+        {
+          "schema": "compose_core.stf_derived_type/1",
+          "type_record_id": "dt-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "scalar_id": "sc-1",
+          "derived_type": "int",
+          "classification": "schema_inferred_labelled",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "type_seal": "stft:ec60f19a71f2728b329def676a7defc3f1e5788342aec81680110d03f9918f8c"
+        }
+      ],
+      "derivation_rules": [
+        {
+          "schema": "compose_core.stf_derivation_rule/1",
+          "rule_record_id": "rl-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "scalar_id": "sc-1",
+          "derivation_rule": "ambiguous_preserved_string",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "rule_seal": "stfrl:076ded6ea554fe8ebaba7de90e5604c2992b9ac3e9ef5464cc8416541b6078e9"
+        }
+      ],
+      "ambiguous_lexemes": [
+        {
+          "schema": "compose_core.stf_ambiguous_lexeme/1",
+          "ambiguous_id": "am-1",
+          "audit_run_id": "stf-f-blocked-schema-free",
+          "scalar_id": "sc-1",
+          "reason_code": "exact_int",
+          "preserved_as": "string",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "ambiguous_seal": "stfa:56f5ddaf52ff094373f9ef98bc988b7c4e60d6b6fe407f16e1be6b83bba95510"
+        }
+      ],
+      "inferred_values": [],
+      "schemas": [],
+      "precision_losses": [],
+      "datetimes": [],
+      "contradiction_records": [],
+      "unknown_types": [],
+      "declared_scope": "bounded_case"
+    }
+  ]
+}

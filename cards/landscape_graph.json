@@ -2468,7 +2468,8 @@
         "conversion-loss-ledger",
         "unified-selector",
         "selector-edit-plan",
-        "explicit-format-binding"
+        "explicit-format-binding",
+        "scalar-type-fidelity"
       ],
       "domain_tags": [
         "portal",
@@ -9886,6 +9887,17 @@
       ]
     },
     {
+      "recipe_id": "scalar_type_fidelity_kg_chain",
+      "path": "recipes/scalar_type_fidelity_kg_chain.json",
+      "description": "Evaluate offline Dasel #5 scalar type fidelity (ambiguous lexemes preserved, no silent coercion, declared-schema inference labelled inferred, IEEE-754 float53/decimal/overflow/NaN/datetime precision honesty, 12-inventory reconciliation, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "selector_edit_plan_kg_chain",
       "path": "recipes/selector_edit_plan_kg_chain.json",
       "description": "Evaluate offline Dasel #3 selector-bound edit plan (preview diff, no write without plan-bound consent, diff/remainder digest honesty, type preservation, conflicting/stale edit blocking, YAML/HCL/KDL unknown, 15-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16673,5 +16685,5 @@
       }
     }
   ],
-  "landscape_sha256": "91a61baff2268c8362539067f22b10b937ed5e804df28230c53600e4ae97f201"
+  "landscape_sha256": "363a7a9280c46a99e66891295b3ee5e0ea139f85d82fee6782f2f2d4fb962939"
 }

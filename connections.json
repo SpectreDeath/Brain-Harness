@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 124,
+  "connection_count": 125,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -427,6 +427,17 @@
       "bound_at_utc": "2026-12-29T12:00:00Z"
     },
     {
+      "name": "portal-hub-cll-manifest-json",
+      "ref": "conn:portal-hub-cll-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
+      "expected_sha256": "90c7dd625698ac6b9d796bf0e82fa3dd44da3a7f03a0226ddade2667dd35e3ec",
+      "bound_at_utc": "2026-12-30T12:30:00Z"
+    },
+    {
       "name": "portal-hub-compression-fidelity-manifest-json",
       "ref": "conn:portal-hub-compression-fidelity-manifest-json",
       "kind": "json",
@@ -508,6 +519,17 @@
       "bound_at_utc": "2026-12-28T15:30:00Z"
     },
     {
+      "name": "portal-hub-efb-manifest-json",
+      "ref": "conn:portal-hub-efb-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/explicit_format_binding_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/explicit_format_binding_manifest.json",
+      "expected_sha256": "83100b40c084f8672d8eb847c0b08d774f4b6a9e6c24e468ed4573b70261706c",
+      "bound_at_utc": "2026-12-30T15:00:00Z"
+    },
+    {
       "name": "portal-hub-export-eligibility-guard-manifest-json",
       "ref": "conn:portal-hub-export-eligibility-guard-manifest-json",
       "kind": "json",
@@ -527,6 +549,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/federated_hub_query_manifest.json",
       "expected_sha256": "450bfe342c5bd91a0f10f449b6f6cf2e3d849082a8c1e41edc61b9de2656d306",
       "bound_at_utc": "2026-12-28T12:00:00Z"
+    },
+    {
+      "name": "portal-hub-gcp-manifest-json",
+      "ref": "conn:portal-hub-gcp-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
+      "expected_sha256": "9f5d8f038ad9071f8c0c64c0cf3580f9ba89fc6b14def337970cdc020d6735a6",
+      "bound_at_utc": "2026-12-29T23:53:13Z"
     },
     {
       "name": "portal-hub-guided-tour-coverage-manifest-json",
@@ -654,6 +687,28 @@
       "bound_at_utc": "2026-12-28T16:15:00Z"
     },
     {
+      "name": "portal-hub-rpe-manifest-json",
+      "ref": "conn:portal-hub-rpe-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/relation_provenance_entity_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/relation_provenance_entity_manifest.json",
+      "expected_sha256": "9a3e27bf032321bc83133ad388ed78c70d04fe51d6675779b817868f611e67d1",
+      "bound_at_utc": "2026-12-30T00:00:00Z"
+    },
+    {
+      "name": "portal-hub-sep-manifest-json",
+      "ref": "conn:portal-hub-sep-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
+      "expected_sha256": "c7100311711ded1b4f00ce6c83c88559c29ac619ce1b9d5fc3abb8912e0471dc",
+      "bound_at_utc": "2026-12-30T14:00:00Z"
+    },
+    {
       "name": "portal-hub-skill-trigger-eval-manifest-json",
       "ref": "conn:portal-hub-skill-trigger-eval-manifest-json",
       "kind": "json",
@@ -672,6 +727,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/snapshot_asof_manifest.json",
       "expected_sha256": "ba6e5f61b5624432ed453b1d5f976b88d6c5219396c7e8a54b55012527ecd07d",
       "bound_at_utc": "2026-12-28T13:30:00Z"
+    },
+    {
+      "name": "portal-hub-stf-manifest-json",
+      "ref": "conn:portal-hub-stf-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/scalar_type_fidelity_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Dasel #5 scalar type fidelity audit.",
+      "expected_sha256": "dae287b19162edfbbcd51e4994085772397350917ddc80b9b2c4998c9707ba72",
+      "bound_at_utc": "2026-12-30T15:30:00Z"
     },
     {
       "name": "portal-hub-streamhouse-union-manifest-json",
@@ -713,6 +779,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/trust_tier_promotion_manifest.json",
       "expected_sha256": "5e655b1517799365938eb793787e09cce4b55fd8b4bf74ff50c822f4c48b5bff",
       "bound_at_utc": "2026-12-28T12:00:00Z"
+    },
+    {
+      "name": "portal-hub-us-manifest-json",
+      "ref": "conn:portal-hub-us-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/unified_selector_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/unified_selector_manifest.json",
+      "expected_sha256": "2da14f8a52545d552a110c22a9ca848db487164fad9974ae50153f35afd14d1e",
+      "bound_at_utc": "2026-12-30T13:00:00Z"
     },
     {
       "name": "portal-hub-vocabulary-elicitation-manifest-json",
@@ -1256,72 +1333,6 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
-    },
-    {
-      "name": "portal-hub-gcp-manifest-json",
-      "ref": "conn:portal-hub-gcp-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/guardrail_checker_placement_manifest.json",
-      "expected_sha256": "9f5d8f038ad9071f8c0c64c0cf3580f9ba89fc6b14def337970cdc020d6735a6",
-      "bound_at_utc": "2026-12-29T23:53:13Z"
-    },
-    {
-      "name": "portal-hub-rpe-manifest-json",
-      "ref": "conn:portal-hub-rpe-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/relation_provenance_entity_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/relation_provenance_entity_manifest.json",
-      "expected_sha256": "9a3e27bf032321bc83133ad388ed78c70d04fe51d6675779b817868f611e67d1",
-      "bound_at_utc": "2026-12-30T00:00:00Z"
-    },
-    {
-      "name": "portal-hub-cll-manifest-json",
-      "ref": "conn:portal-hub-cll-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/conversion_loss_ledger_manifest.json",
-      "expected_sha256": "90c7dd625698ac6b9d796bf0e82fa3dd44da3a7f03a0226ddade2667dd35e3ec",
-      "bound_at_utc": "2026-12-30T12:30:00Z"
-    },
-    {
-      "name": "portal-hub-us-manifest-json",
-      "ref": "conn:portal-hub-us-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/unified_selector_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/unified_selector_manifest.json",
-      "expected_sha256": "2da14f8a52545d552a110c22a9ca848db487164fad9974ae50153f35afd14d1e",
-      "bound_at_utc": "2026-12-30T13:00:00Z"
-    },
-    {
-      "name": "portal-hub-sep-manifest-json",
-      "ref": "conn:portal-hub-sep-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
-      "expected_sha256": "c7100311711ded1b4f00ce6c83c88559c29ac619ce1b9d5fc3abb8912e0471dc",
-      "bound_at_utc": "2026-12-30T14:00:00Z"
-    },
-    {
-      "name": "portal-hub-efb-manifest-json",
-      "ref": "conn:portal-hub-efb-manifest-json",
-      "kind": "json",
-      "root_id": null,
-      "path": "harness-portal-hub/fixtures/explicit_format_binding_manifest.json",
-      "read_only": true,
-      "description": "Bound fixture harness-portal-hub/fixtures/explicit_format_binding_manifest.json",
-      "expected_sha256": "83100b40c084f8672d8eb847c0b08d774f4b6a9e6c24e468ed4573b70261706c",
-      "bound_at_utc": "2026-12-30T15:00:00Z"
     }
   ]
 }

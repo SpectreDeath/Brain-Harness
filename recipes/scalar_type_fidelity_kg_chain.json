@@ -1,0 +1,151 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "scalar_type_fidelity_kg_chain",
+  "description": "Evaluate offline Dasel #5 scalar type fidelity (ambiguous lexemes preserved, no silent coercion, declared-schema inference labelled inferred, IEEE-754 float53/decimal/overflow/NaN/datetime precision honesty, 12-inventory reconciliation, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify ambiguous scalars stay ambiguous, CSV/INI/XML string inference occurs only under declared schema and stays labelled inferred, precision loss is reported honestly, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "scalar-type-fidelity",
+      "dasel",
+      "no-silent-coercion",
+      "precision-honesty",
+      "schema-inference",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T15:30:00Z",
+    "last_receipt_id": "compb:3e3a2f9f7e27577bb0cba1a3e5351f22bde20439c057517f80299cfe29e57925",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "scalar_type_fidelity",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "scalar-type-fidelity",
+        "conn:portal-hub-stf-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "scalar_type_fidelity_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "scalar-type-fidelity",
+        "conn:portal-hub-stf-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #5 scalar type fidelity verdicts, ambiguous/inferred/lossy/unknown/contradiction counts, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.scalar_type_fidelity.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "stf_triples": {
+          "from": "scalar_type_fidelity.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #5 scalar type fidelity verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
