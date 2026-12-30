@@ -266,7 +266,6 @@ def test_recipe_validation_connection_binding_counts_and_card_parity() -> None:
     actual_sha = hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
     assert entry["expected_sha256"] == actual_sha
 
-    rec_count = len(list((_REPO_ROOT / "recipes").glob("*.json")))
     arch_txt = (_REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert f"`{conns['connection_count']}` `connections.json` bindings" in arch_txt
 

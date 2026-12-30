@@ -226,7 +226,6 @@ def test_cli_recipe_counts_and_card_parity(tmp_path: Path) -> None:
 
     # Derived counts synced with repo reality
     conns = json.loads((_REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
-    rec_count = len(list((_REPO_ROOT / "recipes").glob("*.json")))
     agents_txt = (_REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
     arch_txt = (_REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert f"`{conns['connection_count']}` entries" in agents_txt

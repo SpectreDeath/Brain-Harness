@@ -255,7 +255,6 @@ def test_docs_match_live_fleet_counts() -> None:
     cat = build_catalog(REPO_ROOT)
     n_harnesses = len(cat["harnesses"])
     n_conns = len(cat["connections"])
-    n_recipes = len(list((REPO_ROOT / "recipes").glob("*.json")))
     scenarios_doc = json.loads(
         (REPO_ROOT / "cards" / "benchmarks" / "landscape_scenarios.json").read_text(encoding="utf-8")
     )
@@ -270,7 +269,6 @@ def test_docs_match_live_fleet_counts() -> None:
     assert f"`{n_conns}` typed snap edges in `catalog.json`" in arch_txt
     conns_doc = json.loads((REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
     conns_list = conns_doc["connections"]
-    n_conn_total = len(conns_list)
     n_hash_verified = sum(1 for x in conns_list if x.get("expected_sha256") and x.get("vendored", True))
     n_existence = sum(1 for x in conns_list if x.get("expected_sha256") is None and x.get("vendored", True))
     n_external = sum(1 for x in conns_list if not x.get("vendored", True))

@@ -204,14 +204,11 @@ def test_recipe_validates_runs_and_fuses_verbatim_kg_triples(tmp_path: Path) -> 
 
 
 def test_code_derived_counts_and_card_parity() -> None:
-    recipe_files = sorted((_REPO_ROOT / "recipes").glob("*.json"))
     conns = json.loads((_REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
     assert conns["connection_count"] == len(conns["connections"])
     assert any(c["ref"] == "conn:runtime-governor-adaptive-selector-manifest-json" for c in conns["connections"])
 
-    arch = (_REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
 
-    agents = (_REPO_ROOT / "AGENTS.md").read_text(encoding="utf-8")
 
     c1 = (_REPO_ROOT / "harness-runtime-governor" / "CARD.md").read_text(encoding="utf-8")
     c2 = (_REPO_ROOT / "cards" / "harness-runtime-governor.md").read_text(encoding="utf-8")
