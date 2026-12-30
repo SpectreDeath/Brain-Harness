@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 130,
+  "connection_count": 131,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1388,6 +1388,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #2 hot-reload self-modification transaction.",
       "expected_sha256": "46b60072801fbd0f9dedd6a61dc38bd5de0bb3016135c4043b71bb58c8eff988",
       "bound_at_utc": "2026-12-30T17:00:00Z"
+    },
+    {
+      "name": "portal-hub-object-contract-parity-manifest-json",
+      "ref": "conn:portal-hub-object-contract-parity-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/object_contract_parity_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #3 versioned object-contract parity across transports.",
+      "expected_sha256": "e33c4272de9781f474a587fa3757c634db80fd2ca0f284cf5892d98f38d84f6a",
+      "bound_at_utc": "2026-12-30T19:00:00Z"
     }
   ]
 }

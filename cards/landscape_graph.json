@@ -2474,7 +2474,8 @@
         "merge-spread-conflict",
         "selector-dialect-migration",
         "role-coverage-audit",
-        "hot-reload-tx"
+        "hot-reload-tx",
+        "object-contract-parity"
       ],
       "domain_tags": [
         "portal",
@@ -9649,6 +9650,17 @@
       ]
     },
     {
+      "recipe_id": "object_contract_parity_kg_chain",
+      "path": "recipes/object_contract_parity_kg_chain.json",
+      "description": "Evaluate offline PiRoam #3 versioned object-contract parity across transports (version/field/transport/handle denominators, principal stamp, existence-hiding, derived state, closed-set polarity, verdict-shape cross-check) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "oracle_task_kg_chain",
       "path": "recipes/oracle_task_kg_chain.json",
       "description": "Evaluate oracle-verified task packets (honest verified, verifier passes start blocked, reference fails not_verified, ungraded trial aggregate honest, custody leak blocked, verified label without oracle incomplete) with evidence/budget interplay and fuse verdicts + ungraded counts verbatim into the Knowledge Graph (zero verifier/reference material).",
@@ -16745,5 +16757,5 @@
       }
     }
   ],
-  "landscape_sha256": "c34029534b971cb04b13abafce93a865d0199f447ef75b503810c626cbcba8ad"
+  "landscape_sha256": "4c32e35be86ed37087592e7a41f34d48942c4d390ad6e4da703a90564e6e2473"
 }
