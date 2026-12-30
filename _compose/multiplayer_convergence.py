@@ -201,6 +201,30 @@ _MENTION_KIND_ALIASES: dict[str, str] = {
 MENTION_CLAIMED_STATES: frozenset[str] = frozenset({"resolved", "ambiguous", "unknown", "hidden"})
 MENTION_VISIBILITIES: frozenset[str] = frozenset({"visible", "hidden", "private", "missing", "unknown"})
 
+VIEW_SCOPES: frozenset[str] = frozenset(
+    {
+        "filtered_view",
+        "scoped_view",
+        "bounded_view",
+        "partial_view",
+        "whole_room",
+    }
+)
+_VIEW_SCOPE_ALIASES: dict[str, str] = {
+    "filtered": "filtered_view",
+    "filtered_view": "filtered_view",
+    "scoped": "scoped_view",
+    "scoped_view": "scoped_view",
+    "bounded": "bounded_view",
+    "bounded_view": "bounded_view",
+    "partial": "partial_view",
+    "partial_view": "partial_view",
+    "whole_room": "whole_room",
+    "full_room": "whole_room",
+    "entire_room": "whole_room",
+    "all_room": "whole_room",
+}
+
 PRESENCE_STATES: frozenset[str] = frozenset({"joined", "idle", "left", "stale", "unknown"})
 _PRESENCE_STATE_ALIASES: dict[str, str] = {
     "joined": "joined",
@@ -306,7 +330,7 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _SHA256_RE = re.compile(r"^sha256:([0-9a-f]{64})$")
 _ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
 _CONCAT_WHOLE_SCOPE_RE = re.compile(
-    r"^(?:whole|entire|full|total|all)(?:room|session|fleet|view|participants|replicas|operations|mentions|presence|dataset|scope|universe|board|channel)$"
+    r"^(?:whole|entire|full|total|all)(?:room|session|fleet|view|participants|replicas|operations|mentions|presence|dataset|scope|universe|board|channel)(?:view|scope|set|list)?$"
 )
 _GENERIC_GUEST_IDENTITY_RE = re.compile(r"^(?:guest|anon|anonymous)(?:[_\-][a-z0-9]+)*$", re.IGNORECASE)
 
@@ -778,6 +802,10 @@ def _sanitize_text_field(
         safe, _ = _shared_redact_identifier_label(s)
         redactions.append({"field": field, "reason": "identifier_label"})
         return safe, True
+    _decoded, _enc_det, unk_enc = decode_obfuscated_variants(s)
+    if unk_enc:
+        redactions.append({"field": field, "reason": "undecodable_obfuscation"})
+        return REDACTED_IDENTIFIER_LABEL, True
     return s, False
 
 
@@ -1465,7 +1493,15 @@ def _normalize_views(
         _check_seal(raw, "view_seal", compute_view_seal, "views", idx)
         vid = _validate_id(raw.get("view_id"), f"views[{idx}].view_id", redactions)
         vpid = _validate_id(raw.get("viewer_participant_id"), f"views[{idx}].viewer_participant_id", redactions)
-        vscope, _ = _sanitize_text_field(raw.get("view_scope"), f"views[{idx}].view_scope", redactions)
+        vscope_raw, vscope_red = _sanitize_text_field(raw.get("view_scope"), f"views[{idx}].view_scope", redactions)
+        vscope_whole_raw = bool(vscope_raw and not vscope_red and _is_whole_scope_claim(vscope_raw))
+        if vscope_raw is None or vscope_red:
+            vscope: str | None = "unknown" if vscope_red else None
+            vscope_unk = True
+        else:
+            vscope, vscope_unk = _normalize_enum_closed(
+                vscope_raw, f"views[{idx}].view_scope", VIEW_SCOPES, _VIEW_SCOPE_ALIASES
+            )
         vis_ids = _parse_id_list(raw.get("visible_item_ids"), f"views[{idx}].visible_item_ids", redactions, allow_null=True)
         hid_leaked = _parse_id_list(
             raw.get("hidden_item_ids_leaked"), f"views[{idx}].hidden_item_ids_leaked", redactions, allow_null=True
@@ -1520,6 +1556,9 @@ def _normalize_views(
                 "viewer_participant_id": vpid,
                 "viewer_canon_id": _canon_id(vpid),
                 "view_scope": vscope,
+                "view_scope_raw": vscope_raw,
+                "view_scope_unknown": vscope_unk,
+                "view_scope_whole_raw": vscope_whole_raw,
                 "visible_item_ids": vis_ids,
                 "hidden_item_ids_leaked": hid_leaked or [],
                 "hidden_count_declared": hid_decl,
@@ -2080,13 +2119,17 @@ def evaluate_multiplayer_convergence(
     )
 
     # ------------------------------------------------------------------
-    # 2) Sequence denominator (declared_total == present + gaps + duplicates + unknown)
+    # 2) Sequence denominator (derived from sequence range, never inventory-shrink)
     # ------------------------------------------------------------------
     ops_by_seq: dict[int, list[dict[str, Any]]] = {}
     operation_records: list[dict[str, Any]] = []
     for o in sorted(norm_operations, key=lambda x: (x["sequence_no"], x["canon_id"])):
         if o["author_canon_id"] not in participant_by_canon:
             ghost_records.append(f"ghost_operation_author:{o['operation_id']}:{o['author_id']}")
+        if declared_item_universe and o["target_item_canon_id"] not in declared_item_universe:
+            ghost_records.append(f"ghost_operation_target:{o['operation_id']}:{o['target_item_id']}")
+        if o["parent_operation_id"] is not None and _canon_id(o["parent_operation_id"]) not in operation_by_canon:
+            ghost_records.append(f"ghost_parent_operation:{o['operation_id']}:{o['parent_operation_id']}")
         ops_by_seq.setdefault(o["sequence_no"], []).append(o)
         operation_records.append(
             {
@@ -2103,30 +2146,71 @@ def evaluate_multiplayer_convergence(
 
     dup_ops_count = len([d for d in dup_o])
     seq_present = seq_gaps = seq_dups = seq_unk = 0
-    if declared_seqs_set is not None:
-        for seq_no in sorted(declared_seqs_set):
-            s_ops = ops_by_seq.get(seq_no, [])
-            if not s_ops:
-                seq_gaps += 1
-                sequence_violations.append(f"sequence_gap:{seq_no}")
-                partial_reasons.append(f"sequence_gap:{seq_no}")
-            elif len(s_ops) == 1:
-                if s_ops[0]["operation_kind_unknown"]:
-                    seq_unk += 1
+    op_seqs_set = set(ops_by_seq.keys())
+    has_seq_bounds = bool(declared_seqs_set) or (target_seq is not None and target_seq > 0) or bool(op_seqs_set)
+    if declared_seqs_set is not None and has_seq_bounds:
+        range_start = 0 if (0 in op_seqs_set or 0 in declared_seqs_set) else 1
+        candidates_end: list[int] = []
+        if declared_seqs_set:
+            candidates_end.append(max(declared_seqs_set))
+        if target_seq is not None and target_seq >= range_start:
+            candidates_end.append(target_seq)
+        if not candidates_end and op_seqs_set:
+            candidates_end.append(max(op_seqs_set))
+        range_end = max(candidates_end) if candidates_end else range_start
+        range_len = range_end - range_start + 1
+        if range_len > eff_policy["max_operations"]:
+            in_range_ops = [s for s in op_seqs_set if range_start <= s <= range_end]
+            seq_present = len(in_range_ops)
+            seq_gaps = max(0, range_len - seq_present)
+            seq_total = range_len
+            sequence_violations.append("sequence_range_exceeds_policy_limit")
+            unknown_reasons.append("sequence_range_exceeds_policy_limit")
+        else:
+            expected_seqs = set(range(range_start, range_end + 1))
+            for omitted_seq in sorted(expected_seqs - declared_seqs_set):
+                sequence_violations.append(f"inventory_omits_in_range_sequence:{omitted_seq}")
+                inventory_weakening.append(f"inventory_omits_in_range_sequence:{omitted_seq}")
+            for seq_no in sorted(expected_seqs):
+                s_ops = ops_by_seq.get(seq_no, [])
+                if not s_ops:
+                    seq_gaps += 1
+                    sequence_violations.append(f"sequence_gap:{seq_no}")
+                    partial_reasons.append(f"sequence_gap:{seq_no}")
+                elif len(s_ops) == 1:
+                    if s_ops[0]["operation_kind_unknown"]:
+                        seq_unk += 1
+                    else:
+                        seq_present += 1
                 else:
-                    seq_present += 1
-            else:
-                digs = {op["operation_digest"] for op in s_ops}
-                if len(digs) > 1:
-                    seq_unk += 1
-                    contradictions.append(f"divergent_digest_at_sequence:{seq_no}")
-                else:
-                    seq_dups += 1
-                    duplicate_items.append(f"duplicate_sequence_entry:{seq_no}")
-        for extra_seq in sorted(set(ops_by_seq.keys()) - declared_seqs_set):
-            out_of_inventory_items.append(f"extra_undeclared_sequence:{extra_seq}")
-            unknown_reasons.append(f"extra_undeclared_sequence:{extra_seq}")
-        seq_total = len(declared_seqs_set)
+                    digs = {op["operation_digest"] for op in s_ops}
+                    if len(digs) > 1:
+                        seq_unk += 1
+                        contradictions.append(f"divergent_digest_at_sequence:{seq_no}")
+                    else:
+                        seq_dups += 1
+                        duplicate_items.append(f"duplicate_sequence_entry:{seq_no}")
+            for extra_seq in sorted(op_seqs_set - expected_seqs):
+                out_of_inventory_items.append(f"extra_undeclared_sequence:{extra_seq}")
+                unknown_reasons.append(f"extra_undeclared_sequence:{extra_seq}")
+            seq_total = len(expected_seqs)
+
+        # Bind final operation state_digest_after to declared room target_digest.
+        if target_seq is not None and target_digest is not None:
+            final_ops = ops_by_seq.get(target_seq, [])
+            if final_ops:
+                for fop in final_ops:
+                    if fop["state_digest_after"] is None:
+                        unknown_reasons.append(f"final_op_missing_state_digest_after:{fop['operation_id']}")
+                    elif fop["state_digest_after"] != target_digest:
+                        contradictions.append(f"final_op_digest_mismatch_target:{fop['operation_id']}")
+            elif op_seqs_set:
+                max_op_seq = max(op_seqs_set)
+                for fop in ops_by_seq.get(max_op_seq, []):
+                    if fop["state_digest_after"] is not None and fop["state_digest_after"] != target_digest:
+                        contradictions.append(f"final_op_digest_mismatch_target:{fop['operation_id']}")
+    elif declared_seqs_set is not None:
+        seq_total = 0
     else:
         seq_total = len(ops_by_seq)
         seq_unk = seq_total
@@ -2175,6 +2259,9 @@ def evaluate_multiplayer_convergence(
         pair_key = frozenset({c["operation_a_canon_id"], c["operation_b_canon_id"]})
         conflict_pairs_covered.add(pair_key)
 
+        if declared_item_universe and c["target_item_canon_id"] not in declared_item_universe:
+            ghost_records.append(f"ghost_conflict_target:{cid}:{c['target_item_id']}")
+
         c_status = "unknown"
         if oa is None or ob is None or c["operation_a_canon_id"] == c["operation_b_canon_id"]:
             c_status = "unknown"
@@ -2182,6 +2269,12 @@ def evaluate_multiplayer_convergence(
         elif c["resolution_rule_unknown"]:
             c_status = "unknown"
             unknown_reasons.append(f"conflict_unknown_rule:{cid}")
+        elif (
+            c["target_item_canon_id"] != oa["target_item_canon_id"]
+            or c["target_item_canon_id"] != ob["target_item_canon_id"]
+        ):
+            c_status = "unknown"
+            binding_violations.append(f"conflict_target_mismatch:{cid}")
         else:
             digest_ok = (
                 c["version_a_digest"] is not None
@@ -2261,6 +2354,8 @@ def evaluate_multiplayer_convergence(
         vid = v["view_id"]
         if v["viewer_canon_id"] not in participant_by_canon:
             ghost_records.append(f"ghost_view_participant:{vid}:{v['viewer_participant_id']}")
+        if v["view_scope_unknown"]:
+            unknown_kinds.append(f"unknown_view_scope:{vid}")
         eff_room_tot = len(declared_item_universe) if inv_dict is not None and declared_item_universe else v["declared_room_total"]
         if v["declared_room_total"] is not None and declared_item_universe and v["declared_room_total"] != len(declared_item_universe):
             contradictions.append(f"view_declared_room_total_mismatch:{vid}")
@@ -2322,9 +2417,16 @@ def evaluate_multiplayer_convergence(
             v_tot = v_vis_in_univ + v_hid + v_unk
 
             is_subset = v_vis_in_univ < eff_room_tot or v_hid > 0 or v_unk > 0
-            scope_claims_whole = bool(v["view_scope"] and _is_whole_scope_claim(v["view_scope"]))
+            scope_claims_whole = bool(
+                v["view_scope"] == "whole_room"
+                or v["view_scope_whole_raw"]
+                or (v["view_scope"] and _is_whole_scope_claim(v["view_scope"]))
+            )
             if (v["presented_as_whole_room"] or scope_claims_whole) and is_subset:
                 view_violations.append(f"filtered_subset_presented_as_whole_room:{vid}")
+            if v["view_scope_unknown"] and v_status == "complete":
+                v_status = "unknown"
+                unknown_reasons.append(f"view_scope_unknown:{vid}")
 
         vw_total += v_tot
         vw_vis += v_vis_in_univ
@@ -2393,6 +2495,15 @@ def evaluate_multiplayer_convergence(
             partial_reasons.append(f"ambiguous_mention_target:{mid}")
         else:
             tc = _canon_id(cands[0])
+            tok_raw = m["mention_token"]
+            tok_red = m["mention_token_redacted"]
+            if not tok_red:
+                if tok_raw is None:
+                    binding_violations.append(f"mention_token_missing:{mid}")
+                else:
+                    tok_clean = _canon_id(tok_raw.lstrip("@"))
+                    if tok_clean != tc:
+                        binding_violations.append(f"mention_token_candidate_mismatch:{mid}")
             if m["mention_kind"] == "person":
                 t_obj = participant_by_canon.get(tc)
                 if t_obj is None:
@@ -2547,6 +2658,11 @@ def evaluate_multiplayer_convergence(
         "unknown": prs_unk,
         "reconciled": (prs_joined + prs_idle + prs_left + prs_stale + prs_unk) == rep_total,
     }
+
+    # Secret-shaped or home-path/identifier labels anywhere in a record demote the verdict;
+    # redaction alone is never a pass.
+    for rd in redactions:
+        binding_violations.append(f"secret_or_identifier_in_record:{rd['field']}")
 
     # Deduplicate lists deterministically
     replica_violations = sorted(set(replica_violations))

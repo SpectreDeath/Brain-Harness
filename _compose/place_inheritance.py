@@ -59,6 +59,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from typing import Any
 
 from .polarity_guard import (
@@ -636,27 +637,157 @@ _KIND_ADJACENCY_GROUPS: tuple[frozenset[str], ...] = (
     frozenset({"instruction", "default"}),
 )
 _NAME_ALIAS_SUFFIX_RE = re.compile(
-    r"(?:[_\-\s./:]+(?:v\d+(?:[._]\d+)*|alias|copy|clone|new|alt|repl|replacement|shadow|fork|shim|proxy|next|bis))+$",
+    r"(?:[_\-\s./:]+(?:v\d+(?:[._]\d+)*|r(?:ev)?\d*|rc\d*|\d+|alias|copy|clone|new|alt|repl|replacement|shadow|fork|shim|proxy|next|bis|beta|alpha|canary|prime|dup|backup|bak|temp|tmp))+$",
     re.IGNORECASE,
+)
+_NAME_ALIAS_PREFIX_RE = re.compile(
+    r"^(?:new|alt|copy|clone|repl|replacement|shadow|fork|shim|proxy|next|my|tmp|temp|re)[_\-\s./:]+",
+    re.IGNORECASE,
+)
+_TRAILING_VERSION_DIGIT_RE = re.compile(r"(?:v\d+(?:[._]\d+)*|\d+)$", re.IGNORECASE)
+_CONFUSABLE_LEET_TRANS = str.maketrans(
+    {
+        "0": "o",
+        "1": "l",
+        "3": "e",
+        "4": "a",
+        "5": "s",
+        "6": "g",
+        "7": "t",
+        "8": "b",
+        "9": "g",
+        "@": "a",
+        "$": "s",
+        "!": "i",
+        "|": "l",
+        # Common Cyrillic confusables
+        "\u0430": "a",
+        "\u0435": "e",
+        "\u043e": "o",
+        "\u0440": "p",
+        "\u0441": "c",
+        "\u0443": "y",
+        "\u0445": "x",
+        "\u0456": "i",
+        "\u0455": "s",
+        "\u0458": "j",
+        # Common Greek confusables
+        "\u03b1": "a",
+        "\u03b5": "e",
+        "\u03bf": "o",
+        "\u03c1": "p",
+        "\u03c4": "t",
+        "\u03c7": "x",
+        "\u03b9": "i",
+        "\u03ba": "k",
+        "\u03bd": "v",
+    }
 )
 
 
+def _fold_confusable_leet(text: str) -> str:
+    nfkc = unicodedata.normalize("NFKC", text).lower()
+    return nfkc.translate(_CONFUSABLE_LEET_TRANS)
+
+
+def _collapse_char_runs(compact: str) -> str:
+    return re.sub(r"([a-z0-9])\1+", r"\1", compact)
+
+
 def _canon_disable_names(raw: str) -> frozenset[str]:
-    """Canonical identity keys for binding disables across separator/alias/version renames."""
-    norm = _norm_token(raw)
-    compact = re.sub(r"[^a-z0-9]", "", norm)
-    names: set[str] = set()
+    """Canonical identity keys for binding disables across separator/case/alias/digit/leet renames."""
+    nfkc = unicodedata.normalize("NFKC", raw).lower().strip()
+    norm = _norm_token(nfkc)
+    raw_forms: set[str] = set()
     if norm:
-        names.add(norm)
-    if compact:
-        names.add(compact)
-    base = _NAME_ALIAS_SUFFIX_RE.sub("", norm).strip("_-./: ")
-    if base:
-        names.add(base)
-        base_compact = re.sub(r"[^a-z0-9]", "", base)
-        if base_compact:
-            names.add(base_compact)
+        raw_forms.add(norm)
+    no_pref = _NAME_ALIAS_PREFIX_RE.sub("", norm).strip("_-./: ")
+    if no_pref:
+        raw_forms.add(no_pref)
+
+    expanded: set[str] = set()
+    for form in list(raw_forms):
+        expanded.add(form)
+        no_suf = _NAME_ALIAS_SUFFIX_RE.sub("", form).strip("_-./: ")
+        if no_suf and len(re.sub(r"[^a-z0-9]", "", no_suf)) >= 3:
+            expanded.add(no_suf)
+        no_trail_dig = _TRAILING_VERSION_DIGIT_RE.sub("", form).strip("_-./: ")
+        if no_trail_dig and len(re.sub(r"[^a-z0-9]", "", no_trail_dig)) >= 3:
+            # Keep exact trailing digit only when stripping would turn distinct numbered roots like tool-1/tool-2 ambiguous.
+            base_compact = re.sub(r"[^a-z0-9]", "", no_trail_dig)
+            if base_compact and form != no_trail_dig and re.search(r"[a-z]", no_trail_dig[-1:]):
+                expanded.add(no_trail_dig)
+
+    names: set[str] = set()
+    for form in expanded:
+        compact = re.sub(r"[^a-z0-9]", "", form)
+        if form:
+            names.add(form)
+        if compact:
+            names.add(compact)
+        folded = _fold_confusable_leet(form)
+        folded_compact = re.sub(r"[^a-z0-9]", "", folded)
+        if folded_compact:
+            names.add(folded_compact)
+            if len(folded_compact) >= 5:
+                names.add(_collapse_char_runs(folded_compact))
+        # Also strip trailing digits/version after leet folding (handles t00l-x2 -> tool-x2 -> toolx).
+        f_no_suf = _NAME_ALIAS_SUFFIX_RE.sub("", folded).strip("_-./: ")
+        f_no_suf_compact = re.sub(r"[^a-z0-9]", "", f_no_suf)
+        if f_no_suf_compact and len(f_no_suf_compact) >= 3:
+            names.add(f_no_suf_compact)
     return frozenset(names)
+
+
+def _canon_disable_exact_folded(raw: str) -> frozenset[str]:
+    """Folded core forms WITHOUT stripping trailing digits, for directional suffix-digit matching."""
+    nfkc = unicodedata.normalize("NFKC", raw).lower().strip()
+    norm = _norm_token(nfkc)
+    out: set[str] = set()
+    for form in (norm, _NAME_ALIAS_PREFIX_RE.sub("", norm).strip("_-./: ")):
+        if not form:
+            continue
+        compact = re.sub(r"[^a-z0-9]", "", form)
+        if compact:
+            out.add(compact)
+        folded_compact = re.sub(r"[^a-z0-9]", "", _fold_confusable_leet(form))
+        if folded_compact:
+            out.add(folded_compact)
+    return frozenset(out)
+
+
+def _disable_alias_name_match(dis_raw_names: set[str], item_raw_name: str) -> bool:
+    """True when item matches disabled name via exact/folded/alias/suffix-digit identity.
+
+    Preserves separation between distinct numbered sibling tools (e.g. ``tool-1`` vs ``tool-2``)
+    while catching replacements such as ``tool-x2``, ``tool-x-2``, ``t00l-x``, ``t00l-x2``,
+    ``tool-x-v2``, ``tool_x_alias``, ``tooll-x``, and homoglyph variants against ``tool-x``.
+    """
+    it_exact = _canon_disable_exact_folded(item_raw_name)
+    it_all = _canon_disable_names(item_raw_name)
+    for d_raw in dis_raw_names:
+        d_exact = _canon_disable_exact_folded(d_raw)
+        # 1. Direct or confusable/leet-folded match (e.g. tool-x == t00l-x == Tool.X)
+        if d_exact & it_exact:
+            return True
+        # 2. Directional suffix-digit/alias/version match against disabled core (e.g. tool-x -> tool-x2, t00l-x2)
+        for dc in d_exact:
+            if len(dc) >= 4:
+                for ic in it_exact:
+                    if ic.startswith(dc):
+                        rem = ic[len(dc) :]
+                        if rem.isdigit() or re.fullmatch(r"v\d+", rem):
+                            return True
+        # 3. Alias word/separator/collapse match when disabled name has no trailing bare digit collision
+        d_all = _canon_disable_names(d_raw)
+        # Guard: if both are simple <word>-<digits> with different digits (e.g. tool-1 vs tool-2), do not conflate.
+        d_num = re.fullmatch(r"([a-z]+)[_\-\s./:]*(\d+)", _norm_token(d_raw))
+        i_num = re.fullmatch(r"([a-z]+)[_\-\s./:]*(\d+)", _norm_token(item_raw_name))
+        if d_num and i_num and d_num.group(1) == i_num.group(1) and d_num.group(2) != i_num.group(2):
+            continue
+        if d_all & it_all:
+            return True
+    return False
 
 
 def _kinds_compatible_for_disable(kind_a: str, kind_a_unk: bool, kind_b: str, kind_b_unk: bool) -> bool:
@@ -673,18 +804,17 @@ def _disable_matches_item_identity(
     dis_target: Mapping[str, Any] | None,
     item: Mapping[str, Any],
 ) -> bool:
-    """True iff *dis* binds to *item* by exact id OR by canonical (name/alias + kind/adjacent-kind) identity."""
+    """True iff *dis* binds to *item* by exact id OR by canonical (name/alias/digit/leet + kind/adjacent-kind) identity."""
     if dis["target_item_canon_id"] == item["canon_id"]:
         return True
-    dis_names: set[str] = set()
+    dis_raw_names: set[str] = set()
     if dis_target is not None:
-        dis_names.update(_canon_disable_names(dis_target["item_name"]))
+        dis_raw_names.add(dis_target["item_name"])
     if dis["target_item_name"] is not None:
-        dis_names.update(_canon_disable_names(dis["target_item_name"]))
-    if not dis_names:
+        dis_raw_names.add(dis["target_item_name"])
+    if not dis_raw_names:
         return False
-    it_names = _canon_disable_names(item["item_name"])
-    if not (dis_names & it_names):
+    if not _disable_alias_name_match(dis_raw_names, item["item_name"]):
         return False
     d_kind = dis_target["item_kind"] if dis_target is not None else dis["target_item_kind"]
     d_kind_unk = dis_target["item_kind_unknown"] if dis_target is not None else dis["target_item_kind_unknown"]

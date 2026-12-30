@@ -821,3 +821,182 @@ def test_negative_matrix_types_policy_forgery_and_secrets() -> None:
     ident["report_seal"] = mpc.compute_report_seal(ident)
     assert mpc.export_mpc_kg_triples(ident)["verification_mode"] == "seal_and_shape_only_not_source_rederived"
     assert mpc.project_to_policy_compile(ident, source=src)["policy_gate_pass"] is True
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #7)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("ops_seqs", "inv_seqs", "target_seq", "expect_min_gaps"),
+    [
+        ([1, 2, 4], [1, 2, 4], 4, 1),          # omitted middle sequence
+        ([1, 2], [1, 2], 4, 2),                # target beyond inventory
+        ([2, 3, 4], [2, 3, 4], 4, 1),          # omitted leading sequence 1
+        ([1, 3], [1, 3], 4, 2),                # omitted middle + end-adjacent
+        ([10, 11, 12], [10, 11, 12], 12, 9),   # renumbered inventory starting past 1
+    ],
+)
+def test_item0_sequence_gap_by_inventory_shrink_rejected(
+    ops_seqs: list[int],
+    inv_seqs: list[int],
+    target_seq: int,
+    expect_min_gaps: int,
+) -> None:
+    src = _base_complete_source()
+    ops = []
+    for idx, seq_no in enumerate(ops_seqs, start=1):
+        dig = mpc.compute_digest(f"shrink-op-{idx}-{seq_no}")
+        ops.append(
+            _mk_op(
+                f"op-{idx}",
+                seq_no,
+                "subject-1",
+                "item-a",
+                dig,
+                kind="update",
+            )
+        )
+    src["operations"] = ops
+    src["conflicts"] = []
+    inv = dict(src["inventory"])
+    inv["declared_operation_ids"] = [o["operation_id"] for o in ops]
+    inv["declared_operation_count"] = len(ops)
+    inv["declared_conflict_ids"] = []
+    inv["declared_conflict_count"] = 0
+    inv["declared_sequence_numbers"] = list(inv_seqs)
+    inv["target_seq"] = target_seq
+    src["inventory"] = _seal(inv, mpc.compute_inventory_seal, "inventory_seal")
+    for i, r in enumerate(src["replicas"]):
+        rd = dict(r)
+        rd["last_seen_seq"] = target_seq
+        rd["target_seq"] = target_seq
+        src["replicas"][i] = _seal(rd, mpc.compute_replica_seal, "replica_seal")
+
+    rep = mpc.evaluate_multiplayer_convergence(**src)
+    assert rep["verdict"] != mpc.VERDICT_COMPLETE
+    assert rep["sequence_denominator"]["gaps"] >= expect_min_gaps
+    assert rep["sequence_denominator"]["reconciled"] is True
+    assert any("sequence_gap:" in v for v in rep["sequence_violations"])
+
+
+def test_item0_sequence_duplicate_padding_over_gap_rejected() -> None:
+    src = _base_complete_source()
+    dup_dig = mpc.compute_digest("dup-pad-2")
+    op1 = _mk_op("op-1", 1, "subject-1", "item-a", mpc.compute_digest("pad-1"), kind="create")
+    op2a = _mk_op("op-2a", 2, "subject-1", "item-b", dup_dig, kind="update")
+    op2b = _mk_op("op-2b", 2, "subject-1", "item-b", dup_dig, kind="update")
+    op4 = _mk_op("op-4", 4, "subject-1", "item-c", mpc.compute_digest("pad-4"), kind="update")
+    src["operations"] = [op1, op2a, op2b, op4]
+    src["conflicts"] = []
+    inv = dict(src["inventory"])
+    inv["declared_operation_ids"] = ["op-1", "op-2a", "op-2b", "op-4"]
+    inv["declared_operation_count"] = 4
+    inv["declared_conflict_ids"] = []
+    inv["declared_conflict_count"] = 0
+    inv["declared_sequence_numbers"] = [1, 2, 4]
+    inv["target_seq"] = 4
+    src["inventory"] = _seal(inv, mpc.compute_inventory_seal, "inventory_seal")
+    rep = mpc.evaluate_multiplayer_convergence(**src)
+    assert rep["verdict"] == mpc.VERDICT_BLOCKED
+    assert rep["sequence_denominator"]["gaps"] >= 1
+
+
+def test_item0_record_binding_ghosts_rejected() -> None:
+    # 1. Ghost operation target item (not in inventory)
+    src_op = _base_complete_source()
+    op1 = dict(src_op["operations"][0])
+    op1["target_item_id"] = "ghost-item-99"
+    src_op["operations"][0] = _seal(op1, mpc.compute_operation_seal, "operation_seal")
+    rep_op = mpc.evaluate_multiplayer_convergence(**src_op)
+    assert rep_op["verdict"] != mpc.VERDICT_COMPLETE
+    assert any("ghost_operation_target" in g for g in rep_op["ghost_records"])
+
+    # 2. Conflict target != operations' target
+    src_cnf = _base_complete_source()
+    c1 = dict(src_cnf["conflicts"][0])
+    c1["target_item_id"] = "item-a"
+    src_cnf["conflicts"][0] = _seal(c1, mpc.compute_conflict_seal, "conflict_seal")
+    rep_cnf = mpc.evaluate_multiplayer_convergence(**src_cnf)
+    assert rep_cnf["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("conflict_target_mismatch" in v for v in rep_cnf["binding_violations"])
+
+    # 3. Mention token != candidate
+    src_mnt = _base_complete_source()
+    m0 = dict(src_mnt["mentions"][0])
+    m0["mention_token"] = "@other-person"
+    src_mnt["mentions"][0] = _seal(m0, mpc.compute_mention_seal, "mention_seal")
+    rep_mnt = mpc.evaluate_multiplayer_convergence(**src_mnt)
+    assert rep_mnt["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("mention_token_candidate_mismatch" in v for v in rep_mnt["binding_violations"])
+
+    # 4. Final operation state_digest_after != room target_digest
+    src_dig = _base_complete_source()
+    op_last = dict(src_dig["operations"][2])
+    op_last["state_digest_after"] = mpc.compute_digest("swapped-room-digest")
+    src_dig["operations"][2] = _seal(op_last, mpc.compute_operation_seal, "operation_seal")
+    rep_dig = mpc.evaluate_multiplayer_convergence(**src_dig)
+    assert rep_dig["verdict"] == mpc.VERDICT_BLOCKED
+    assert any("final_op_digest_mismatch_target" in c for c in rep_dig["contradictions"])
+
+    # 5. Ghost parent operation reference
+    src_par = _base_complete_source()
+    op_p = dict(src_par["operations"][1])
+    op_p["parent_operation_id"] = "op-cross-room-99"
+    src_par["operations"][1] = _seal(op_p, mpc.compute_operation_seal, "operation_seal")
+    rep_par = mpc.evaluate_multiplayer_convergence(**src_par)
+    assert rep_par["verdict"] != mpc.VERDICT_COMPLETE
+    assert any("ghost_parent_operation" in g for g in rep_par["ghost_records"])
+
+
+@pytest.mark.parametrize(
+    "bad_scope",
+    ["entireroomview", "custom_scope_xyz", "almost_filtered", "room_ish", "all_things_here"],
+)
+def test_item0_unknown_view_scope_never_completes(bad_scope: str) -> None:
+    src = _base_complete_source()
+    vw = dict(src["views"][0])
+    vw["view_scope"] = bad_scope
+    src["views"][0] = _seal(vw, mpc.compute_view_seal, "view_seal")
+    rep = mpc.evaluate_multiplayer_convergence(**src)
+    assert rep["verdict"] != mpc.VERDICT_COMPLETE
+    assert any("unknown_view_scope" in u for u in rep["unknown_kinds"])
+
+
+@pytest.mark.parametrize(
+    ("field_target", "bad_val"),
+    [
+        ("mention_token", "ghp_" + "Z" * 36),
+        ("mention_token", "AKIA" + "ABCD1234EFGH5678"),
+        ("identity_label", "/home/exampleuser/notes"),
+        ("identity_label", "C:\\Users\\exampleuser\\docs"),
+        ("identity_label", "guest-user@example.org"),
+        ("order_hint", "/Users/exampleuser/private"),
+        ("error_message", "bearer " + "ab12cd34ef56gh78"),
+    ],
+)
+def test_item0_secret_or_home_path_label_demotes_verdict(field_target: str, bad_val: str) -> None:
+    src = _base_complete_source()
+    if field_target == "mention_token":
+        rec = dict(src["mentions"][0])
+        rec["mention_token"] = bad_val
+        src["mentions"][0] = _seal(rec, mpc.compute_mention_seal, "mention_seal")
+    elif field_target == "identity_label":
+        rec = dict(src["presence"][1])
+        rec["identity_label"] = bad_val
+        src["presence"][1] = _seal(rec, mpc.compute_presence_seal, "presence_seal")
+    elif field_target == "order_hint":
+        rec = dict(src["views"][0])
+        rec["order_hint"] = bad_val
+        src["views"][0] = _seal(rec, mpc.compute_view_seal, "view_seal")
+    elif field_target == "error_message":
+        rec = dict(src["views"][0])
+        rec["error_message"] = bad_val
+        src["views"][0] = _seal(rec, mpc.compute_view_seal, "view_seal")
+
+    rep = mpc.evaluate_multiplayer_convergence(**src)
+    assert rep["verdict"] == mpc.VERDICT_BLOCKED
+    assert rep["counts"]["secret_redactions_count"] >= 1
+    assert bad_val not in str(rep)
+    assert any("secret_or_identifier_in_record" in v for v in rep["binding_violations"])

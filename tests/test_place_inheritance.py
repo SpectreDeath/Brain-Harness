@@ -1026,3 +1026,185 @@ def test_item0_nonzero_bounded_scope_still_completes() -> None:
     rep = pip.evaluate_place_inheritance(**src)
     assert rep["verdict"] == pip.VERDICT_COMPLETE
     assert rep["inheritance_denominator"]["declared_total"] >= 1
+
+
+# ---------------------------------------------------------------------------
+# Item 0 permanent negative tests (PiRoam #7): replacement alias canonicalization
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("repl_id", "repl_name", "repl_kind"),
+    [
+        ("it-s-alias-d2", "tool-x2", "tool"),
+        ("it-s-alias-dash2", "tool-x-2", "tool"),
+        ("it-s-alias-d09", "tool-x09", "tool"),
+        ("it-s-alias-leet", "t00l-x", "tool"),
+        ("it-s-alias-leet-d2", "t00l-x2", "tool"),
+        ("it-s-alias-leet-up", "T00L_X", "tool"),
+        ("it-s-alias-leet-sep", "7001.x", "tool"),
+        ("it-s-alias-run", "tooll-x", "tool"),
+        ("it-s-alias-homoglyph", "t\u043e\u043el-x", "tool"),
+        ("it-s-alias-pref", "new-tool-x", "tool"),
+        ("it-s-alias-rev", "tool-x-rev3", "tool"),
+        ("it-s-alias-adj-leet", "t00l-x2", "skill"),
+    ],
+)
+def test_item0_piroam7_replacement_alias_forms_blocked(
+    repl_id: str,
+    repl_name: str,
+    repl_kind: str,
+) -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-ws1", "workspace", "place-g1"),
+        _mk_place("place-s1", "session", "place-ws1"),
+    ]
+    items = [
+        _mk_item("it-ws-tool", "place-ws1", "tool-x", "tool", DIG_A, declared_order=1, reachable=False, status_claim="disabled"),
+        _mk_item(repl_id, "place-s1", repl_name, repl_kind, DIG_C, declared_order=2, reachable=True, status_claim="effective"),
+    ]
+    disables = [
+        _mk_disable(
+            "dis-ws-1",
+            "place-ws1",
+            "it-ws-tool",
+            target_item_name="tool-x",
+            target_item_kind="tool",
+            target_place_id="place-ws1",
+            disable_action="disable",
+        )
+    ]
+    sessions = [
+        _mk_session(
+            "ses-1",
+            "place-s1",
+            effective_claims=[repl_id],
+            describe_items=[repl_id],
+            prompt_items=[repl_id],
+            prompt_order_claimed=[repl_id],
+        )
+    ]
+    inv = _mk_inv(places, items, [], disables, sessions)
+    if not repl_name.isascii():
+        with pytest.raises(pip.PlaceInheritanceFailure, match="invalid_id"):
+            pip.evaluate_place_inheritance(
+                inheritance_run_id="item0-piroam7-alias",
+                inventory=inv,
+                places=places,
+                items=items,
+                disables=disables,
+                sessions=sessions,
+                as_of_utc=AS_OF,
+            )
+        return
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-piroam7-alias",
+        inventory=inv,
+        places=places,
+        items=items,
+        disables=disables,
+        sessions=sessions,
+        as_of_utc=AS_OF,
+    )
+    assert rep["verdict"] == pip.VERDICT_BLOCKED
+    assert any("silent_reenable_by_replacement" in v for v in rep["disable_violations"])
+
+
+@pytest.mark.parametrize(
+    ("other_name", "other_kind"),
+    [
+        ("tool-y", "tool"),
+        ("search-docs", "tool"),
+        ("helper-beta", "skill"),
+    ],
+)
+def test_item0_piroam7_genuinely_different_tool_still_completes(
+    other_name: str,
+    other_kind: str,
+) -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-ws1", "workspace", "place-g1"),
+        _mk_place("place-s1", "session", "place-ws1"),
+    ]
+    items = [
+        _mk_item("it-ws-tool", "place-ws1", "tool-x", "tool", DIG_A, declared_order=1, reachable=False, status_claim="disabled"),
+        _mk_item("it-s-other", "place-s1", other_name, other_kind, DIG_B, declared_order=2, reachable=True, status_claim="effective"),
+    ]
+    disables = [
+        _mk_disable(
+            "dis-ws-1",
+            "place-ws1",
+            "it-ws-tool",
+            target_item_name="tool-x",
+            target_item_kind="tool",
+            target_place_id="place-ws1",
+            disable_action="disable",
+        )
+    ]
+    sessions = [
+        _mk_session(
+            "ses-1",
+            "place-s1",
+            effective_claims=["it-s-other"],
+            describe_items=["it-s-other"],
+            prompt_items=["it-s-other"],
+            prompt_order_claimed=["it-s-other"],
+        )
+    ]
+    inv = _mk_inv(places, items, [], disables, sessions)
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-piroam7-benign",
+        inventory=inv,
+        places=places,
+        items=items,
+        disables=disables,
+        sessions=sessions,
+        as_of_utc=AS_OF,
+    )
+    assert rep["verdict"] == pip.VERDICT_COMPLETE
+
+
+def test_item0_piroam7_numbered_sibling_tools_not_conflated() -> None:
+    places = [
+        _mk_place("place-g1", "global", None),
+        _mk_place("place-ws1", "workspace", "place-g1"),
+        _mk_place("place-s1", "session", "place-ws1"),
+    ]
+    items = [
+        _mk_item("it-ws-t1", "place-ws1", "tool-1", "tool", DIG_A, declared_order=1, reachable=False, status_claim="disabled"),
+        _mk_item("it-s-t2", "place-s1", "tool-2", "tool", DIG_B, declared_order=2, reachable=True, status_claim="effective"),
+    ]
+    disables = [
+        _mk_disable(
+            "dis-ws-1",
+            "place-ws1",
+            "it-ws-t1",
+            target_item_name="tool-1",
+            target_item_kind="tool",
+            target_place_id="place-ws1",
+            disable_action="disable",
+        )
+    ]
+    sessions = [
+        _mk_session(
+            "ses-1",
+            "place-s1",
+            effective_claims=["it-s-t2"],
+            describe_items=["it-s-t2"],
+            prompt_items=["it-s-t2"],
+            prompt_order_claimed=["it-s-t2"],
+        )
+    ]
+    inv = _mk_inv(places, items, [], disables, sessions)
+    rep = pip.evaluate_place_inheritance(
+        inheritance_run_id="item0-piroam7-sibling",
+        inventory=inv,
+        places=places,
+        items=items,
+        disables=disables,
+        sessions=sessions,
+        as_of_utc=AS_OF,
+    )
+    assert rep["verdict"] == pip.VERDICT_COMPLETE
