@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 133,
+  "connection_count": 134,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1421,6 +1421,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #5 effective place-inheritance provenance (override/disable/private).",
       "expected_sha256": "9eab23718584cef6dd099889fecdacb8afe517c1f6a029f6a8a62ee297fc2657",
       "bound_at_utc": "2026-12-30T19:40:00Z"
+    },
+    {
+      "name": "portal-hub-multiplayer-convergence-manifest-json",
+      "ref": "conn:portal-hub-multiplayer-convergence-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/multiplayer_convergence_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #6 multiplayer convergence and filtered-view completeness.",
+      "expected_sha256": "1ffcba854380dde74d277edf55b1cd62084b14012627463464572923be357b92",
+      "bound_at_utc": "2026-12-30T20:30:00Z"
     }
   ]
 }

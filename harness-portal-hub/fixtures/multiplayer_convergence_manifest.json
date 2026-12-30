@@ -1,0 +1,1397 @@
+{
+  "schema": "portal_core.mpc_manifest/1",
+  "case_id": "mpc-fixture-generic-2026",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "mpc-hub-a",
+  "notes": "Offline generic synthetic fixture for PiRoam #6 multiplayer convergence and filtered-view completeness (Subject/Case-A generic labels only).",
+  "cases": [
+    {
+      "convergence_run_id": "case-a-complete-converged",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.mpc_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_participant_ids": [
+          "subject-1",
+          "guest-1",
+          "hidden-1"
+        ],
+        "declared_participant_count": 3,
+        "declared_replica_ids": [
+          "rep-1",
+          "rep-2",
+          "rep-3"
+        ],
+        "declared_replica_count": 3,
+        "declared_operation_ids": [
+          "op-1",
+          "op-2",
+          "op-3"
+        ],
+        "declared_operation_count": 3,
+        "declared_sequence_numbers": [
+          1,
+          2,
+          3
+        ],
+        "declared_conflict_ids": [
+          "cnf-1"
+        ],
+        "declared_conflict_count": 1,
+        "declared_view_ids": [
+          "vw-1"
+        ],
+        "declared_view_count": 1,
+        "declared_item_ids": [
+          "item-a",
+          "item-b",
+          "item-c"
+        ],
+        "declared_item_count": 3,
+        "declared_mention_ids": [
+          "mnt-1",
+          "mnt-2"
+        ],
+        "declared_mention_count": 2,
+        "declared_presence_ids": [
+          "prs-1",
+          "prs-2",
+          "prs-3"
+        ],
+        "declared_presence_count": 3,
+        "target_seq": 3,
+        "target_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+        "declared_label": null,
+        "inventory_seal": "mpcinv:c3cbd03de8aee29f5aeb6a25780403c75ca8f3eb96c73ab4086e6aa2a7833bb5"
+      },
+      "participants": [
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "subject-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:513d8b4472dd9686416d3ae6c082f2134c77edef4cbfedc74820e335e85186fa"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "guest-1",
+          "participant_kind": "guest",
+          "identity_bound": false,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:c96e01f328a3e15fa7569668b437a298f11e5d47f385bc0a2666e4543d0cb44a"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "hidden-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "hidden",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:a84c0ae609842672b2e6bb212f2f24c65b05b926526276a65cb537243d272fc7"
+        }
+      ],
+      "replicas": [
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-1",
+          "participant_id": "subject-1",
+          "replica_kind": "editor",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:82367ed83dd12e1dd2b13878f530c8e4006615cd35e177805b8861b9aacc23d8"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-2",
+          "participant_id": "guest-1",
+          "replica_kind": "viewer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:e578c39ed55c1a2de265ff437fb682f9da27b1619170347ec279e6e08976a679"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-3",
+          "participant_id": "hidden-1",
+          "replica_kind": "observer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:59654ee720f7c2a687da2ebf7c683b0f084a0bcf036100de58eba07f43fa937d"
+        }
+      ],
+      "operations": [
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-1",
+          "sequence_no": 1,
+          "author_id": "subject-1",
+          "target_item_id": "item-a",
+          "operation_kind": "create",
+          "operation_digest": "sha256:bf2d30a012d22ea25f107901c77bd3f84c8e458c9fad8f522b676bce7ff77111",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 0,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:dbb1f1ccfc255d518c2133f95b408998d0dd0064e7d2ec117a63a95dab117697"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-2",
+          "sequence_no": 2,
+          "author_id": "subject-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:19385911b90da6697ca9dd37eeae6d4eead3a123904f3cb18a58a0f9e405272b"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-3",
+          "sequence_no": 3,
+          "author_id": "guest-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:a7011fa64fdfd3fadba536a3d8fdc51c6966c4b69adb6c55e85af12adaaf92d2"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.mpc_conflict/1",
+          "conflict_id": "cnf-1",
+          "target_item_id": "item-b",
+          "operation_a_id": "op-2",
+          "operation_b_id": "op-3",
+          "version_a_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "version_b_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "resolution_rule": "declared_lww_with_loser",
+          "winner_operation_id": "op-3",
+          "loser_operation_id": "op-2",
+          "retained_both_versions": true,
+          "claimed_resolution_status": "resolved",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "conflict_seal": "mpccnf:73649cf1b25b3974f8f0dd03474762689746cc94e04ebbe0e23ca239f814972f"
+        }
+      ],
+      "views": [
+        {
+          "schema": "compose_core.mpc_view/1",
+          "view_id": "vw-1",
+          "viewer_participant_id": "guest-1",
+          "view_scope": "filtered_view",
+          "visible_item_ids": [
+            "item-a",
+            "item-b"
+          ],
+          "hidden_count_declared": 1,
+          "hidden_item_ids_leaked": null,
+          "unknown_count_declared": 0,
+          "declared_room_total": 3,
+          "presented_as_whole_room": false,
+          "reported_visible_presence_count": 2,
+          "error_message": null,
+          "order_hint": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "view_seal": "mpcvw:52f6b76ec8616acb46dc6f89ed2fe6a95c44a6dc23b82ffe87560dcbd166be01"
+        }
+      ],
+      "mentions": [
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-1",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@subject-1",
+          "candidate_target_ids": [
+            "subject-1"
+          ],
+          "claimed_resolution_status": "resolved",
+          "target_visibility": "visible",
+          "error_class": null,
+          "error_message": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:65bd2dc5c8cd4ff6883a1f27f2504966f0e9d676aa1feda941afb66d99244624"
+        },
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-2",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@hidden-1",
+          "candidate_target_ids": [
+            "hidden-1"
+          ],
+          "claimed_resolution_status": "hidden",
+          "target_visibility": "hidden",
+          "error_class": "access_or_existence_hidden",
+          "error_message": "resource not accessible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:71ebd877babf36026586e0a0247e7851865624e780a476b7e617860f53aa18bd"
+        }
+      ],
+      "presence": [
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-1",
+          "participant_id": "subject-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:f1e2bd977d03a1a1895aea2b3a31c5d0a626b058f9a2c332deffb251280df66e"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-2",
+          "participant_id": "guest-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": "guest-1",
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:649cd199e98522e7b7ebd68d37e27a52c7e6f1b40260cd04958a82e8b5ab2729"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-3",
+          "participant_id": "hidden-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:3d6abe74d131ca5ef20393318c0d632eedf912ddb7fd41ccf6cf81ab9fcfde97"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "convergence_run_id": "case-b-partial-lag-gap",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.mpc_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_participant_ids": [
+          "subject-1",
+          "guest-1",
+          "hidden-1"
+        ],
+        "declared_participant_count": 3,
+        "declared_replica_ids": [
+          "rep-1",
+          "rep-2",
+          "rep-3"
+        ],
+        "declared_replica_count": 3,
+        "declared_operation_ids": [
+          "op-1",
+          "op-2",
+          "op-3"
+        ],
+        "declared_operation_count": 3,
+        "declared_sequence_numbers": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "declared_conflict_ids": [
+          "cnf-1"
+        ],
+        "declared_conflict_count": 1,
+        "declared_view_ids": [
+          "vw-1"
+        ],
+        "declared_view_count": 1,
+        "declared_item_ids": [
+          "item-a",
+          "item-b",
+          "item-c"
+        ],
+        "declared_item_count": 3,
+        "declared_mention_ids": [
+          "mnt-1",
+          "mnt-2"
+        ],
+        "declared_mention_count": 2,
+        "declared_presence_ids": [
+          "prs-1",
+          "prs-2",
+          "prs-3"
+        ],
+        "declared_presence_count": 3,
+        "target_seq": 3,
+        "target_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+        "declared_label": null,
+        "inventory_seal": "mpcinv:541c741c59ab3caf4fa847a97eefb7f163a78d4c4c620d1f009aa28d85232ccb"
+      },
+      "participants": [
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "subject-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:513d8b4472dd9686416d3ae6c082f2134c77edef4cbfedc74820e335e85186fa"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "guest-1",
+          "participant_kind": "guest",
+          "identity_bound": false,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:c96e01f328a3e15fa7569668b437a298f11e5d47f385bc0a2666e4543d0cb44a"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "hidden-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "hidden",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:a84c0ae609842672b2e6bb212f2f24c65b05b926526276a65cb537243d272fc7"
+        }
+      ],
+      "replicas": [
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-1",
+          "participant_id": "subject-1",
+          "replica_kind": "editor",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:82367ed83dd12e1dd2b13878f530c8e4006615cd35e177805b8861b9aacc23d8"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-2",
+          "participant_id": "guest-1",
+          "replica_kind": "viewer",
+          "last_seen_seq": 2,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "lagging",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:bedad2d9806b995560a60c5549e1954d5bf1d378ab872f8ea1a9c98512594986"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-3",
+          "participant_id": "hidden-1",
+          "replica_kind": "observer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:59654ee720f7c2a687da2ebf7c683b0f084a0bcf036100de58eba07f43fa937d"
+        }
+      ],
+      "operations": [
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-1",
+          "sequence_no": 1,
+          "author_id": "subject-1",
+          "target_item_id": "item-a",
+          "operation_kind": "create",
+          "operation_digest": "sha256:bf2d30a012d22ea25f107901c77bd3f84c8e458c9fad8f522b676bce7ff77111",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 0,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:dbb1f1ccfc255d518c2133f95b408998d0dd0064e7d2ec117a63a95dab117697"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-2",
+          "sequence_no": 2,
+          "author_id": "subject-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:19385911b90da6697ca9dd37eeae6d4eead3a123904f3cb18a58a0f9e405272b"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-3",
+          "sequence_no": 3,
+          "author_id": "guest-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:a7011fa64fdfd3fadba536a3d8fdc51c6966c4b69adb6c55e85af12adaaf92d2"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.mpc_conflict/1",
+          "conflict_id": "cnf-1",
+          "target_item_id": "item-b",
+          "operation_a_id": "op-2",
+          "operation_b_id": "op-3",
+          "version_a_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "version_b_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "resolution_rule": "declared_lww_with_loser",
+          "winner_operation_id": "op-3",
+          "loser_operation_id": "op-2",
+          "retained_both_versions": true,
+          "claimed_resolution_status": "resolved",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "conflict_seal": "mpccnf:73649cf1b25b3974f8f0dd03474762689746cc94e04ebbe0e23ca239f814972f"
+        }
+      ],
+      "views": [
+        {
+          "schema": "compose_core.mpc_view/1",
+          "view_id": "vw-1",
+          "viewer_participant_id": "guest-1",
+          "view_scope": "filtered_view",
+          "visible_item_ids": [
+            "item-a",
+            "item-b"
+          ],
+          "hidden_count_declared": 1,
+          "hidden_item_ids_leaked": null,
+          "unknown_count_declared": 0,
+          "declared_room_total": 3,
+          "presented_as_whole_room": false,
+          "reported_visible_presence_count": 2,
+          "error_message": null,
+          "order_hint": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "view_seal": "mpcvw:52f6b76ec8616acb46dc6f89ed2fe6a95c44a6dc23b82ffe87560dcbd166be01"
+        }
+      ],
+      "mentions": [
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-1",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@subject-1",
+          "candidate_target_ids": [
+            "subject-1"
+          ],
+          "claimed_resolution_status": "resolved",
+          "target_visibility": "visible",
+          "error_class": null,
+          "error_message": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:65bd2dc5c8cd4ff6883a1f27f2504966f0e9d676aa1feda941afb66d99244624"
+        },
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-2",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@hidden-1",
+          "candidate_target_ids": [
+            "hidden-1"
+          ],
+          "claimed_resolution_status": "hidden",
+          "target_visibility": "hidden",
+          "error_class": "access_or_existence_hidden",
+          "error_message": "resource not accessible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:71ebd877babf36026586e0a0247e7851865624e780a476b7e617860f53aa18bd"
+        }
+      ],
+      "presence": [
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-1",
+          "participant_id": "subject-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:f1e2bd977d03a1a1895aea2b3a31c5d0a626b058f9a2c332deffb251280df66e"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-2",
+          "participant_id": "guest-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": "guest-1",
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:649cd199e98522e7b7ebd68d37e27a52c7e6f1b40260cd04958a82e8b5ab2729"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-3",
+          "participant_id": "hidden-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:3d6abe74d131ca5ef20393318c0d632eedf912ddb7fd41ccf6cf81ab9fcfde97"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "convergence_run_id": "case-c-unknown-filtered-hidden",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.mpc_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_participant_ids": [
+          "subject-1",
+          "guest-1",
+          "hidden-1"
+        ],
+        "declared_participant_count": 3,
+        "declared_replica_ids": [
+          "rep-1",
+          "rep-2",
+          "rep-3"
+        ],
+        "declared_replica_count": 3,
+        "declared_operation_ids": [
+          "op-1",
+          "op-2",
+          "op-3"
+        ],
+        "declared_operation_count": 3,
+        "declared_sequence_numbers": [
+          1,
+          2,
+          3
+        ],
+        "declared_conflict_ids": [
+          "cnf-1"
+        ],
+        "declared_conflict_count": 1,
+        "declared_view_ids": [
+          "vw-1"
+        ],
+        "declared_view_count": 1,
+        "declared_item_ids": [
+          "item-a",
+          "item-b",
+          "item-c"
+        ],
+        "declared_item_count": 3,
+        "declared_mention_ids": [
+          "mnt-1",
+          "mnt-2"
+        ],
+        "declared_mention_count": 2,
+        "declared_presence_ids": [
+          "prs-1",
+          "prs-2",
+          "prs-3"
+        ],
+        "declared_presence_count": 3,
+        "target_seq": 3,
+        "target_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+        "declared_label": null,
+        "inventory_seal": "mpcinv:c3cbd03de8aee29f5aeb6a25780403c75ca8f3eb96c73ab4086e6aa2a7833bb5"
+      },
+      "participants": [
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "subject-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:513d8b4472dd9686416d3ae6c082f2134c77edef4cbfedc74820e335e85186fa"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "guest-1",
+          "participant_kind": "guest",
+          "identity_bound": false,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:c96e01f328a3e15fa7569668b437a298f11e5d47f385bc0a2666e4543d0cb44a"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "hidden-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "hidden",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:a84c0ae609842672b2e6bb212f2f24c65b05b926526276a65cb537243d272fc7"
+        }
+      ],
+      "replicas": [
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-1",
+          "participant_id": "subject-1",
+          "replica_kind": "editor",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:82367ed83dd12e1dd2b13878f530c8e4006615cd35e177805b8861b9aacc23d8"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-2",
+          "participant_id": "guest-1",
+          "replica_kind": "viewer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:e578c39ed55c1a2de265ff437fb682f9da27b1619170347ec279e6e08976a679"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-3",
+          "participant_id": "hidden-1",
+          "replica_kind": "observer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:59654ee720f7c2a687da2ebf7c683b0f084a0bcf036100de58eba07f43fa937d"
+        }
+      ],
+      "operations": [
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-1",
+          "sequence_no": 1,
+          "author_id": "subject-1",
+          "target_item_id": "item-a",
+          "operation_kind": "create",
+          "operation_digest": "sha256:bf2d30a012d22ea25f107901c77bd3f84c8e458c9fad8f522b676bce7ff77111",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 0,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:dbb1f1ccfc255d518c2133f95b408998d0dd0064e7d2ec117a63a95dab117697"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-2",
+          "sequence_no": 2,
+          "author_id": "subject-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:19385911b90da6697ca9dd37eeae6d4eead3a123904f3cb18a58a0f9e405272b"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-3",
+          "sequence_no": 3,
+          "author_id": "guest-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:a7011fa64fdfd3fadba536a3d8fdc51c6966c4b69adb6c55e85af12adaaf92d2"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.mpc_conflict/1",
+          "conflict_id": "cnf-1",
+          "target_item_id": "item-b",
+          "operation_a_id": "op-2",
+          "operation_b_id": "op-3",
+          "version_a_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "version_b_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "resolution_rule": "declared_lww_with_loser",
+          "winner_operation_id": "op-3",
+          "loser_operation_id": "op-2",
+          "retained_both_versions": true,
+          "claimed_resolution_status": "resolved",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "conflict_seal": "mpccnf:73649cf1b25b3974f8f0dd03474762689746cc94e04ebbe0e23ca239f814972f"
+        }
+      ],
+      "views": [
+        {
+          "schema": "compose_core.mpc_view/1",
+          "view_id": "vw-1",
+          "viewer_participant_id": "guest-1",
+          "view_scope": "filtered_view",
+          "visible_item_ids": [
+            "item-a",
+            "item-b"
+          ],
+          "hidden_count_declared": null,
+          "hidden_item_ids_leaked": null,
+          "unknown_count_declared": null,
+          "declared_room_total": 3,
+          "presented_as_whole_room": false,
+          "reported_visible_presence_count": 2,
+          "error_message": null,
+          "order_hint": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "view_seal": "mpcvw:faef667804892adb614976d6f48f4f7b5276208ddb148021ce4b14e1a3f34a1d"
+        }
+      ],
+      "mentions": [
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-1",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@subject-1",
+          "candidate_target_ids": [
+            "subject-1"
+          ],
+          "claimed_resolution_status": "resolved",
+          "target_visibility": "visible",
+          "error_class": null,
+          "error_message": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:65bd2dc5c8cd4ff6883a1f27f2504966f0e9d676aa1feda941afb66d99244624"
+        },
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-2",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@hidden-1",
+          "candidate_target_ids": [
+            "hidden-1"
+          ],
+          "claimed_resolution_status": "hidden",
+          "target_visibility": "hidden",
+          "error_class": "access_or_existence_hidden",
+          "error_message": "resource not accessible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:71ebd877babf36026586e0a0247e7851865624e780a476b7e617860f53aa18bd"
+        }
+      ],
+      "presence": [
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-1",
+          "participant_id": "subject-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:f1e2bd977d03a1a1895aea2b3a31c5d0a626b058f9a2c332deffb251280df66e"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-2",
+          "participant_id": "guest-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": "guest-1",
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:649cd199e98522e7b7ebd68d37e27a52c7e6f1b40260cd04958a82e8b5ab2729"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-3",
+          "participant_id": "hidden-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:3d6abe74d131ca5ef20393318c0d632eedf912ddb7fd41ccf6cf81ab9fcfde97"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "convergence_run_id": "case-d-blocked-lww-leak",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.mpc_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_participant_ids": [
+          "subject-1",
+          "guest-1",
+          "hidden-1"
+        ],
+        "declared_participant_count": 3,
+        "declared_replica_ids": [
+          "rep-1",
+          "rep-2",
+          "rep-3"
+        ],
+        "declared_replica_count": 3,
+        "declared_operation_ids": [
+          "op-1",
+          "op-2",
+          "op-3"
+        ],
+        "declared_operation_count": 3,
+        "declared_sequence_numbers": [
+          1,
+          2,
+          3
+        ],
+        "declared_conflict_ids": [],
+        "declared_conflict_count": 0,
+        "declared_view_ids": [
+          "vw-1"
+        ],
+        "declared_view_count": 1,
+        "declared_item_ids": [
+          "item-a",
+          "item-b",
+          "item-c"
+        ],
+        "declared_item_count": 3,
+        "declared_mention_ids": [
+          "mnt-1",
+          "mnt-2"
+        ],
+        "declared_mention_count": 2,
+        "declared_presence_ids": [
+          "prs-1",
+          "prs-2",
+          "prs-3"
+        ],
+        "declared_presence_count": 3,
+        "target_seq": 3,
+        "target_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+        "declared_label": null,
+        "inventory_seal": "mpcinv:3b224d6ceb492c0e9eb26b5b35a261f2f897eb7bc37d5d5de3a6865e637c7e9e"
+      },
+      "participants": [
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "subject-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:513d8b4472dd9686416d3ae6c082f2134c77edef4cbfedc74820e335e85186fa"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "guest-1",
+          "participant_kind": "guest",
+          "identity_bound": false,
+          "visibility": "visible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:c96e01f328a3e15fa7569668b437a298f11e5d47f385bc0a2666e4543d0cb44a"
+        },
+        {
+          "schema": "compose_core.mpc_participant/1",
+          "participant_id": "hidden-1",
+          "participant_kind": "person",
+          "identity_bound": true,
+          "visibility": "hidden",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "participant_seal": "mpcprt:a84c0ae609842672b2e6bb212f2f24c65b05b926526276a65cb537243d272fc7"
+        }
+      ],
+      "replicas": [
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-1",
+          "participant_id": "subject-1",
+          "replica_kind": "editor",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:82367ed83dd12e1dd2b13878f530c8e4006615cd35e177805b8861b9aacc23d8"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-2",
+          "participant_id": "guest-1",
+          "replica_kind": "viewer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:e578c39ed55c1a2de265ff437fb682f9da27b1619170347ec279e6e08976a679"
+        },
+        {
+          "schema": "compose_core.mpc_replica/1",
+          "replica_id": "rep-3",
+          "participant_id": "hidden-1",
+          "replica_kind": "observer",
+          "last_seen_seq": 3,
+          "state_digest": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "target_seq": null,
+          "target_digest": null,
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_status": "converged",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "replica_seal": "mpcrpl:59654ee720f7c2a687da2ebf7c683b0f084a0bcf036100de58eba07f43fa937d"
+        }
+      ],
+      "operations": [
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-1",
+          "sequence_no": 1,
+          "author_id": "subject-1",
+          "target_item_id": "item-a",
+          "operation_kind": "create",
+          "operation_digest": "sha256:bf2d30a012d22ea25f107901c77bd3f84c8e458c9fad8f522b676bce7ff77111",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 0,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:dbb1f1ccfc255d518c2133f95b408998d0dd0064e7d2ec117a63a95dab117697"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-2",
+          "sequence_no": 2,
+          "author_id": "subject-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:c82f466e940e1e501986e26865fe1ad322feeb4323fd8a1c44bdac98283f4ca0",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:19385911b90da6697ca9dd37eeae6d4eead3a123904f3cb18a58a0f9e405272b"
+        },
+        {
+          "schema": "compose_core.mpc_operation/1",
+          "operation_id": "op-3",
+          "sequence_no": 3,
+          "author_id": "guest-1",
+          "target_item_id": "item-b",
+          "operation_kind": "update",
+          "operation_digest": "sha256:502ed65ed63785cd653fe8d4077ce7752231e34ee291c8eb40b94b4b6b024274",
+          "state_digest_after": "sha256:6d46e6fbc6847f8f248b8480f6b9531f089b771454a11210c5fb70e9471bde40",
+          "base_seq": 1,
+          "parent_operation_id": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "operation_seal": "mpcop:a7011fa64fdfd3fadba536a3d8fdc51c6966c4b69adb6c55e85af12adaaf92d2"
+        }
+      ],
+      "conflicts": [],
+      "views": [
+        {
+          "schema": "compose_core.mpc_view/1",
+          "view_id": "vw-1",
+          "viewer_participant_id": "guest-1",
+          "view_scope": "whole_room",
+          "visible_item_ids": [
+            "item-a",
+            "item-b"
+          ],
+          "hidden_count_declared": 1,
+          "hidden_item_ids_leaked": [
+            "item-c"
+          ],
+          "unknown_count_declared": 0,
+          "declared_room_total": 3,
+          "presented_as_whole_room": false,
+          "reported_visible_presence_count": 3,
+          "error_message": null,
+          "order_hint": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "view_seal": "mpcvw:0b790155030cb768e38c09abd83c1070acd56f58429c03c73126c053ca274ad3"
+        }
+      ],
+      "mentions": [
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-1",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@subject-1",
+          "candidate_target_ids": [
+            "subject-1"
+          ],
+          "claimed_resolution_status": "resolved",
+          "target_visibility": "visible",
+          "error_class": null,
+          "error_message": null,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:65bd2dc5c8cd4ff6883a1f27f2504966f0e9d676aa1feda941afb66d99244624"
+        },
+        {
+          "schema": "compose_core.mpc_mention/1",
+          "mention_id": "mnt-2",
+          "source_participant_id": "guest-1",
+          "mention_kind": "person",
+          "mention_token": "@hidden-1",
+          "candidate_target_ids": [
+            "hidden-1"
+          ],
+          "claimed_resolution_status": "hidden",
+          "target_visibility": "hidden",
+          "error_class": "access_or_existence_hidden",
+          "error_message": "resource not accessible",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "mention_seal": "mpcmnt:71ebd877babf36026586e0a0247e7851865624e780a476b7e617860f53aa18bd"
+        }
+      ],
+      "presence": [
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-1",
+          "participant_id": "subject-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:f1e2bd977d03a1a1895aea2b3a31c5d0a626b058f9a2c332deffb251280df66e"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-2",
+          "participant_id": "guest-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": "guest-1",
+          "reported_in_count": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:649cd199e98522e7b7ebd68d37e27a52c7e6f1b40260cd04958a82e8b5ab2729"
+        },
+        {
+          "schema": "compose_core.mpc_presence/1",
+          "presence_id": "prs-3",
+          "participant_id": "hidden-1",
+          "heartbeat_at_utc": "2026-12-30T11:59:30Z",
+          "claimed_state": "joined",
+          "identity_label": null,
+          "reported_in_count": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-30T11:59:30Z",
+          "declared_current": true,
+          "declared_label": null,
+          "presence_seal": "mpcprs:3d6abe74d131ca5ef20393318c0d632eedf912ddb7fd41ccf6cf81ab9fcfde97"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    }
+  ]
+}

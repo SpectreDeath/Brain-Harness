@@ -1,0 +1,155 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "multiplayer_convergence_kg_chain",
+  "description": "Evaluate offline PiRoam #6 multiplayer convergence and filtered-view completeness (replica, sequence, conflict, filtered-view, mention, and presence denominators, existence-hiding, closed-set polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify multiplayer convergence and filtered-view completeness invariants (replica, sequence, conflict, filtered-view, mention, and presence denominators, existence-hiding, presence honesty, closed-set polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "multiplayer-convergence",
+      "piroam",
+      "filtered-view",
+      "existence-hiding",
+      "replica-denominator",
+      "sequence-denominator",
+      "conflict-resolution",
+      "mention-resolution",
+      "presence-honesty",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T20:30:00Z",
+    "last_receipt_id": "compb:3b0806144936c3f9b484c6cd5309e5b27dece882ffe0813f116f2cfde1fc6356",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "multiplayer_convergence",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "multiplayer-convergence",
+        "conn:portal-hub-multiplayer-convergence-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "multiplayer_convergence_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "multiplayer-convergence",
+        "conn:portal-hub-multiplayer-convergence-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of PiRoam #6 multiplayer convergence and filtered-view completeness verdicts, all six denominators, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.multiplayer_convergence.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "mpc_triples": {
+          "from": "multiplayer_convergence.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived PiRoam #6 multiplayer convergence and filtered-view completeness verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

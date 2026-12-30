@@ -2477,7 +2477,8 @@
         "hot-reload-tx",
         "object-contract-parity",
         "durable-turn-ledger",
-        "place-inheritance"
+        "place-inheritance",
+        "multiplayer-convergence"
       ],
       "domain_tags": [
         "portal",
@@ -9653,6 +9654,17 @@
       ]
     },
     {
+      "recipe_id": "multiplayer_convergence_kg_chain",
+      "path": "recipes/multiplayer_convergence_kg_chain.json",
+      "description": "Evaluate offline PiRoam #6 multiplayer convergence and filtered-view completeness (replica, sequence, conflict, filtered-view, mention, and presence denominators, existence-hiding, closed-set polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "negative_control_kg_chain",
       "path": "recipes/negative_control_kg_chain.json",
       "description": "Evaluate sealed negative-control evidence claim bundles (honest verified, always-pass blocked, uncontrolled incomplete) with re-derived verdicts and fuse typed triples into the Knowledge Graph without upgrading any verdict. Inert data only.",
@@ -16781,5 +16793,5 @@
       }
     }
   ],
-  "landscape_sha256": "9fce7be2c2349113c50157bf18ab6d8090a104400e09e54c6069d5f5c31f525a"
+  "landscape_sha256": "e136a4c8c0501357e7d932a1049e7c1bf56840f9725596965f81410b12206664"
 }
