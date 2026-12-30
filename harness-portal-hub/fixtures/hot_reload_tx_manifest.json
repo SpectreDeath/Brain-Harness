@@ -1,0 +1,1362 @@
+{
+  "schema": "portal_core.hrtx_manifest/1",
+  "case_id": "piroam-2-hot-reload-tx-fixture",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "hrtx-fixture-root",
+  "notes": "Offline generic synthetic fixture for PiRoam #2 hot-reload self-modification transaction.",
+  "cases": [
+    {
+      "tx_run_id": "case-a-reloaded-verified",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.hrtx_inventory/1",
+        "inventory_id": "inv-hrtx-a",
+        "declared_surface_count": 2,
+        "declared_state_object_count": 2,
+        "declared_inflight_call_count": 2,
+        "declared_session_count": 2,
+        "declared_surface_ids": [
+          "s-gw",
+          "s-hub"
+        ],
+        "declared_state_object_ids": [
+          "st-1",
+          "st-2"
+        ],
+        "declared_inflight_call_ids": [
+          "c-1",
+          "c-2"
+        ],
+        "declared_session_ids": [
+          "sess-1",
+          "sess-2"
+        ],
+        "declared_plugin_ids": [
+          "plugin-alpha"
+        ],
+        "declared_scope": "case_a_reload",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "hrtxinv:cd554a5205268ff0d2f65f1655580867a333ce5d76279c19f695e0e6017e38ad"
+      },
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "1.0.0",
+        "contract_version": "1.0.0",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:5ed133da14fcae20390d97976e6ce3d5118571bf64ec77f47a1f7a414b93573a"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-1",
+        "tx_kind": "reload",
+        "tx_phase": "committed",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "new_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "old_contract_version": "1.0.0",
+        "new_contract_version": "2.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": null,
+        "prior_payload_digest": null,
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 0,
+        "restored_contract_digest": null,
+        "restored_state_digest": null,
+        "expected_contract_digest": null,
+        "expected_state_digest": null,
+        "base_only_or_disable_all": false,
+        "widening_declared": null,
+        "declared_uniformly_reloaded": true,
+        "declared_state_preserved": true,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:1fcf60061a1271edb708d598d2e62216f12540f0fdf231c60300cf58796b85fa"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-1",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "reload",
+        "bound_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:83eac055406a9a1cc32561cd7cc1443df2343bce1f23e865ded6451140c61259"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:8002153189bfb9babce74f3e59592189fa5f830ef70fe64c4b765f5a48e8e8a5"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:3f09f28cef80b4b06838264a504f5ff67be4d8b0c3364393fd4998e72a7513d3"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:edfee4c34e676038da93201ddba00ff7a78d163569cc01afbee95fd07fdf976e"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:1b45cbaa89eb8c756fc9c9599271214947c9b92f1003e562eef085baf3823a7b"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "tx_run_id": "case-b-noop-replay",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.hrtx_inventory/1",
+        "inventory_id": "inv-hrtx-a",
+        "declared_surface_count": 2,
+        "declared_state_object_count": 2,
+        "declared_inflight_call_count": 2,
+        "declared_session_count": 2,
+        "declared_surface_ids": [
+          "s-gw",
+          "s-hub"
+        ],
+        "declared_state_object_ids": [
+          "st-1",
+          "st-2"
+        ],
+        "declared_inflight_call_ids": [
+          "c-1",
+          "c-2"
+        ],
+        "declared_session_ids": [
+          "sess-1",
+          "sess-2"
+        ],
+        "declared_plugin_ids": [
+          "plugin-alpha"
+        ],
+        "declared_scope": "case_a_reload",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "hrtxinv:cd554a5205268ff0d2f65f1655580867a333ce5d76279c19f695e0e6017e38ad"
+      },
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-b",
+        "tx_kind": "reload",
+        "tx_phase": "committed",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "new_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "old_contract_version": "2.0.0",
+        "new_contract_version": "2.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "prior_payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 0,
+        "restored_contract_digest": null,
+        "restored_state_digest": null,
+        "expected_contract_digest": null,
+        "expected_state_digest": null,
+        "base_only_or_disable_all": false,
+        "widening_declared": null,
+        "declared_uniformly_reloaded": null,
+        "declared_state_preserved": null,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:41d427acbdec20387025562b1e4230f0aa91950b084ea56fc771b6867ec8c896"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-1",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "reload",
+        "bound_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:83eac055406a9a1cc32561cd7cc1443df2343bce1f23e865ded6451140c61259"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:8002153189bfb9babce74f3e59592189fa5f830ef70fe64c4b765f5a48e8e8a5"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:3f09f28cef80b4b06838264a504f5ff67be4d8b0c3364393fd4998e72a7513d3"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:edfee4c34e676038da93201ddba00ff7a78d163569cc01afbee95fd07fdf976e"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:1b45cbaa89eb8c756fc9c9599271214947c9b92f1003e562eef085baf3823a7b"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "tx_run_id": "case-c-rollback-verified",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.hrtx_inventory/1",
+        "inventory_id": "inv-hrtx-a",
+        "declared_surface_count": 2,
+        "declared_state_object_count": 2,
+        "declared_inflight_call_count": 2,
+        "declared_session_count": 2,
+        "declared_surface_ids": [
+          "s-gw",
+          "s-hub"
+        ],
+        "declared_state_object_ids": [
+          "st-1",
+          "st-2"
+        ],
+        "declared_inflight_call_ids": [
+          "c-1",
+          "c-2"
+        ],
+        "declared_session_ids": [
+          "sess-1",
+          "sess-2"
+        ],
+        "declared_plugin_ids": [
+          "plugin-alpha"
+        ],
+        "declared_scope": "case_a_reload",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "hrtxinv:cd554a5205268ff0d2f65f1655580867a333ce5d76279c19f695e0e6017e38ad"
+      },
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "1.0.0",
+        "contract_version": "1.0.0",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:5ed133da14fcae20390d97976e6ce3d5118571bf64ec77f47a1f7a414b93573a"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-c",
+        "tx_kind": "rollback",
+        "tx_phase": "rolled_back",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "new_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "old_contract_version": "2.0.0",
+        "new_contract_version": "1.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": null,
+        "prior_payload_digest": null,
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 1,
+        "restored_contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "restored_state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "expected_contract_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "base_only_or_disable_all": false,
+        "widening_declared": null,
+        "declared_uniformly_reloaded": null,
+        "declared_state_preserved": null,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:7744dd8ad1320fda3acc938238283a96fa8696b11c9439ca36c930797ee5cd88"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-c",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "rollback",
+        "bound_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:81b32293103d54398c5dae8fb048d06b8be0201e7a9cdeb5271dcba10402dd31"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied_phase": "rolled_back",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:41b053a42960cf0c830cfb48ac2697181bb6b8760dd2928b2d564e70f428d815"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied_phase": "rolled_back",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:aa56d75fb53283caa977305ca0d8a7ca96645169779fd637a3e3dee3efccc597"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:d98254d6c2bce23de9767155dd77a48901a65c20ca4058d5b8d53d3ae66b16c4"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:7c7d4b465f0cb7c872d812609aab116533f6eae9f56baef6d92de1e9d74b3e87"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "tx_run_id": "case-d-partial-mixed-version",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.hrtx_inventory/1",
+        "inventory_id": "inv-hrtx-a",
+        "declared_surface_count": 2,
+        "declared_state_object_count": 2,
+        "declared_inflight_call_count": 2,
+        "declared_session_count": 2,
+        "declared_surface_ids": [
+          "s-gw",
+          "s-hub"
+        ],
+        "declared_state_object_ids": [
+          "st-1",
+          "st-2"
+        ],
+        "declared_inflight_call_ids": [
+          "c-1",
+          "c-2"
+        ],
+        "declared_session_ids": [
+          "sess-1",
+          "sess-2"
+        ],
+        "declared_plugin_ids": [
+          "plugin-alpha"
+        ],
+        "declared_scope": "case_a_reload",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "hrtxinv:cd554a5205268ff0d2f65f1655580867a333ce5d76279c19f695e0e6017e38ad"
+      },
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "1.0.0",
+        "contract_version": "1.0.0",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:5ed133da14fcae20390d97976e6ce3d5118571bf64ec77f47a1f7a414b93573a"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-d",
+        "tx_kind": "reload",
+        "tx_phase": "partially_applied",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "new_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "old_contract_version": "1.0.0",
+        "new_contract_version": "2.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": null,
+        "prior_payload_digest": null,
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 0,
+        "restored_contract_digest": null,
+        "restored_state_digest": null,
+        "expected_contract_digest": null,
+        "expected_state_digest": null,
+        "base_only_or_disable_all": false,
+        "widening_declared": null,
+        "declared_uniformly_reloaded": false,
+        "declared_state_preserved": true,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:f01483b269b83488ca829283db61dfc31581097ebfd705127432900e5b292462"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-1",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "reload",
+        "bound_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:83eac055406a9a1cc32561cd7cc1443df2343bce1f23e865ded6451140c61259"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:8002153189bfb9babce74f3e59592189fa5f830ef70fe64c4b765f5a48e8e8a5"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "old_version",
+          "serving_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "applied_phase": "prepared",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:5235bdb7e119b52437660cee092b82221cefaa6946140c10da2cb05e7159673a"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:edfee4c34e676038da93201ddba00ff7a78d163569cc01afbee95fd07fdf976e"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:1b45cbaa89eb8c756fc9c9599271214947c9b92f1003e562eef085baf3823a7b"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "tx_run_id": "case-e-unknown-absent-inv",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": null,
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "1.0.0",
+        "contract_version": "1.0.0",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:5ed133da14fcae20390d97976e6ce3d5118571bf64ec77f47a1f7a414b93573a"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:a58d06d37aa303fa108994ba74a2419103d02b848df1ebd93ebf23c32d1b96f7"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-e",
+        "tx_kind": "reload",
+        "tx_phase": "committed",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "new_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "old_contract_version": "1.0.0",
+        "new_contract_version": "2.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": null,
+        "prior_payload_digest": null,
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 0,
+        "restored_contract_digest": null,
+        "restored_state_digest": null,
+        "expected_contract_digest": null,
+        "expected_state_digest": null,
+        "base_only_or_disable_all": false,
+        "widening_declared": null,
+        "declared_uniformly_reloaded": null,
+        "declared_state_preserved": null,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:8f01f94cc306434df28fa58487f01db40b73cbf6d3aa47b419001bdd12fc38c0"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-1",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "reload",
+        "bound_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:83eac055406a9a1cc32561cd7cc1443df2343bce1f23e865ded6451140c61259"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:8002153189bfb9babce74f3e59592189fa5f830ef70fe64c4b765f5a48e8e8a5"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:3f09f28cef80b4b06838264a504f5ff67be4d8b0c3364393fd4998e72a7513d3"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:edfee4c34e676038da93201ddba00ff7a78d163569cc01afbee95fd07fdf976e"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:1b45cbaa89eb8c756fc9c9599271214947c9b92f1003e562eef085baf3823a7b"
+        }
+      ],
+      "policy": null
+    },
+    {
+      "tx_run_id": "case-f-blocked-widening-and-xv",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.hrtx_inventory/1",
+        "inventory_id": "inv-hrtx-a",
+        "declared_surface_count": 2,
+        "declared_state_object_count": 2,
+        "declared_inflight_call_count": 3,
+        "declared_session_count": 2,
+        "declared_surface_ids": [
+          "s-gw",
+          "s-hub"
+        ],
+        "declared_state_object_ids": [
+          "st-1",
+          "st-2"
+        ],
+        "declared_inflight_call_ids": [
+          "c-1",
+          "c-2",
+          "c-xv"
+        ],
+        "declared_session_ids": [
+          "sess-1",
+          "sess-2"
+        ],
+        "declared_plugin_ids": [
+          "plugin-alpha"
+        ],
+        "declared_scope": "case_a_reload",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "hrtxinv:fbf7939442abf84afd42858a46478572b4843dfa3bcddb864576d0ee730df469"
+      },
+      "old_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "1.0.0",
+        "contract_version": "1.0.0",
+        "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "state_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:5ed133da14fcae20390d97976e6ce3d5118571bf64ec77f47a1f7a414b93573a"
+      },
+      "new_version": {
+        "schema": "compose_core.hrtx_plugin_version/1",
+        "plugin_id": "plugin-alpha",
+        "plugin_alias": null,
+        "version": "2.0.0",
+        "contract_version": "2.0.0",
+        "digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "state_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "source_provenance": "owner",
+        "reserved_name_collision": null,
+        "ticks": [
+          "tick-base"
+        ],
+        "tools": [
+          "tool-read",
+          "tool-exec"
+        ],
+        "machines": [
+          "mach-a"
+        ],
+        "declared_label": null,
+        "plugin_version_seal": "hrtxpv:22dbc1e055045cbecb1ea128c591d8587af66dfd07a434999a7e434b86993f90"
+      },
+      "transaction": {
+        "schema": "compose_core.hrtx_transaction/1",
+        "tx_id": "tx-f",
+        "tx_kind": "reload",
+        "tx_phase": "committed",
+        "plugin_id": "plugin-alpha",
+        "old_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "new_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "old_contract_version": "1.0.0",
+        "new_contract_version": "2.0.0",
+        "started_at_utc": "2026-12-30T11:00:00Z",
+        "finished_at_utc": "2026-12-30T11:30:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "prior_tx_id": null,
+        "prior_tx_kind": null,
+        "prior_applied_digest": null,
+        "prior_payload_digest": null,
+        "payload_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "rollback_depth": 0,
+        "restored_contract_digest": null,
+        "restored_state_digest": null,
+        "expected_contract_digest": null,
+        "expected_state_digest": null,
+        "base_only_or_disable_all": false,
+        "widening_declared": false,
+        "declared_uniformly_reloaded": null,
+        "declared_state_preserved": null,
+        "declared_label": null,
+        "tx_seal": "hrtxtx:9f01faed8c939935b1832b595c83ad7d3ef1dcd670ecb494efef86f7e604f8b8"
+      },
+      "consent": {
+        "schema": "compose_core.hrtx_consent/1",
+        "consent_id": "cs-1",
+        "plugin_id": "plugin-alpha",
+        "tx_kind": "reload",
+        "bound_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "approver_id": "subject-1",
+        "approved_at_utc": "2026-12-30T11:00:00Z",
+        "expires_at_utc": "2026-12-31T12:00:00Z",
+        "surface": "generic_fixture",
+        "fleet_id": "fleet-a",
+        "approves_access_widening": false,
+        "declared_label": null,
+        "consent_seal": "hrtxcs:83eac055406a9a1cc32561cd7cc1443df2343bce1f23e865ded6451140c61259"
+      },
+      "surface_states": [
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-hub",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:8002153189bfb9babce74f3e59592189fa5f830ef70fe64c4b765f5a48e8e8a5"
+        },
+        {
+          "schema": "compose_core.hrtx_surface_state/1",
+          "surface_id": "s-gw",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "applied_phase": "committed",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "surface_state_seal": "hrtxsf:3f09f28cef80b4b06838264a504f5ff67be4d8b0c3364393fd4998e72a7513d3"
+        }
+      ],
+      "state_objects": [
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-1",
+          "disposition": "migrated",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:b7b4bf8690d9c89ee899c1f08975ca4a089b4cceddcbade7490bc2ffa857d2d2"
+        },
+        {
+          "schema": "compose_core.hrtx_state_object/1",
+          "object_id": "st-2",
+          "disposition": "dropped_declared",
+          "state_digest_before": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "state_digest_after": null,
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "state_object_seal": "hrtxst:8eee548074e31891d1d9c62afb48a94ec2ef1e8a3d2621d88225bfea1b053c7d"
+        }
+      ],
+      "inflight_calls": [
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-1",
+          "session_id": "sess-1",
+          "disposition": "completed_on_old",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "old_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:b113224c7a6042426d4ea2957318cf94d3e2cbb36db51951ea6ec6c06ab1ef43"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-2",
+          "session_id": "sess-2",
+          "disposition": "migrated",
+          "started_version": "new_version",
+          "args_version": "new_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:0fba2f91f9fa041d4a57aead013e7926adc2b4b0c04f056c8aac95ae569e8c23"
+        },
+        {
+          "schema": "compose_core.hrtx_inflight_call/1",
+          "call_id": "c-xv",
+          "session_id": "sess-1",
+          "disposition": "migrated",
+          "started_version": "old_version",
+          "args_version": "old_version",
+          "finished_version": "new_version",
+          "serving_version": "new_version",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "inflight_call_seal": "hrtxif:bcd4926cc2e1424aad3d672fc866eaa80c7e42f3180e4f8399c50e87e1067ef4"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-1",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:edfee4c34e676038da93201ddba00ff7a78d163569cc01afbee95fd07fdf976e"
+        },
+        {
+          "schema": "compose_core.hrtx_session_state/1",
+          "session_id": "sess-2",
+          "serving_version": "new_version",
+          "serving_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "recorded_at_utc": "2026-12-30T11:30:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_state_seal": "hrtxss:1b45cbaa89eb8c756fc9c9599271214947c9b92f1003e562eef085baf3823a7b"
+        }
+      ],
+      "policy": null
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "hot_reload_tx_kg_chain",
+  "description": "Evaluate offline PiRoam #2 hot-reload self-modification transaction (atomicity, crash-mid-swap reconciliation, state/in-flight/version denominators, access-widening consent, rollback/replay proof, record-level declared_label binding, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify transactional plugin hot-reload atomicity, state preservation, in-flight call reconciliation, plan-bound consent, rollback/replay integrity, and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "hot-reload-tx",
+      "piroam",
+      "atomicity",
+      "rollback",
+      "replay",
+      "access-widening",
+      "consent",
+      "inflight",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T17:00:00Z",
+    "last_receipt_id": "compb:45f750f66fdfa43f0f7df3265536c01d4e409d40ad896ed5bec22e73eae17673",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "hot_reload_tx",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "hot-reload-tx",
+        "conn:portal-hub-hot-reload-tx-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "hot_reload_tx_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "hot-reload-tx",
+        "conn:portal-hub-hot-reload-tx-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of PiRoam #2 hot-reload transaction verdicts, state/in-flight/version denominators, consent status, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.hot_reload_tx.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "hrtx_triples": {
+          "from": "hot_reload_tx.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived PiRoam #2 hot-reload transaction verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

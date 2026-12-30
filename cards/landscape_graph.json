@@ -2473,7 +2473,8 @@
         "recursive-search-coverage",
         "merge-spread-conflict",
         "selector-dialect-migration",
-        "role-coverage-audit"
+        "role-coverage-audit",
+        "hot-reload-tx"
       ],
       "domain_tags": [
         "portal",
@@ -9435,6 +9436,17 @@
       "recipe_id": "guided_tour_coverage_kg_chain",
       "path": "recipes/guided_tour_coverage_kg_chain.json",
       "description": "Audit offline dependency-ordered guided tour coverage, derived domain view, and tiered diff-impact blast radius over one canonical graph artifact (artifact_digest) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "hot_reload_tx_kg_chain",
+      "path": "recipes/hot_reload_tx_kg_chain.json",
+      "description": "Evaluate offline PiRoam #2 hot-reload self-modification transaction (atomicity, crash-mid-swap reconciliation, state/in-flight/version denominators, access-widening consent, rollback/replay proof, record-level declared_label binding, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16733,5 +16745,5 @@
       }
     }
   ],
-  "landscape_sha256": "dc77195aee62ec63cfdea45a0fdcb23b21ce8e7d25464ddbd0a92e17db98e7d5"
+  "landscape_sha256": "c34029534b971cb04b13abafce93a865d0199f447ef75b503810c626cbcba8ad"
 }

@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 129,
+  "connection_count": 130,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1377,6 +1377,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #1 role-coverage + existence-hiding principal audit.",
       "expected_sha256": "b6d2655b57ae70a25e673194bdd6fcf07e0e68eb9e3439b7901a2238208aab27",
       "bound_at_utc": "2026-12-30T16:25:00Z"
+    },
+    {
+      "name": "portal-hub-hot-reload-tx-manifest-json",
+      "ref": "conn:portal-hub-hot-reload-tx-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/hot_reload_tx_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #2 hot-reload self-modification transaction.",
+      "expected_sha256": "46b60072801fbd0f9dedd6a61dc38bd5de0bb3016135c4043b71bb58c8eff988",
+      "bound_at_utc": "2026-12-30T17:00:00Z"
     }
   ]
 }
