@@ -1,0 +1,1774 @@
+{
+  "schema": "portal_core.msc_manifest/1",
+  "case_id": "Case-MergeSpreadConflict-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline generic synthetic fixture for Dasel #7 merge / spread conflict provenance.",
+  "cases": [
+    {
+      "merge_run_id": "msc-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-a-complete",
+        "merge_run_id": "msc-a-complete",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:11eb2fa439f04f898572f6ff85778d4eca6487951d0a93cbee04e1103f9c9990",
+        "zero_conflicts_expected": true,
+        "zero_overwrites_expected": true,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-defaults",
+          "src-policy"
+        ],
+        "declared_source_count": 2,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-defaults-0",
+          "ik-src-policy-1"
+        ],
+        "declared_input_key_count": 2,
+        "expected_output_key_ids": [
+          "ok-0",
+          "ok-1"
+        ],
+        "declared_output_key_count": 2,
+        "expected_conflict_ids": [],
+        "declared_conflict_count": 0,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [],
+        "declared_overwritten_key_count": 0,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0",
+          "prv-1"
+        ],
+        "declared_provenance_entry_count": 2,
+        "expected_precedence_level_ids": [
+          "pl-src-defaults",
+          "pl-src-policy"
+        ],
+        "declared_precedence_level_count": 2,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:9de0e22d7bd435b104d93f858dcbaceb4385a3e91614d8d77584d372255d966a"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-defaults",
+          "merge_run_id": "msc-a-complete",
+          "label": "Source src-defaults verified",
+          "source_kind": "defaults",
+          "declared_format": "json",
+          "content_digest": "sha256:75d0fa5a6478360704d2f909c6b12f17ea12e531f615b20188bf8dbafeec55b7",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "alpha": "one"
+          },
+          "rationale_text": "Source src-defaults merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:b6b0f4524a1de063cf7e21a00e72b3bfece76b4ebc8a863ed096d898ab6d5d99"
+        },
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-policy",
+          "merge_run_id": "msc-a-complete",
+          "label": "Source src-policy verified",
+          "source_kind": "policy",
+          "declared_format": "json",
+          "content_digest": "sha256:b57db99a13cdc2cb00a4a5e24db5975cbc976766926e05713834c6a30c288dbd",
+          "precedence": 20,
+          "spread_order": 1,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "beta": "two"
+          },
+          "rationale_text": "Source src-policy merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:1796d00d5e5390f1054eec58d721bef59c9ada9702f677a00f1b1068290e69f8"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-defaults-0",
+          "merge_run_id": "msc-a-complete",
+          "source_id": "src-defaults",
+          "raw_path": "alpha",
+          "canonical_path": "alpha",
+          "value": "one",
+          "value_digest": "sha256:49e9fcfb5617aad332d56d58ffd0c7020d29ec1d0d0a03b7d7c47f268820acf3",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:4d4446dc5c1e8b7fb8904a8055bcef5768cc4e3041423be024dde1601d86530b"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-policy-1",
+          "merge_run_id": "msc-a-complete",
+          "source_id": "src-policy",
+          "raw_path": "beta",
+          "canonical_path": "beta",
+          "value": "two",
+          "value_digest": "sha256:b85d38dc71a8027700bebd3c30d39424852cf532883d88f0a0d992d3bf0eba9b",
+          "bound_kind": "none",
+          "occurrence_index": 1,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:b0a0a3abbe2bbc9b8eb6f0d03cfc3abdb553dffd711e3a6395a0d928ffdfd342"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-a-complete",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-defaults",
+          "winning_path": "alpha",
+          "value": "one",
+          "value_digest": "sha256:49e9fcfb5617aad332d56d58ffd0c7020d29ec1d0d0a03b7d7c47f268820acf3",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:b126ecfb48af27e72a0d99eb6c545874fb1cba1a73a45c703dec89f4a8327f69"
+        },
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-1",
+          "merge_run_id": "msc-a-complete",
+          "canonical_path": "beta",
+          "winning_source_id": "src-policy",
+          "winning_path": "beta",
+          "value": "two",
+          "value_digest": "sha256:b85d38dc71a8027700bebd3c30d39424852cf532883d88f0a0d992d3bf0eba9b",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:075eefb0abb707ba4031251547942973706bacbf523403297d7760b0de0ac471"
+        }
+      ],
+      "conflicts": [],
+      "identical_duplicates": [],
+      "overwritten_keys": [],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-a-complete",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-defaults",
+          "winning_path": "alpha",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:2c10cfd139c428382d145152425522fba7a387ed56637664e236ca4c33fa918e"
+        },
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-1",
+          "merge_run_id": "msc-a-complete",
+          "canonical_path": "beta",
+          "winning_source_id": "src-policy",
+          "winning_path": "beta",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:98326113ab5d73cefc335095d3e660cf2f6720cdd7fa5ea48cee346975f113ef"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-defaults",
+          "merge_run_id": "msc-a-complete",
+          "source_id": "src-defaults",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:b355021571e3e1e729fe9a9ca9acfadf542b4b6f46a64fd478d6171e8d330380"
+        },
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-policy",
+          "merge_run_id": "msc-a-complete",
+          "source_id": "src-policy",
+          "precedence": 20,
+          "spread_order": 1,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:59c4aff676cead3837aa31e5a6988d215bae3e75e35582886e39107513fce943"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-b-identical-dup",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-b-identical-dup",
+        "merge_run_id": "msc-b-identical-dup",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:2ea661db4f82f0d116f42be9a183cc266de9f8be6fc93f66ff51958a6aaf1df7",
+        "zero_conflicts_expected": true,
+        "zero_overwrites_expected": true,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-a",
+          "src-b"
+        ],
+        "declared_source_count": 2,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-a-0",
+          "ik-src-a-1",
+          "ik-src-b-2",
+          "ik-src-b-3"
+        ],
+        "declared_input_key_count": 4,
+        "expected_output_key_ids": [
+          "ok-0",
+          "ok-1",
+          "ok-2"
+        ],
+        "declared_output_key_count": 3,
+        "expected_conflict_ids": [],
+        "declared_conflict_count": 0,
+        "expected_identical_duplicate_ids": [
+          "idup-0"
+        ],
+        "declared_identical_duplicate_count": 1,
+        "expected_overwritten_key_ids": [],
+        "declared_overwritten_key_count": 0,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0",
+          "prv-1",
+          "prv-2"
+        ],
+        "declared_provenance_entry_count": 3,
+        "expected_precedence_level_ids": [
+          "pl-src-a",
+          "pl-src-b"
+        ],
+        "declared_precedence_level_count": 2,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:c77b31e927a0ad925a57f03ebcd1a6ec59ad45e0e114f08293981a1f4ea48fc1"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-a",
+          "merge_run_id": "msc-b-identical-dup",
+          "label": "Source src-a verified",
+          "source_kind": "defaults",
+          "declared_format": "json",
+          "content_digest": "sha256:db7f970f4f7697786568a6a2482075eace2879655283b0e9fb096ea8628f87cb",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "shared": "same",
+            "only_a": 1
+          },
+          "rationale_text": "Source src-a merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:746f6a119d30920e7f6ce6c207e128c1a3bd6f253997da8f2379b4ee6a2ca4e1"
+        },
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-b",
+          "merge_run_id": "msc-b-identical-dup",
+          "label": "Source src-b verified",
+          "source_kind": "regime",
+          "declared_format": "json",
+          "content_digest": "sha256:522c8e52b6c52d03b2daa90cbf589fbeb9a81a67082aefe3c9dbf899614d8e53",
+          "precedence": 20,
+          "spread_order": 1,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "shared": "same",
+            "only_b": 2
+          },
+          "rationale_text": "Source src-b merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:164e42c857e8968ccba6b10e24a7962c4bf331ca6ec5c315745e3cfb2a48ca33"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-a-0",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-a",
+          "raw_path": "only_a",
+          "canonical_path": "only_a",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:bc386b92a2e57703902a38f4e4e0152129d07799c28f1d02b297ca43c220c029"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-a-1",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-a",
+          "raw_path": "shared",
+          "canonical_path": "shared",
+          "value": "same",
+          "value_digest": "sha256:106c4202d3d02a3ff34000f19889ac489e6a40f2ee68ea9e3984633ab059dd4d",
+          "bound_kind": "none",
+          "occurrence_index": 1,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:0993523141b297caea7cb91a5807b49cd60f97040d66249a0bee3695c59f3d68"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-b-2",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-b",
+          "raw_path": "only_b",
+          "canonical_path": "only_b",
+          "value": 2,
+          "value_digest": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+          "bound_kind": "none",
+          "occurrence_index": 2,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:94956510f7b2ed9f6c17bde9ba5b2e5594983c9d21a80fec00deb5bd2da9d6ff"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-b-3",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-b",
+          "raw_path": "shared",
+          "canonical_path": "shared",
+          "value": "same",
+          "value_digest": "sha256:106c4202d3d02a3ff34000f19889ac489e6a40f2ee68ea9e3984633ab059dd4d",
+          "bound_kind": "none",
+          "occurrence_index": 3,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:219c5bebd5a31b3705e2cb90133080fcc19a9e6e591b3910d49972bd89f9c38a"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "only_a",
+          "winning_source_id": "src-a",
+          "winning_path": "only_a",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:cce670887285c85a3e0eb3c95cbab0ac164474f7d939aa9ccb44e7ccd45a325d"
+        },
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-1",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "only_b",
+          "winning_source_id": "src-b",
+          "winning_path": "only_b",
+          "value": 2,
+          "value_digest": "sha256:d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:5f2c2987cf12c07a6e856ea34489c87ae1918f4bf25fdb3bb22ddda891fb69dc"
+        },
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-2",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "shared",
+          "winning_source_id": "src-b",
+          "winning_path": "shared",
+          "value": "same",
+          "value_digest": "sha256:106c4202d3d02a3ff34000f19889ac489e6a40f2ee68ea9e3984633ab059dd4d",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:f2283f5749afcee03c57fadbf67fe461b5f2f9ec020a709115e408a5ab4b8241"
+        }
+      ],
+      "conflicts": [],
+      "identical_duplicates": [
+        {
+          "schema": "compose_core.msc_identical_dup/1",
+          "identical_dup_id": "idup-0",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "shared",
+          "source_ids": [
+            "src-a",
+            "src-b"
+          ],
+          "value_digest": "sha256:106c4202d3d02a3ff34000f19889ac489e6a40f2ee68ea9e3984633ab059dd4d",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "identical_dup_seal": "msid:97e7922baa16c5e3a3d68458e9a03834835c18ceb6b74b675abdaa8e26e20d55"
+        }
+      ],
+      "overwritten_keys": [],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "only_a",
+          "winning_source_id": "src-a",
+          "winning_path": "only_a",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:6f85e50a642af38597199dcfab515baf8c541b9ba62d6509b96f688742ffb58f"
+        },
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-1",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "only_b",
+          "winning_source_id": "src-b",
+          "winning_path": "only_b",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:52b97998ab7e7c9470551b707e9bdb93ec8b6ef859cfdc5172fe2923839aca09"
+        },
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-2",
+          "merge_run_id": "msc-b-identical-dup",
+          "canonical_path": "shared",
+          "winning_source_id": "src-b",
+          "winning_path": "shared",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:9c530e8f3b5e5d37376093c54d8d3be2d4eb881d032e81ced7287feaaa856f4e"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-a",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-a",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:529f2166c76c2bd0a5bbc15546485c3f1c4c4687fc962885f8d1e87bc314b7b3"
+        },
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-b",
+          "merge_run_id": "msc-b-identical-dup",
+          "source_id": "src-b",
+          "precedence": 20,
+          "spread_order": 1,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:cdb295c457ced1ecf01288ef2a66c4a2c934695a3330c17fcfd06f6152c82291"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-c-contested-resolved",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-c-contested-resolved",
+        "merge_run_id": "msc-c-contested-resolved",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:42104fe7e1384c620d0817158d3e7246ad695996e2654c3df504fa9a3601261c",
+        "zero_conflicts_expected": false,
+        "zero_overwrites_expected": false,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-base",
+          "src-over"
+        ],
+        "declared_source_count": 2,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-base-0",
+          "ik-src-over-1"
+        ],
+        "declared_input_key_count": 2,
+        "expected_output_key_ids": [
+          "ok-0"
+        ],
+        "declared_output_key_count": 1,
+        "expected_conflict_ids": [
+          "cnf-0"
+        ],
+        "declared_conflict_count": 1,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [
+          "ow-0"
+        ],
+        "declared_overwritten_key_count": 1,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0"
+        ],
+        "declared_provenance_entry_count": 1,
+        "expected_precedence_level_ids": [
+          "pl-src-base",
+          "pl-src-over"
+        ],
+        "declared_precedence_level_count": 2,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:bedc858297d1b153bb604444404cd814efb24cd259aa2fb3fdb005572c2cae47"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-base",
+          "merge_run_id": "msc-c-contested-resolved",
+          "label": "Source src-base verified",
+          "source_kind": "defaults",
+          "declared_format": "json",
+          "content_digest": "sha256:5359f0a81f1e876e87ffe35cffc12b819a044a962a9c542f5c975ca9c0e72e19",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "mode": "strict"
+          },
+          "rationale_text": "Source src-base merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:979bac4f6c120e389bbb0a566dcffaa803c426d2f9cafb21bd63fc608f6ce6c0"
+        },
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-over",
+          "merge_run_id": "msc-c-contested-resolved",
+          "label": "Source src-over verified",
+          "source_kind": "policy",
+          "declared_format": "json",
+          "content_digest": "sha256:366b54f275a68b0644195852e5c58a48567fb217e2dcc15448b3c0bceee4a56f",
+          "precedence": 30,
+          "spread_order": 1,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "mode": "balanced"
+          },
+          "rationale_text": "Source src-over merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:3123b23cf6bda93c8a2d29e1485a242e0fc198b4bde3202805ec1a319b472a91"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-base-0",
+          "merge_run_id": "msc-c-contested-resolved",
+          "source_id": "src-base",
+          "raw_path": "mode",
+          "canonical_path": "mode",
+          "value": "strict",
+          "value_digest": "sha256:eff4de313d407ce043152fe4e47b90c07a40fd69e060faef88306b653c2df7ca",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:f2612f6df2fedb17e153aae4f5ea25d09b65fe88c9b42105bf3d3154ebd73786"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-over-1",
+          "merge_run_id": "msc-c-contested-resolved",
+          "source_id": "src-over",
+          "raw_path": "mode",
+          "canonical_path": "mode",
+          "value": "balanced",
+          "value_digest": "sha256:61eb5aa337d3a2d3c99766cddf22747ef4ffeef94c31735a34c62400293e85d8",
+          "bound_kind": "none",
+          "occurrence_index": 1,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:7af9d3efe34a54b16a518ff8f9fc62b0ea8f17f4a8a4526bfb9ac14ae9f187dd"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-c-contested-resolved",
+          "canonical_path": "mode",
+          "winning_source_id": "src-over",
+          "winning_path": "mode",
+          "value": "balanced",
+          "value_digest": "sha256:61eb5aa337d3a2d3c99766cddf22747ef4ffeef94c31735a34c62400293e85d8",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:06c8052a2aeaeadd3600038cf6a5a7586b7df359062eafac59e773191b7df9f2"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.msc_conflict/1",
+          "conflict_id": "cnf-0",
+          "merge_run_id": "msc-c-contested-resolved",
+          "canonical_path": "mode",
+          "winning_source_id": "src-over",
+          "winning_value_digest": "sha256:61eb5aa337d3a2d3c99766cddf22747ef4ffeef94c31735a34c62400293e85d8",
+          "losing_sources": [
+            "src-base"
+          ],
+          "resolution_rule": "highest_precedence_wins",
+          "is_tie": false,
+          "relabelled_identical": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "conflict_seal": "mscc:03598b724af301560224a10be93f1489d6b72cae39c8767e3117b604d5efb1c1"
+        }
+      ],
+      "identical_duplicates": [],
+      "overwritten_keys": [
+        {
+          "schema": "compose_core.msc_overwritten_key/1",
+          "overwritten_id": "ow-0",
+          "merge_run_id": "msc-c-contested-resolved",
+          "canonical_path": "mode",
+          "losing_source_id": "src-base",
+          "losing_path": "mode",
+          "winning_source_id": "src-over",
+          "reason_code": "lower_precedence_overwritten",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "overwritten_seal": "msow:93dd8f7b65feb049bb17ea70e64509496572b6d398e81b67c882c2e78ca7916a"
+        }
+      ],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-c-contested-resolved",
+          "canonical_path": "mode",
+          "winning_source_id": "src-over",
+          "winning_path": "mode",
+          "losing_source_ids": [
+            "src-base"
+          ],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:0fcc85f15b7b286b22ab52b1a1412d8fd72df0c498d6ab8f1e3438bb2c76922d"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-base",
+          "merge_run_id": "msc-c-contested-resolved",
+          "source_id": "src-base",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:69fae76e0372168f660d13beb069ed0d1f991591f7e4eaf56830d8155d568fb4"
+        },
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-over",
+          "merge_run_id": "msc-c-contested-resolved",
+          "source_id": "src-over",
+          "precedence": 30,
+          "spread_order": 1,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:a618da6614f5bc21c365eef95d9178d57827e2309cc45140749fa2a25c655c40"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-d-partial-tie",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-d-partial-tie",
+        "merge_run_id": "msc-d-partial-tie",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:99848d9c7cd04f095992c4d6bd584ab8626dfc355efc7d9c759ea18045e3d2ea",
+        "zero_conflicts_expected": false,
+        "zero_overwrites_expected": false,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-left",
+          "src-right"
+        ],
+        "declared_source_count": 2,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-left-0",
+          "ik-src-right-1"
+        ],
+        "declared_input_key_count": 2,
+        "expected_output_key_ids": [
+          "ok-0"
+        ],
+        "declared_output_key_count": 1,
+        "expected_conflict_ids": [
+          "cnf-0"
+        ],
+        "declared_conflict_count": 1,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [
+          "ow-0"
+        ],
+        "declared_overwritten_key_count": 1,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0"
+        ],
+        "declared_provenance_entry_count": 1,
+        "expected_precedence_level_ids": [
+          "pl-src-left",
+          "pl-src-right"
+        ],
+        "declared_precedence_level_count": 2,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:1e323bc3129f52aa4e8898df8c939707f507d76dcb705aa19bd4e149a1cf675a"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-left",
+          "merge_run_id": "msc-d-partial-tie",
+          "label": "Source src-left verified",
+          "source_kind": "defaults",
+          "declared_format": "json",
+          "content_digest": "sha256:7ff8b63d7ca1dd28b42ede986c2012f1ace2c0b6470ca629f08969260f90d868",
+          "precedence": 20,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "mode": "alpha"
+          },
+          "rationale_text": "Source src-left merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:9c2e03e391a46c4dfcc761f498792f1a0248d4c7e8b66ef9319e50fad19f06a5"
+        },
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-right",
+          "merge_run_id": "msc-d-partial-tie",
+          "label": "Source src-right verified",
+          "source_kind": "regime",
+          "declared_format": "json",
+          "content_digest": "sha256:2bbe402df97735479d3a0ec8a466056ca7139c0161095c588f0378b35f0e04bd",
+          "precedence": 20,
+          "spread_order": 1,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "mode": "beta"
+          },
+          "rationale_text": "Source src-right merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:8668e47a192b3586dfda93d23c0954c6c45ed0644e9d2e10f4bcbbc669a2ee35"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-left-0",
+          "merge_run_id": "msc-d-partial-tie",
+          "source_id": "src-left",
+          "raw_path": "mode",
+          "canonical_path": "mode",
+          "value": "alpha",
+          "value_digest": "sha256:902cf2b465fb076229183b408aad4014266eb9eb72d448754227adc1eeac49b9",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:ecb524979c3594a69adf6a7ec6826cabca53a49a58f80986447f0d387df19aa9"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-right-1",
+          "merge_run_id": "msc-d-partial-tie",
+          "source_id": "src-right",
+          "raw_path": "mode",
+          "canonical_path": "mode",
+          "value": "beta",
+          "value_digest": "sha256:aca89214f1220d4eb23801b3f99abf16be00cd91cfcf5ca4f9ea84cd201ea9d8",
+          "bound_kind": "none",
+          "occurrence_index": 1,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:fb2c643e48d6cd680a4e4d7deaa2815f65cdf6ff73ede2a20410e9345d95a388"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-d-partial-tie",
+          "canonical_path": "mode",
+          "winning_source_id": "src-left",
+          "winning_path": "mode",
+          "value": "alpha",
+          "value_digest": "sha256:902cf2b465fb076229183b408aad4014266eb9eb72d448754227adc1eeac49b9",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:10ec90cc1ef5ccc58affe8a296808dd667a9ca5ed418755ecf44d32007c8e9e9"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.msc_conflict/1",
+          "conflict_id": "cnf-0",
+          "merge_run_id": "msc-d-partial-tie",
+          "canonical_path": "mode",
+          "winning_source_id": "src-left",
+          "winning_value_digest": "sha256:902cf2b465fb076229183b408aad4014266eb9eb72d448754227adc1eeac49b9",
+          "losing_sources": [
+            "src-right"
+          ],
+          "resolution_rule": "highest_precedence_wins",
+          "is_tie": true,
+          "relabelled_identical": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "conflict_seal": "mscc:22a4451c8aa733c000b2157212a1f142045fc45c21ccee7c38af45009647b264"
+        }
+      ],
+      "identical_duplicates": [],
+      "overwritten_keys": [
+        {
+          "schema": "compose_core.msc_overwritten_key/1",
+          "overwritten_id": "ow-0",
+          "merge_run_id": "msc-d-partial-tie",
+          "canonical_path": "mode",
+          "losing_source_id": "src-right",
+          "losing_path": "mode",
+          "winning_source_id": "src-left",
+          "reason_code": "lower_precedence_overwritten",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "overwritten_seal": "msow:7c79119dcee4fdec2196b6d83d4bf7807dae4ed4fa0439ed8a117f1274e0e51c"
+        }
+      ],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-d-partial-tie",
+          "canonical_path": "mode",
+          "winning_source_id": "src-left",
+          "winning_path": "mode",
+          "losing_source_ids": [
+            "src-right"
+          ],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:c03d12c8f875ba99b9469a55d2cfb6e594c8ba7051c6ae7d662e2a5e8af10bbc"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-left",
+          "merge_run_id": "msc-d-partial-tie",
+          "source_id": "src-left",
+          "precedence": 20,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:dc06f32af334eaf075ab571c6f4fa9abe76cc9ec8081037dde1be986f58f3014"
+        },
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-right",
+          "merge_run_id": "msc-d-partial-tie",
+          "source_id": "src-right",
+          "precedence": 20,
+          "spread_order": 1,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:257762e0abef24bb86cde210242f5d1f0da6d99d6fe849ab1c7290814ad3cafb"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-e-partial-stale-var",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-e-partial-stale-var",
+        "merge_run_id": "msc-e-partial-stale-var",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:6cb5b4d80b52d7ef2b2355644d9ae84ccf0151e91f65b127a52dcf4eedac4f06",
+        "zero_conflicts_expected": true,
+        "zero_overwrites_expected": true,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-base"
+        ],
+        "declared_source_count": 1,
+        "expected_bound_variable_ids": [
+          "var-stale-1"
+        ],
+        "declared_bound_variable_count": 1,
+        "expected_input_key_ids": [
+          "ik-src-base-0"
+        ],
+        "declared_input_key_count": 1,
+        "expected_output_key_ids": [
+          "ok-0"
+        ],
+        "declared_output_key_count": 1,
+        "expected_conflict_ids": [],
+        "declared_conflict_count": 0,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [],
+        "declared_overwritten_key_count": 0,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0"
+        ],
+        "declared_provenance_entry_count": 1,
+        "expected_precedence_level_ids": [
+          "pl-src-base"
+        ],
+        "declared_precedence_level_count": 1,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:efc8b85aade581d753dc5d4e2bbb38378e2f17f59ace5813806dc48e4751da9b"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-base",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "label": "Source src-base verified",
+          "source_kind": "defaults",
+          "declared_format": "json",
+          "content_digest": "sha256:84223d7f45b87d9420493438c0e8ce663665e63c5a55d457816228998db00d59",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "alpha": 1
+          },
+          "rationale_text": "Source src-base merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:c3d2150e3a6299e4198a5224e9946eeb2f7cf2cbfee3505b925652d7aaa697df"
+        }
+      ],
+      "bound_variables": [
+        {
+          "schema": "compose_core.msc_bound_var/1",
+          "var_id": "var-stale-1",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "var_name": "opt_limit",
+          "target_key_path": "opt_limit",
+          "source_id": "src-base",
+          "source_digest": "sha256:84223d7f45b87d9420493438c0e8ce663665e63c5a55d457816228998db00d59",
+          "declared_format": "json",
+          "binding_form": "var_file",
+          "value": null,
+          "bound_kind": "none",
+          "is_stale": true,
+          "is_missing": false,
+          "is_secret": false,
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "var_seal": "mscv:644d712a302f84066858fd937bdc850fc6e2f7f978e297bd0e205f820953fcd7"
+        }
+      ],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-base-0",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "source_id": "src-base",
+          "raw_path": "alpha",
+          "canonical_path": "alpha",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:9a096ec721b9d6f49278bb9ffde8ae22fb866ccb2b77e561194c5e2b3ea9576c"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-base",
+          "winning_path": "alpha",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:61a4116eecc6bdab89d8f533a4ae9bb2fc4e9ee716fad392d8d7d27285127870"
+        }
+      ],
+      "conflicts": [],
+      "identical_duplicates": [],
+      "overwritten_keys": [],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-base",
+          "winning_path": "alpha",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:d157ddec6c3f19835188ae1dcc3c153626490c00c70e020ecffb617be44f3354"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-base",
+          "merge_run_id": "msc-e-partial-stale-var",
+          "source_id": "src-base",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:7c44c10a5f26170fbf75194f3bb087bf1bffbe665ae4a64c198fc235f4dafe77"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-f-partial-unsupported-fmt",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-f-partial-unsupported-fmt",
+        "merge_run_id": "msc-f-partial-unsupported-fmt",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:fa02f6d61cab79dd512a4ded0b2cfaeff9943324c1cb85976edad56c54e54b35",
+        "zero_conflicts_expected": true,
+        "zero_overwrites_expected": true,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": false,
+        "expected_source_ids": [
+          "src-yaml"
+        ],
+        "declared_source_count": 1,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-yaml-0"
+        ],
+        "declared_input_key_count": 1,
+        "expected_output_key_ids": [
+          "ok-0"
+        ],
+        "declared_output_key_count": 1,
+        "expected_conflict_ids": [],
+        "declared_conflict_count": 0,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [],
+        "declared_overwritten_key_count": 0,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0"
+        ],
+        "declared_provenance_entry_count": 1,
+        "expected_precedence_level_ids": [
+          "pl-src-yaml"
+        ],
+        "declared_precedence_level_count": 1,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:edd0addbb0dd3e6f1e76025a0ad44a0a41bc766388078d4b2c88122aaf86cd8d"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-yaml",
+          "merge_run_id": "msc-f-partial-unsupported-fmt",
+          "label": "Source src-yaml verified",
+          "source_kind": "recipe_fragment",
+          "declared_format": "yaml",
+          "content_digest": "sha256:84223d7f45b87d9420493438c0e8ce663665e63c5a55d457816228998db00d59",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "alpha": 1
+          },
+          "rationale_text": "Source src-yaml merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:fe6d8e740cec354bea601e3893463b636c6f964aeb57929f620ebc6d69f47033"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-yaml-0",
+          "merge_run_id": "msc-f-partial-unsupported-fmt",
+          "source_id": "src-yaml",
+          "raw_path": "alpha",
+          "canonical_path": "alpha",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:de5700f36a0fd40577fba58dac25289e67cf5a5e36ac35e0727a788d2ad8fccd"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-f-partial-unsupported-fmt",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-yaml",
+          "winning_path": "alpha",
+          "value": 1,
+          "value_digest": "sha256:6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+          "bound_kind": "none",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:42df221a54b115433ffb6631562e8f4169e5e1e60dae461e0f1b48ed3ba44b30"
+        }
+      ],
+      "conflicts": [],
+      "identical_duplicates": [],
+      "overwritten_keys": [],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-f-partial-unsupported-fmt",
+          "canonical_path": "alpha",
+          "winning_source_id": "src-yaml",
+          "winning_path": "alpha",
+          "losing_source_ids": [],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:c37b38504522f347af3f38f9d1f432286f86c7fe0d3e518b4966532d8ff243db"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-yaml",
+          "merge_run_id": "msc-f-partial-unsupported-fmt",
+          "source_id": "src-yaml",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:ebf332f768a7e9b90152c7e99ae1afbc033d8d5b090c29fffba8292e949d29aa"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    },
+    {
+      "merge_run_id": "msc-g-blocked-weakening",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.msc_inventory/1",
+        "inventory_id": "inv-msc-g-blocked-weakening",
+        "merge_run_id": "msc-g-blocked-weakening",
+        "inventory_label": "Merge complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "declared_resolution_rule": "highest_precedence_wins",
+        "declared_precedence_digest": "sha256:c7bb797160f6e984fddb3dcb6f5e9bc8d04e1a005cd07e0e5259d8b154479381",
+        "zero_conflicts_expected": false,
+        "zero_overwrites_expected": false,
+        "zero_weakenings_expected": true,
+        "zero_dropped_expected": true,
+        "zero_unknown_sources_expected": true,
+        "expected_source_ids": [
+          "src-policy",
+          "src-override"
+        ],
+        "declared_source_count": 2,
+        "expected_bound_variable_ids": [],
+        "declared_bound_variable_count": 0,
+        "expected_input_key_ids": [
+          "ik-src-policy-0",
+          "ik-src-policy-1",
+          "ik-src-policy-2",
+          "ik-src-override-3",
+          "ik-src-override-4",
+          "ik-src-override-5"
+        ],
+        "declared_input_key_count": 6,
+        "expected_output_key_ids": [
+          "ok-0",
+          "ok-1",
+          "ok-2"
+        ],
+        "declared_output_key_count": 3,
+        "expected_conflict_ids": [
+          "cnf-0",
+          "cnf-1",
+          "cnf-2"
+        ],
+        "declared_conflict_count": 3,
+        "expected_identical_duplicate_ids": [],
+        "declared_identical_duplicate_count": 0,
+        "expected_overwritten_key_ids": [
+          "ow-0",
+          "ow-1",
+          "ow-2"
+        ],
+        "declared_overwritten_key_count": 3,
+        "expected_dropped_key_ids": [],
+        "declared_dropped_key_count": 0,
+        "expected_weakening_ids": [],
+        "declared_weakening_count": 0,
+        "expected_provenance_entry_ids": [
+          "prv-0",
+          "prv-1",
+          "prv-2"
+        ],
+        "declared_provenance_entry_count": 3,
+        "expected_precedence_level_ids": [
+          "pl-src-policy",
+          "pl-src-override"
+        ],
+        "declared_precedence_level_count": 2,
+        "expected_unknown_source_ids": [],
+        "declared_unknown_source_count": 0,
+        "inventory_seal": "msci:e6cd83f2acb8dcb7d97e624c779739d758288cdf05f7e5e20a5433df8866642d"
+      },
+      "sources": [
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-policy",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "label": "Source src-policy verified",
+          "source_kind": "policy",
+          "declared_format": "json",
+          "content_digest": "sha256:224f9a7096d19f84f945d701071df0687a6960a6ac7781aebfb9886d9e06a4ce",
+          "precedence": 10,
+          "spread_order": 0,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {
+            "allow": "allowlist",
+            "deny": "denylist",
+            "min_floor": "floor_min"
+          },
+          "raw_json_text": null,
+          "entries": {
+            "allow": [
+              "read"
+            ],
+            "deny": [
+              "drop",
+              "exec"
+            ],
+            "min_floor": 50
+          },
+          "rationale_text": "Source src-policy merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:d88a45edd162d487ff6808f466868ed7238fd9bfc1629a1d68820d4969374c34"
+        },
+        {
+          "schema": "compose_core.msc_source/1",
+          "source_id": "src-override",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "label": "Source src-override verified",
+          "source_kind": "inline_override",
+          "declared_format": "json",
+          "content_digest": "sha256:7d1538747704994480b3a74993a1a4cc72d63a79369a696814928ba632c79435",
+          "precedence": 20,
+          "spread_order": 1,
+          "is_subset_scope": false,
+          "duplicate_keys_detected": [],
+          "bound_key_specs": {},
+          "raw_json_text": null,
+          "entries": {
+            "allow": [
+              "read",
+              "write"
+            ],
+            "deny": [
+              "drop"
+            ],
+            "min_floor": 10
+          },
+          "rationale_text": "Source src-override merge verified.",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "source_seal": "mscs:e82416c678ba0f99798fa2141690cd8d85b3265a30ebdb60e7d6b11062b51ac1"
+        }
+      ],
+      "bound_variables": [],
+      "input_keys": [
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-policy-0",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-policy",
+          "raw_path": "allow",
+          "canonical_path": "allow",
+          "value": [
+            "read"
+          ],
+          "value_digest": "sha256:8a2d0b87e8c712cc8e06c5c3f8de5e7f9dc8edcca03079a7aec0cb6436294927",
+          "bound_kind": "allowlist",
+          "occurrence_index": 0,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:6f7decba02f5a4c3c322956022402a8d3557ef7cb2d029e4bb547f3fc572d5c2"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-policy-1",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-policy",
+          "raw_path": "deny",
+          "canonical_path": "deny",
+          "value": [
+            "drop",
+            "exec"
+          ],
+          "value_digest": "sha256:413c998be1919b7a1ba1c5a5369ca4ef4023fc93a871f1699001adc29f1045b5",
+          "bound_kind": "denylist",
+          "occurrence_index": 1,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:adba10212d05c637b7d44b620abe450fda2f2b3a702dc81c61979a296c70afd2"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-policy-2",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-policy",
+          "raw_path": "min_floor",
+          "canonical_path": "min_floor",
+          "value": 50,
+          "value_digest": "sha256:1a6562590ef19d1045d06c4055742d38288e9e6dcd71ccde5cee80f1d5a774eb",
+          "bound_kind": "floor_min",
+          "occurrence_index": 2,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:74e8d359890f6104aa644983a5e25c53ad5929cd58438a9a111c39b1a602e746"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-override-3",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-override",
+          "raw_path": "allow",
+          "canonical_path": "allow",
+          "value": [
+            "read",
+            "write"
+          ],
+          "value_digest": "sha256:8cadb671390940e358413120c4c7dc0de367c8399d4fd65eb7fee801327c869d",
+          "bound_kind": "allowlist",
+          "occurrence_index": 3,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:e3fb731336fdbd822c1df752d88801d60e18216a13b2cf8d2b1eb74fc8b7e744"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-override-4",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-override",
+          "raw_path": "deny",
+          "canonical_path": "deny",
+          "value": [
+            "drop"
+          ],
+          "value_digest": "sha256:fac85a5bd9a9748b89144f834b4d5a567681bf431bc3700a9d360ed50fec78af",
+          "bound_kind": "denylist",
+          "occurrence_index": 4,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:31eac04ad69235c684b6d625732bd8d300e8360600eca12fa9a7459128257152"
+        },
+        {
+          "schema": "compose_core.msc_input_key/1",
+          "input_key_id": "ik-src-override-5",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-override",
+          "raw_path": "min_floor",
+          "canonical_path": "min_floor",
+          "value": 10,
+          "value_digest": "sha256:4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+          "bound_kind": "floor_min",
+          "occurrence_index": 5,
+          "is_nested_spread": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "input_key_seal": "msik:ea171d27dc3db2e0b91c97e574aea746700a97d5128f4ee6c5049f5f1100326b"
+        }
+      ],
+      "output_keys": [
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-0",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "allow",
+          "winning_source_id": "src-override",
+          "winning_path": "allow",
+          "value": [
+            "read",
+            "write"
+          ],
+          "value_digest": "sha256:8cadb671390940e358413120c4c7dc0de367c8399d4fd65eb7fee801327c869d",
+          "bound_kind": "allowlist",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:7afbea14b0c937e27faab0d9186968b04ced65d45470817f02ad53df2124062c"
+        },
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-1",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "deny",
+          "winning_source_id": "src-override",
+          "winning_path": "deny",
+          "value": [
+            "drop"
+          ],
+          "value_digest": "sha256:fac85a5bd9a9748b89144f834b4d5a567681bf431bc3700a9d360ed50fec78af",
+          "bound_kind": "denylist",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:dcf1c6b00907b5df3735e866c7444d18aecf63eb25d0b3a9a87547372e001296"
+        },
+        {
+          "schema": "compose_core.msc_output_key/1",
+          "output_key_id": "ok-2",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "min_floor",
+          "winning_source_id": "src-override",
+          "winning_path": "min_floor",
+          "value": 10,
+          "value_digest": "sha256:4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+          "bound_kind": "floor_min",
+          "claimed_label": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "output_key_seal": "msok:b97b92eedf975fff3a14ac072537ccae1c4e2ac17d3a8d4ad13b538a1bd0d3c9"
+        }
+      ],
+      "conflicts": [
+        {
+          "schema": "compose_core.msc_conflict/1",
+          "conflict_id": "cnf-0",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "allow",
+          "winning_source_id": "src-override",
+          "winning_value_digest": "sha256:8cadb671390940e358413120c4c7dc0de367c8399d4fd65eb7fee801327c869d",
+          "losing_sources": [
+            "src-policy"
+          ],
+          "resolution_rule": "highest_precedence_wins",
+          "is_tie": false,
+          "relabelled_identical": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "conflict_seal": "mscc:00509989ed0d8ed3f8c7c4601a033b10c1d7b83804a9fd09ea62f51dabd0d604"
+        },
+        {
+          "schema": "compose_core.msc_conflict/1",
+          "conflict_id": "cnf-1",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "deny",
+          "winning_source_id": "src-override",
+          "winning_value_digest": "sha256:fac85a5bd9a9748b89144f834b4d5a567681bf431bc3700a9d360ed50fec78af",
+          "losing_sources": [
+            "src-policy"
+          ],
+          "resolution_rule": "highest_precedence_wins",
+          "is_tie": false,
+          "relabelled_identical": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "conflict_seal": "mscc:d5333c21905942a04783c012f52c56893a9e30a219338408639d65f19875a2ef"
+        },
+        {
+          "schema": "compose_core.msc_conflict/1",
+          "conflict_id": "cnf-2",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "min_floor",
+          "winning_source_id": "src-override",
+          "winning_value_digest": "sha256:4a44dc15364204a80fe80e9039455cc1608281820fe2b24f1e5233ade6af1dd5",
+          "losing_sources": [
+            "src-policy"
+          ],
+          "resolution_rule": "highest_precedence_wins",
+          "is_tie": false,
+          "relabelled_identical": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "conflict_seal": "mscc:c523c8cee1a36dd2baf53ce04eca4638794e989baea89779740fe515e7ce5cbc"
+        }
+      ],
+      "identical_duplicates": [],
+      "overwritten_keys": [
+        {
+          "schema": "compose_core.msc_overwritten_key/1",
+          "overwritten_id": "ow-0",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "allow",
+          "losing_source_id": "src-policy",
+          "losing_path": "allow",
+          "winning_source_id": "src-override",
+          "reason_code": "lower_precedence_overwritten",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "overwritten_seal": "msow:a5675b61b1046b82bf0e9d4e9a36a0d79c7e4a0db9e5927eb33b2c9f3e5a26c4"
+        },
+        {
+          "schema": "compose_core.msc_overwritten_key/1",
+          "overwritten_id": "ow-1",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "deny",
+          "losing_source_id": "src-policy",
+          "losing_path": "deny",
+          "winning_source_id": "src-override",
+          "reason_code": "lower_precedence_overwritten",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "overwritten_seal": "msow:b1c5152661a67b58b24afccc0a0afae65fd5565c7e55766b046d17edd691cd4d"
+        },
+        {
+          "schema": "compose_core.msc_overwritten_key/1",
+          "overwritten_id": "ow-2",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "min_floor",
+          "losing_source_id": "src-policy",
+          "losing_path": "min_floor",
+          "winning_source_id": "src-override",
+          "reason_code": "lower_precedence_overwritten",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "overwritten_seal": "msow:6497c884f241c2884a9848c73ccb9107e4a0054346aef508811eb795f60d24b9"
+        }
+      ],
+      "dropped_keys": [],
+      "weakenings": [],
+      "provenance_entries": [
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-0",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "allow",
+          "winning_source_id": "src-override",
+          "winning_path": "allow",
+          "losing_source_ids": [
+            "src-policy"
+          ],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:db11042f096333a16915c3e25b44b3460a2ed9a86af8ad9519b3e4f0152312c6"
+        },
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-1",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "deny",
+          "winning_source_id": "src-override",
+          "winning_path": "deny",
+          "losing_source_ids": [
+            "src-policy"
+          ],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:4d74f78c2a9b75872c382350079a35f71eedc11d432004a88c43fdf85f4ab894"
+        },
+        {
+          "schema": "compose_core.msc_provenance/1",
+          "provenance_id": "prv-2",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "canonical_path": "min_floor",
+          "winning_source_id": "src-override",
+          "winning_path": "min_floor",
+          "losing_source_ids": [
+            "src-policy"
+          ],
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "provenance_seal": "mspr:40709e46fd682e7d42fa5f51a3e5d39fbaaa9f0b6e40dbd35a5d0c56af2e08fd"
+        }
+      ],
+      "precedence_levels": [
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-policy",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-policy",
+          "precedence": 10,
+          "spread_order": 0,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:54534c1c2b4a20f8c71e7f9360f9fe472300e7423e98b32a3ff02c71caba4c0d"
+        },
+        {
+          "schema": "compose_core.msc_precedence_level/1",
+          "precedence_level_id": "pl-src-override",
+          "merge_run_id": "msc-g-blocked-weakening",
+          "source_id": "src-override",
+          "precedence": 20,
+          "spread_order": 1,
+          "resolution_rule": "highest_precedence_wins",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "precedence_level_seal": "mspl:6290a8f1deabaee9ef74ddbd72e99971a8d85967a8f9b73275e29def1436bb64"
+        }
+      ],
+      "unknown_sources": [],
+      "policy": null,
+      "declared_label": "Merge complete verified",
+      "declared_scope": null
+    }
+  ]
+}

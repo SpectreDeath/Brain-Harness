@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 126,
+  "connection_count": 127,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1344,6 +1344,17 @@
       "description": "Offline generic synthetic fixture for Dasel #6 recursive search coverage denominator.",
       "expected_sha256": "3de20afcb4ad4afd0fe1c09230ad4a8e0adec488ce4a0d4702891b3ce9413d72",
       "bound_at_utc": "2026-12-30T15:30:00Z"
+    },
+    {
+      "name": "portal-hub-msc-manifest-json",
+      "ref": "conn:portal-hub-msc-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/merge_spread_conflict_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Dasel #7 merge / spread conflict provenance.",
+      "expected_sha256": "7c1ee82a38a2941cd0809c315aa3b5207d9a0fca975ec9bcdeb9db5b09d5cc88",
+      "bound_at_utc": "2026-12-30T15:40:00Z"
     }
   ]
 }

@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "merge_spread_conflict_kg_chain",
+  "description": "Evaluate offline Dasel #7 merge / spread conflict provenance (12 reconciled inventories, declared precedence & spread order, identical-dup vs conflict honesty, 1:1 provenance with ghost refusal, weakening detection, secret-redacted bound variables, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify multi-source merges bind every source digest, format, precedence, and spread order, enumerate every conflict/overwrite/weakening and identical duplicate honestly, maintain 1:1 key-level provenance without ghost coverage, and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "merge-spread-conflict",
+      "dasel",
+      "conflict-provenance",
+      "precedence-honesty",
+      "spread-order",
+      "weakening-guard",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T15:40:00Z",
+    "last_receipt_id": "compb:3ab4d27bf17ee3a6a649dd5b7dbe439204c372a9045285fdaffcf5b737b77165",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "merge_spread_conflict",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "merge-spread-conflict",
+        "conn:portal-hub-msc-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "merge_spread_conflict_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "merge-spread-conflict",
+        "conn:portal-hub-msc-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #7 merge / spread conflict provenance verdicts, conflict/duplicate/weakening counts, precedence digest, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.merge_spread_conflict.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "msc_triples": {
+          "from": "merge_spread_conflict.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #7 merge / spread conflict provenance verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

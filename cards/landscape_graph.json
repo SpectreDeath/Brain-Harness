@@ -2470,7 +2470,8 @@
         "selector-edit-plan",
         "explicit-format-binding",
         "scalar-type-fidelity",
-        "recursive-search-coverage"
+        "recursive-search-coverage",
+        "merge-spread-conflict"
       ],
       "domain_tags": [
         "portal",
@@ -9564,6 +9565,17 @@
       "description": "Validate a captured memory for provenance, expiry, and contradictions (data parsed never executed, fail closed), gate promotion to a skill/wiki/kg asset through paired grove A/B Student-t CI lower bound evaluation, pack a sealed mem_core.bundle/2, and fuse typed promotion triples into the Knowledge Graph.",
       "harnesses": [
         "harness-memory-graph",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "merge_spread_conflict_kg_chain",
+      "path": "recipes/merge_spread_conflict_kg_chain.json",
+      "description": "Evaluate offline Dasel #7 merge / spread conflict provenance (12 reconciled inventories, declared precedence & spread order, identical-dup vs conflict honesty, 1:1 provenance with ghost refusal, weakening detection, secret-redacted bound variables, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16697,5 +16709,5 @@
       }
     }
   ],
-  "landscape_sha256": "ef20ed894b9e5c204fc3c8f6fe0cae7fd0271a7a3417e0dbf999687a07042fc5"
+  "landscape_sha256": "0b74605412841dcb1e9ab9a6d9f477acf796063337c3b0709bda37401ed4c03a"
 }
