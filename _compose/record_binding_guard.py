@@ -2157,6 +2157,54 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "unified_selector": SurfaceBindingContract(
+        surface="unified_selector",
+        complete_verdicts=frozenset({"selector_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("documents", "formats", "ast_nodes"),
+        collections=(
+            RecordShapeSpec(
+                collection="formats",
+                id_field="format_id",
+                identity_fields=("format_name",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_format_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="ast_nodes",
+                id_field="node_id",
+                identity_fields=("kind",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_ast_node_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="documents",
+                id_field="document_id",
+                identity_fields=("label", "format_name", "source_digest", "expected_digest"),
+                label_field="label",
+                ref_fields=(RefFieldSpec("format_id", "formats", required=True),),
+                identity_matches=(
+                    IdentityMatchSpec("format_name", "format_id", "formats", "format_name", required=True, normalize_case_ws=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("document_id", "label"),
+                        extra_allowed_terms=(
+                            "selector", "queried", "matched", "reconciled", "document",
+                            "documents", "format", "formats", "digest", "bound", "ast",
+                            "bucket", "buckets", "denominator", "path", "paths", "zero",
+                            "expected", "complete", "json", "toml", "csv", "xml", "ini",
+                        ),
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_document_ids",
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
