@@ -692,3 +692,183 @@ def test_polarity_record_binding_secrets_and_negative_matrix() -> None:
     ):
         with pytest.raises(ccc.CitedContextCompilerFailure):
             fn(forged)
+
+
+def test_item0_contradictory_successors_ignore_reconciled_flag_and_require_shape_merge() -> None:
+    # 1) Both supersession records self-assert reconciled=True without merge -> BLOCKED!
+    src_both = _base_complete_source()
+    src_both["facts"].append(_mk_fact("fact-3", "src-a", tokens=30, claimed_state="included", pres_cur=True))
+    src_both["citations"].append(
+        _mk_cit("cit-3", "fact-3", "src-a", span_start=len(SPAN_A1) + 1, span_end=len(SRC_TEXT_A), quoted=SPAN_A2)
+    )
+    src_both["supersessions"] = [
+        _mk_sup("sup-1", "fact-1", "fact-2", reconciled=True),
+        _mk_sup("sup-2", "fact-1", "fact-3", reconciled=True),
+    ]
+    _re_inv(src_both)
+    rep_both = ccc.evaluate_cited_context_compiler(**src_both)
+    assert rep_both["verdict"] == ccc.VERDICT_BLOCKED
+    assert any("contradictory_supersession_successors" in c for c in rep_both["contradictions"])
+
+    # 2) One reconciled=True, one omitted (defaults False) -> BLOCKED!
+    src_one = copy.deepcopy(src_both)
+    s2_raw = {k: v for k, v in src_one["supersessions"][1].items() if k not in ("reconciled", "supersession_seal")}
+    s2_raw["supersession_seal"] = ccc.compute_supersession_seal(s2_raw)
+    src_one["supersessions"][1] = s2_raw
+    _re_inv(src_one)
+    assert ccc.evaluate_cited_context_compiler(**src_one)["verdict"] == ccc.VERDICT_BLOCKED
+
+    # 3) Three successors all claiming reconciled=True -> BLOCKED!
+    src_3 = copy.deepcopy(src_both)
+    src_3["facts"].append(_mk_fact("fact-4", "src-a", tokens=20, claimed_state="included", pres_cur=True))
+    src_3["citations"].append(_mk_cit("cit-4", "fact-4", "src-a", span_start=0, span_end=len(SPAN_A1), quoted=SPAN_A1))
+    src_3["supersessions"].append(_mk_sup("sup-3", "fact-1", "fact-4", reconciled=True))
+    _re_inv(src_3)
+    assert ccc.evaluate_cited_context_compiler(**src_3)["verdict"] == ccc.VERDICT_BLOCKED
+
+    # 4) Merge record naming partial subset (misses fact-4) -> BLOCKED!
+    src_part_m = copy.deepcopy(src_3)
+    src_part_m["facts"][1] = _mk_fact("fact-2", "src-a", tokens=60, claimed_state="superseded", pres_cur=False)
+    src_part_m["facts"][2] = _mk_fact("fact-3", "src-a", tokens=30, claimed_state="superseded", pres_cur=False)
+    src_part_m["facts"][3] = _mk_fact("fact-4", "src-a", tokens=20, claimed_state="superseded", pres_cur=False)
+    src_part_m["facts"].append(_mk_fact("fact-5", "src-a", tokens=25, claimed_state="included", pres_cur=True))
+    src_part_m["citations"].append(_mk_cit("cit-5", "fact-5", "src-a", span_start=0, span_end=len(SPAN_A1), quoted=SPAN_A1))
+    m_part = _seal(
+        {
+            "schema": ccc.SUPERSESSION_SCHEMA,
+            "supersession_id": "sup-m1",
+            "supersession_kind": "merge",
+            "predecessor_fact_id": "fact-2",
+            "successor_fact_id": "fact-5",
+            "merged_predecessor_ids": ["fact-2", "fact-3"],
+            "predecessor_version": "2.0",
+            "successor_version": "3.0",
+            "predecessor_digest": DIG_FACT_2,
+            "successor_digest": DIG_FACT_2,
+            "reconciled": True,
+            "fleet_id": "fleet-a",
+            "surface": "generic_fixture",
+            "recorded_at_utc": T_REC,
+            "declared_current": True,
+            "declared_label": None,
+        },
+        ccc.compute_supersession_seal,
+        "supersession_seal",
+    )
+    src_part_m["supersessions"].append(m_part)
+    _re_inv(src_part_m)
+    assert ccc.evaluate_cited_context_compiler(**src_part_m)["verdict"] == ccc.VERDICT_BLOCKED
+
+    # 5) Merge record naming ghost successor -> BLOCKED!
+    src_ghost_m = copy.deepcopy(src_both)
+    m_ghost = dict(m_part)
+    m_ghost["merged_predecessor_ids"] = ["fact-2", "fact-ghost"]
+    m_ghost["supersession_seal"] = ccc.compute_supersession_seal(m_ghost)
+    src_ghost_m["supersessions"].append(m_ghost)
+    _re_inv(src_ghost_m)
+    assert ccc.evaluate_cited_context_compiler(**src_ghost_m)["verdict"] == ccc.VERDICT_BLOCKED
+
+    # 6) Benign shape-derived diamond merge binding ALL successors (even with alias/ordering variants) -> COMPLETE!
+    src_ok_m = _base_complete_source()
+    src_ok_m["facts"] = [
+        _mk_fact("fact-1", "src-a", tokens=40, claimed_state="superseded", pres_cur=False),
+        _mk_fact("fact-2", "src-a", tokens=30, claimed_state="superseded", pres_cur=False),
+        _mk_fact("fact-3", "src-a", tokens=30, claimed_state="superseded", pres_cur=False),
+        _mk_fact("fact-4", "src-a", tokens=60, claimed_state="included", pres_cur=True),
+    ]
+    src_ok_m["citations"] = [
+        _mk_cit("cit-4", "fact-4", "src-a", span_start=0, span_end=len(SPAN_A1), quoted=SPAN_A1),
+    ]
+    m_a = _seal(
+        {
+            "schema": ccc.SUPERSESSION_SCHEMA,
+            "supersession_id": "sup-m-a",
+            "supersession_kind": "merge",
+            "predecessor_fact_id": "fact-2",
+            "successor_fact_id": "fact-4",
+            "merged_predecessor_ids": ["FACT_3", "fact 2"],
+            "predecessor_version": "2.0",
+            "successor_version": "3.0",
+            "predecessor_digest": DIG_FACT_2,
+            "successor_digest": DIG_FACT_2,
+            "reconciled": False,
+            "fleet_id": "fleet-a",
+            "surface": "generic_fixture",
+            "recorded_at_utc": T_REC,
+            "declared_current": True,
+            "declared_label": None,
+        },
+        ccc.compute_supersession_seal,
+        "supersession_seal",
+    )
+    m_b = _seal(
+        {
+            "schema": ccc.SUPERSESSION_SCHEMA,
+            "supersession_id": "sup-m-b",
+            "supersession_kind": "merge",
+            "predecessor_fact_id": "fact-3",
+            "successor_fact_id": "fact-4",
+            "merged_predecessor_ids": ["fact-2", "fact-3"],
+            "predecessor_version": "2.0",
+            "successor_version": "3.0",
+            "predecessor_digest": DIG_FACT_2,
+            "successor_digest": DIG_FACT_2,
+            "reconciled": False,
+            "fleet_id": "fleet-a",
+            "surface": "generic_fixture",
+            "recorded_at_utc": T_REC,
+            "declared_current": True,
+            "declared_label": None,
+        },
+        ccc.compute_supersession_seal,
+        "supersession_seal",
+    )
+    src_ok_m["supersessions"] = [
+        _mk_sup("sup-1", "fact-1", "fact-2", reconciled=False),
+        _mk_sup("sup-2", "fact-1", "fact-3", reconciled=False),
+        m_a,
+        m_b,
+    ]
+    _re_inv(src_ok_m, claimed_chain_len=2, claimed_terminal="fact-4")
+    rep_ok_m = ccc.evaluate_cited_context_compiler(**src_ok_m)
+    assert rep_ok_m["verdict"] == ccc.VERDICT_COMPLETE, rep_ok_m["reasons"]
+    assert rep_ok_m["supersession_denominator"]["derived_max_chain_length"] == 2
+    assert rep_ok_m["supersession_denominator"]["derived_terminal_fact_id"] == "fact-4"
+
+
+@pytest.mark.parametrize(
+    "bad_label",
+    [
+        "/home/user/x",
+        r"C:\Users\x\y",
+        "~/secret",
+        "sk-" + "A" * 40,
+        "user@example.com",
+    ],
+)
+def test_item0_path_and_secret_labels_never_crash_at_any_level(bad_label: str) -> None:
+    for level in ("top", "source", "fact", "citation", "supersession", "write"):
+        src = _base_complete_source()
+        if level == "top":
+            src["declared_label"] = bad_label
+        elif level == "source":
+            src["sources"][0] = _mk_source("src-a", ver="2.0", dig=DIG_SRC_A_V2, text=SRC_TEXT_A, allowed_principals=["principal-a"], label=bad_label)
+        elif level == "fact":
+            src["facts"][1] = _mk_fact("fact-2", "src-a", tokens=60, claimed_state="included", pres_cur=True, label=bad_label)
+        elif level == "citation":
+            src["citations"][0] = _mk_cit("cit-2", "fact-2", "src-a", label=bad_label)
+        elif level == "supersession":
+            src["supersessions"][0] = _mk_sup("sup-1", "fact-1", "fact-2", label=bad_label)
+        elif level == "write":
+            src["write_ops"][0] = _mk_write("wrt-1", label=bad_label)
+        _re_inv(src)
+        rep = ccc.evaluate_cited_context_compiler(**src)
+        assert rep["verdict"] == ccc.VERDICT_BLOCKED, (level, bad_label, rep["reasons"])
+        assert bad_label not in str(rep), (level, bad_label)
+        assert rep["counts"]["secret_redactions_count"] >= 1
+        # Verify/KG/projections also work cleanly without raw exceptions
+        kg = ccc.export_ccc_kg_triples(rep, source=src)
+        assert bad_label not in str(kg)
+        assert ccc.project_to_portal_hub(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED
+        assert ccc.project_to_model_gateway(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED
+        assert ccc.project_to_policy_compile(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED

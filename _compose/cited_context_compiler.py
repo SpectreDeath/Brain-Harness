@@ -247,7 +247,7 @@ _CITATION_KIND_ALIASES: dict[str, str] = {
     "unknown": "unknown",
 }
 
-SUPERSESSION_KINDS: frozenset[str] = frozenset({"supersedes", "refines_replaces", "retracts", "unknown"})
+SUPERSESSION_KINDS: frozenset[str] = frozenset({"supersedes", "refines_replaces", "retracts", "merge", "unknown"})
 _SUPERSESSION_KIND_ALIASES: dict[str, str] = {
     "supersedes": "supersedes",
     "replaces": "supersedes",
@@ -255,6 +255,9 @@ _SUPERSESSION_KIND_ALIASES: dict[str, str] = {
     "refines": "refines_replaces",
     "retracts": "retracts",
     "retracted": "retracts",
+    "merge": "merge",
+    "merges": "merge",
+    "reconciled_merge": "merge",
     "unknown": "unknown",
 }
 
@@ -495,6 +498,7 @@ ALLOWED_SUPERSESSION_KEYS: frozenset[str] = frozenset(
         "supersession_kind",
         "predecessor_fact_id",
         "successor_fact_id",
+        "merged_predecessor_ids",
         "predecessor_version",
         "successor_version",
         "predecessor_digest",
@@ -801,8 +805,10 @@ def _sanitize_text_field(
         secret_hits = sorted(set(secret_hits) | set(_shared_scan_secret_shapes(unquoted)))
         ident_hit = ident_hit or contains_identifier_label(unquoted)
     if secret_hits or ident_hit:
-        safe = _shared_redact_identifier_label(s) if ident_hit else REDACTED_IDENTIFIER_LABEL
-        if safe == s or secret_hits:
+        if ident_hit and not secret_hits:
+            safe_val, _ = _shared_redact_identifier_label(s)
+            safe = safe_val if type(safe_val) is str and safe_val != s else REDACTED_IDENTIFIER_LABEL
+        else:
             safe = REDACTED_IDENTIFIER_LABEL
         redactions.append({"field": field, "classes": ",".join(sorted(set(secret_hits + (["identifier_or_path"] if ident_hit else []))))})
         return safe, True
@@ -1324,6 +1330,12 @@ def _normalize_supersessions(
         )
         pred_id = _validate_id(raw.get("predecessor_fact_id"), f"supersessions[{idx}].predecessor_fact_id", redactions)
         succ_id = _validate_id(raw.get("successor_fact_id"), f"supersessions[{idx}].successor_fact_id", redactions)
+        merged_preds = _validate_id_list(
+            raw.get("merged_predecessor_ids"),
+            f"supersessions[{idx}].merged_predecessor_ids",
+            redactions,
+            allow_null=True,
+        )
         pver = _canon_version(raw["predecessor_version"], f"supersessions[{idx}].predecessor_version") if raw.get("predecessor_version") is not None else None
         sver = _canon_version(raw["successor_version"], f"supersessions[{idx}].successor_version") if raw.get("successor_version") is not None else None
         pdig = _normalize_digest(raw.get("predecessor_digest"), f"supersessions[{idx}].predecessor_digest", allow_null=True)
@@ -1353,6 +1365,7 @@ def _normalize_supersessions(
                 "predecessor_canon_id": _canon_id(pred_id),
                 "successor_fact_id": succ_id,
                 "successor_canon_id": _canon_id(succ_id),
+                "merged_predecessor_canon_ids": frozenset(_canon_id(x) for x in merged_preds) if merged_preds is not None else None,
                 "predecessor_version": pver,
                 "successor_version": sver,
                 "predecessor_digest": pdig,
@@ -1701,6 +1714,9 @@ def evaluate_cited_context_compiler(
 
     # ------------------------------------------------------------------
     # 3) Supersession chain denominator (derived strictly from records)
+    #    NOTE: reconciled flag on a record can NEVER resolve a fork!
+    #    Multiplicity >= 2 requires a shape-derived merge binding EVERY
+    #    successor to a single existing target fact (zero ghosts/partials).
     # ------------------------------------------------------------------
     sup_valid = sup_cyc = sup_ghost = sup_fork = sup_unk = 0
     outgoing_by_pred: dict[str, list[dict[str, Any]]] = {}
@@ -1714,8 +1730,10 @@ def evaluate_cited_context_compiler(
         deduped_sups.append(sp)
         outgoing_by_pred.setdefault(sp["predecessor_canon_id"], []).append(sp)
 
-    superseded_fact_cids: set[str] = set()
-    valid_succ_map: dict[str, str] = {}
+    # First pass: classify structural validity (ignoring self-asserted `reconciled` flags).
+    structural_edges_by_pred: dict[str, list[dict[str, Any]]] = {}
+    merge_records: list[dict[str, Any]] = []
+    candidate_sups: list[dict[str, Any]] = []
     for sp in deduped_sups:
         pred_c = sp["predecessor_canon_id"]
         succ_c = sp["successor_canon_id"]
@@ -1732,59 +1750,149 @@ def evaluate_cited_context_compiler(
             sup_ghost += 1
             ghost_records.append(f"ghost_supersession_endpoint:{sp['supersession_id']}")
             continue
-        preds_edges = outgoing_by_pred.get(pred_c, [])
-        if len(preds_edges) > 1 and not all(e["reconciled"] for e in preds_edges):
+        # Validate any explicit merged_predecessor_canon_ids bind to existing facts
+        mp_set = sp.get("merged_predecessor_canon_ids")
+        if mp_set is not None:
+            ghost_mps = sorted(mp_set - set(fact_by_canon.keys()))
+            if ghost_mps:
+                sup_ghost += 1
+                ghost_records.append(f"ghost_merge_predecessor:{sp['supersession_id']}")
+                continue
+            if pred_c not in mp_set or len(mp_set) < 2:
+                contradictions.append(f"invalid_merge_predecessor_set:{sp['supersession_id']}")
+                sup_fork += 1
+                continue
+            merge_records.append(sp)
+        elif sp["supersession_kind"] == "merge":
+            # A merge record with no merged_predecessor_ids cannot prove which branches it merges.
+            contradictions.append(f"unbound_merge_record:{sp['supersession_id']}")
             sup_fork += 1
-            contradictions.append(f"contradictory_supersession_successors:{sp['predecessor_fact_id']}")
             continue
-        # Valid edge for chain analysis (cycle checked globally below)
+        candidate_sups.append(sp)
+        structural_edges_by_pred.setdefault(pred_c, []).append(sp)
+
+    # Helper: derive terminal successor set reachable from a node in structural_edges_by_pred.
+    def _terminal_targets(start_c: str) -> set[str]:
+        terms: set[str] = set()
+        stack: list[tuple[str, frozenset[str]]] = [(start_c, frozenset({start_c}))]
+        while stack:
+            node, seen_path = stack.pop()
+            nxts = [e["successor_canon_id"] for e in structural_edges_by_pred.get(node, [])]
+            if not nxts:
+                terms.add(node)
+                continue
+            for nxt in nxts:
+                if nxt in seen_path:
+                    # Cycle encountered; handled by cycle detector below.
+                    terms.add(nxt)
+                else:
+                    stack.append((nxt, seen_path | {nxt}))
+        return terms
+
+    # Build map of explicit merge bindings: frozenset(branches) -> set of merge targets
+    explicit_merge_sets: dict[frozenset[str], set[str]] = {}
+    for msp in merge_records:
+        mp_set = msp["merged_predecessor_canon_ids"]
+        if mp_set is not None:
+            explicit_merge_sets.setdefault(mp_set, set()).add(msp["successor_canon_id"])
+
+    # Second pass: reconcile multiplicity purely from record shape.
+    superseded_fact_cids: set[str] = set()
+    valid_edges_by_pred: dict[str, list[str]] = {}
+    for sp in candidate_sups:
+        pred_c = sp["predecessor_canon_id"]
+        succ_c = sp["successor_canon_id"]
+        preds_edges = structural_edges_by_pred.get(pred_c, [])
+        distinct_succs = frozenset(e["successor_canon_id"] for e in preds_edges)
+        if len(distinct_succs) > 1:
+            # Shape-derived merge check:
+            # (a) Every branch in distinct_succs converges to the exact same single terminal fact
+            #     (and is distinct from pred_c), OR
+            # (b) An explicit merge record binds the EXACT full set distinct_succs (no ghost, no partial)
+            #     to a single existing successor target fact.
+            branch_terminals: set[str] = set()
+            all_single_common = True
+            for br in distinct_succs:
+                tset = _terminal_targets(br)
+                if len(tset) != 1 or br in tset or pred_c in tset:
+                    all_single_common = False
+                    break
+                branch_terminals.update(tset)
+            converges_to_one = all_single_common and len(branch_terminals) == 1
+            exp_targets = explicit_merge_sets.get(distinct_succs, set())
+            exact_explicit = len(exp_targets) == 1 and all(
+                e["successor_canon_id"] in exp_targets
+                for br in distinct_succs
+                for e in structural_edges_by_pred.get(br, [])
+            )
+            # Also ensure no branch has a stray merge targeting a different fact than the rest.
+            if not (converges_to_one or exact_explicit):
+                sup_fork += 1
+                contradictions.append(f"contradictory_supersession_successors:{sp['predecessor_fact_id']}")
+                continue
         superseded_fact_cids.add(pred_c)
-        valid_succ_map[pred_c] = succ_c
+        valid_edges_by_pred.setdefault(pred_c, []).append(succ_c)
         sup_valid += 1
 
-    # Detect cycles in valid_succ_map
+    # Detect cycles in valid_edges_by_pred (single O(V+E) 3-color DFS)
     cycle_nodes: set[str] = set()
-    for start in sorted(valid_succ_map.keys()):
-        visited: list[str] = []
-        vis_set: set[str] = set()
-        cur: str | None = start
-        while cur is not None and cur in valid_succ_map:
-            if cur in vis_set:
-                cycle_nodes.update(vis_set)
-                break
-            vis_set.add(cur)
-            visited.append(cur)
-            cur = valid_succ_map[cur]
+    color: dict[str, int] = {}
+
+    def _dfs_cycle(node: str, stack_nodes: list[str]) -> None:
+        color[node] = 1
+        stack_nodes.append(node)
+        for nxt in valid_edges_by_pred.get(node, []):
+            st = color.get(nxt, 0)
+            if st == 1:
+                idx_c = stack_nodes.index(nxt)
+                cycle_nodes.update(stack_nodes[idx_c:])
+            elif st == 0 and nxt in valid_edges_by_pred:
+                _dfs_cycle(nxt, stack_nodes)
+        stack_nodes.pop()
+        color[node] = 2
+
+    for start in sorted(valid_edges_by_pred.keys()):
+        if start not in color:
+            _dfs_cycle(start, [])
     if cycle_nodes:
-        # Reclassify cycle edges from sup_valid -> sup_cyc (keep denominator reconciled!)
         moved = 0
-        for pred_c in sorted(list(valid_succ_map.keys())):
+        for pred_c in sorted(list(valid_edges_by_pred.keys())):
             if pred_c in cycle_nodes:
-                moved += 1
-                del valid_succ_map[pred_c]
+                moved += len(valid_edges_by_pred[pred_c])
+                del valid_edges_by_pred[pred_c]
         sup_valid -= moved
         sup_cyc += moved
         unknown_reasons.append("supersession_cycle_detected")
 
-    # Derive chain length and terminal-current fact strictly from graph
+    # Derive chain length and terminal-current fact strictly from DAG
     max_chain_len = 0
     terminal_fact_cid: str | None = None
-    if valid_succ_map:
-        all_succs = set(valid_succ_map.values())
-        roots = sorted(set(valid_succ_map.keys()) - all_succs)
+    if valid_edges_by_pred:
+        all_succs = {nx for nxts in valid_edges_by_pred.values() for nx in nxts}
+        roots = sorted(set(valid_edges_by_pred.keys()) - all_succs)
         if not roots:
-            roots = sorted(valid_succ_map.keys())
+            roots = sorted(valid_edges_by_pred.keys())
+
+        def _longest(node: str, seen_walk: frozenset[str]) -> tuple[int, str]:
+            nxts = sorted(valid_edges_by_pred.get(node, []))
+            if not nxts:
+                return 0, node
+            best_len = 0
+            best_end = node
+            for nxt in nxts:
+                if nxt in seen_walk:
+                    continue
+                sub_len, sub_end = _longest(nxt, seen_walk | {nxt})
+                if sub_len + 1 > best_len or (sub_len + 1 == best_len and sub_end < best_end):
+                    best_len = sub_len + 1
+                    best_end = sub_end
+            return best_len, best_end
+
         for r in roots:
-            length = 0
-            cur = r
-            seen_walk: set[str] = set()
-            while cur in valid_succ_map and cur not in seen_walk:
-                seen_walk.add(cur)
-                length += 1
-                cur = valid_succ_map[cur]
-            if length > max_chain_len:
+            length, end_c = _longest(r, frozenset({r}))
+            if length > max_chain_len or (length == max_chain_len and end_c != terminal_fact_cid and terminal_fact_cid is None):
                 max_chain_len = length
-                terminal_fact_cid = cur
+                terminal_fact_cid = end_c
     sup_total = len(deduped_sups)
     supersession_denominator = {
         "links_total": sup_total,
