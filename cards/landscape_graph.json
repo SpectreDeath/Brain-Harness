@@ -2478,7 +2478,8 @@
         "object-contract-parity",
         "durable-turn-ledger",
         "place-inheritance",
-        "multiplayer-convergence"
+        "multiplayer-convergence",
+        "invite-link-principal"
       ],
       "domain_tags": [
         "portal",
@@ -9527,6 +9528,17 @@
       "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
       "harnesses": [
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "invite_link_principal_kg_chain",
+      "path": "recipes/invite_link_principal_kg_chain.json",
+      "description": "Evaluate offline PiRoam #7 invite-link bearer principal lifecycle and facilitator transit (credential, lifecycle, use, expiry, revocation, guest separation, and transit denominators, existence-hiding, closed-set polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16793,5 +16805,5 @@
       }
     }
   ],
-  "landscape_sha256": "e136a4c8c0501357e7d932a1049e7c1bf56840f9725596965f81410b12206664"
+  "landscape_sha256": "3facfc514d2981165aff322b0983077b68e3d6112fc8de3658550f0a65410a03"
 }

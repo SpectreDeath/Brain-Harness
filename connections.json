@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 134,
+  "connection_count": 135,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1432,6 +1432,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #6 multiplayer convergence and filtered-view completeness.",
       "expected_sha256": "1ffcba854380dde74d277edf55b1cd62084b14012627463464572923be357b92",
       "bound_at_utc": "2026-12-30T20:30:00Z"
+    },
+    {
+      "name": "portal-hub-invite-link-principal-manifest-json",
+      "ref": "conn:portal-hub-invite-link-principal-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/invite_link_principal_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #7 invite-link bearer principal lifecycle and facilitator transit.",
+      "expected_sha256": "72de5d28c859a7742325baef342e90090c4c8a16684ebc525a5c305da4c39c41",
+      "bound_at_utc": "2026-12-30T20:50:00Z"
     }
   ]
 }

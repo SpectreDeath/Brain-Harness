@@ -2799,36 +2799,97 @@ def export_ilp_kg_triples(
     counts = report["counts"]
     mode = ver["verification_mode"]
     triples: list[dict[str, Any]] = [
-        {"subject": subj, "predicate": "ilp:verdict", "object": report["verdict"]},
-        {"subject": subj, "predicate": "ilp:lifecycle_phase", "object": report["lifecycle_phase"]},
-        {"subject": subj, "predicate": "ilp:surface", "object": report["surface"]},
-        {"subject": subj, "predicate": "ilp:fleet_id", "object": report["fleet_id"]},
-        {"subject": subj, "predicate": "ilp:verification_mode", "object": mode},
-        {"subject": subj, "predicate": "ilp:absence_claimable", "object": "false"},
-        {"subject": subj, "predicate": "ilp:links_issued", "object": str(counts["links_issued"])},
-        {"subject": subj, "predicate": "ilp:links_active", "object": str(counts["links_active"])},
-        {"subject": subj, "predicate": "ilp:links_expired", "object": str(counts["links_expired"])},
-        {"subject": subj, "predicate": "ilp:links_revoked", "object": str(counts["links_revoked"])},
-        {"subject": subj, "predicate": "ilp:links_exhausted", "object": str(counts["links_exhausted"])},
-        {"subject": subj, "predicate": "ilp:links_unknown", "object": str(counts["links_unknown"])},
-        {"subject": subj, "predicate": "ilp:use_used", "object": str(counts["use_used"])},
-        {"subject": subj, "predicate": "ilp:use_remaining", "object": str(counts["use_remaining"])},
-        {"subject": subj, "predicate": "ilp:revocation_terminated", "object": str(counts["revocation_terminated"])},
-        {"subject": subj, "predicate": "ilp:revocation_still_live", "object": str(counts["revocation_still_live"])},
-        {"subject": subj, "predicate": "ilp:revocation_unknown", "object": str(counts["revocation_unknown"])},
-        {"subject": subj, "predicate": "ilp:transit_local_only", "object": str(counts["transit_local_only"])},
-        {"subject": subj, "predicate": "ilp:transit_facilitator", "object": str(counts["transit_facilitator"])},
-        {"subject": subj, "predicate": "ilp:transit_provider_direct", "object": str(counts["transit_provider_direct"])},
-        {"subject": subj, "predicate": "ilp:transit_unknown", "object": str(counts["transit_unknown"])},
-        {"subject": subj, "predicate": "ilp:report_seal", "object": ver["report_seal"]},
+        {
+            "subject": subj,
+            "predicate": "ilp:verdict",
+            "object": report["verdict"],
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:lifecycle_phase",
+            "object": report["lifecycle_phase"],
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:surface",
+            "object": report["surface"],
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:fleet_id",
+            "object": report["fleet_id"],
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:verification_mode",
+            "object": mode,
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:absence_claimable",
+            "object": False,
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
+        {
+            "subject": subj,
+            "predicate": "ilp:report_seal",
+            "object": ver["report_seal"],
+            "absence_claimable": False,
+            "verification_mode": mode,
+        },
     ]
+    for ck in sorted(counts):
+        triples.append(
+            {
+                "subject": subj,
+                "predicate": f"ilp:count:{ck}",
+                "object": counts[ck],
+                "absence_claimable": False,
+                "verification_mode": mode,
+            }
+        )
     for lr in report["link_records"]:
         lsub = f"{subj}:link:{lr['link_id']}"
-        triples.append({"subject": lsub, "predicate": "ilp:derived_status", "object": lr["derived_status"]})
-        triples.append({"subject": lsub, "predicate": "ilp:derived_used_count", "object": str(lr["derived_used_count"])})
+        triples.append(
+            {
+                "subject": lsub,
+                "predicate": "ilp:derived_status",
+                "object": lr["derived_status"],
+                "absence_claimable": False,
+                "verification_mode": mode,
+            }
+        )
+        triples.append(
+            {
+                "subject": lsub,
+                "predicate": "ilp:derived_used_count",
+                "object": lr["derived_used_count"],
+                "absence_claimable": False,
+                "verification_mode": mode,
+            }
+        )
     for sr in report["transit_surface_records"]:
         ssub = f"{subj}:surface:{sr['surface_id']}"
-        triples.append({"subject": ssub, "predicate": "ilp:transit_kind", "object": sr["transit_kind"]})
+        triples.append(
+            {
+                "subject": ssub,
+                "predicate": "ilp:transit_kind",
+                "object": sr["transit_kind"],
+                "absence_claimable": False,
+                "verification_mode": mode,
+            }
+        )
     return {
         "schema": KG_SCHEMA,
         "lifecycle_run_id": run_id,
