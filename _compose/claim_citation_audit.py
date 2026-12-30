@@ -2222,6 +2222,7 @@ def evaluate_claim_citation_audit(
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
         check_text_polarity=False,
+        descriptive_fields=frozenset({"lines", "cited_lines"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

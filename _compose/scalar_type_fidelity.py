@@ -75,7 +75,7 @@ DE_SCOPED_SURFACES: tuple[str, ...] = (
 )
 
 CANONICAL_SCALAR_TYPES: frozenset[str] = frozenset(
-    {"string", "int", "float", "decimal", "bool", "null", "missing", "date", "datetime", "timestamp", "unknown"}
+    {"string", "int", "float", "decimal", "bool", "null", "missing", "date", "time", "datetime", "timestamp", "unknown"}
 )
 CANONICAL_CLASSIFICATIONS: frozenset[str] = frozenset(
     {"unambiguously_typed", "ambiguous_preserved", "schema_inferred_labelled", "precision_lossy", "unknown"}
@@ -90,6 +90,7 @@ CANONICAL_DERIVATION_RULES: frozenset[str] = frozenset(
         "ini_string_preserved",
         "schema_declared_inference",
         "ambiguous_preserved_string",
+        "whitespace_trimmed_declared",
         "precision_loss_flagged",
         "format_unsupported_unknown",
         "special_float_explicit",
@@ -99,6 +100,8 @@ CANONICAL_DERIVATION_RULES: frozenset[str] = frozenset(
         "unknown_rule",
     }
 )
+ALLOWED_TRIM_RULES: frozenset[str] = frozenset({"strip_ascii_ws", "strip_unicode_ws"})
+_ASCII_WS_CHARS: frozenset[str] = frozenset({" ", "\t", "\r", "\n", "\v", "\f"})
 STRING_ONLY_FORMATS: frozenset[str] = frozenset({"csv", "xml", "ini"})
 FLOAT53_MAX: int = (1 << 53) - 1  # 9007199254740991
 INT64_MAX: int = (1 << 63) - 1
@@ -117,9 +120,30 @@ DEFAULT_POLICY: dict[str, Any] = {
 
 _POLICY_ALLOWED_KEYS: frozenset[str] = frozenset({"schema", *DEFAULT_POLICY.keys()})
 _UNSAFE_POLICY_KEY_RE = re.compile(r"^(?:skip|trust|ignore|disable|bypass|allow_unsafe|force|override)", re.IGNORECASE)
-_ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$")
+_ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:[Zz]|[+-]\d{2}:\d{2})$")
 _ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_ISO_DT_NAIVE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?$")
+_ISO_DT_NAIVE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?$")
+_TOML_LOCAL_TIME_RE = re.compile(r"^\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?$")
+_TOML_OFFSET_DT_RE = re.compile(
+    r"^(\d{4}-\d{2}-\d{2})[Tt ](\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?)([Zz]|[+-](\d{2}):(\d{2}))$"
+)
+_TOML_LOCAL_DT_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})[Tt ](\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?)$")
+_TOML_DEC_INT_RE = re.compile(r"^[+-]?(?:0|[1-9](?:_?[0-9])*)$")
+_TOML_HEX_INT_RE = re.compile(r"^0x[0-9a-fA-F](?:_?[0-9a-fA-F])*$")
+_TOML_OCT_INT_RE = re.compile(r"^0o[0-7](?:_?[0-7])*$")
+_TOML_BIN_INT_RE = re.compile(r"^0b[01](?:_?[01])*$")
+_TOML_FLOAT_RE = re.compile(
+    r"^[+-]?(?:0|[1-9](?:_?[0-9])*)(?:\.[0-9](?:_?[0-9])*(?:[eE][+-]?[0-9](?:_?[0-9])*)?|[eE][+-]?[0-9](?:_?[0-9])*)$"
+)
+_TOML_UNDERSCORE_BAD_NUM_RE = re.compile(
+    r"^[+-]?(?:0[xXoObB][_0-9a-fA-F]*|\d[_0-9]*(?:\.[_0-9]*)?(?:[eE][+-]?[_0-9]*)?|_[0-9_]+(?:\.[0-9_]*)?)$"
+)
+_TOML_SIGNED_RADIX_RE = re.compile(r"^[+-]0[xXoObB][0-9a-fA-F_]+$")
+_TOML_SPECIAL_FLOAT_CANONICAL: frozenset[str] = frozenset({"inf", "+inf", "-inf", "nan", "+nan", "-nan"})
+_TOML_SPECIAL_FLOAT_NON_CANON_RE = re.compile(r"^[+-]?(?:\.?(?:inf|infinity|nan))$", re.IGNORECASE)
+_INTERNAL_WS_NUMERIC_RE = re.compile(
+    r"^(?:[+-]\s+\d[\d._eE+\-\s]*|\d[\d_]*\s+[eE][+-]?\s*\d[\d_]*|\d[\d_]*[eE]\s+[+-]?\s*\d[\d_]*|\d[\d_]*[eE][+-]\s+\d[\d_]*|\d[\d_]*\.\s+\d[\d_]*|\d[\d_]*\s+\.\d[\d_]*|\d[\d_]*_\s+\d[\d_]*|\d[\d_]*\s+_\d[\d_]*)$"
+)
 _HEX_RE = re.compile(r"^[+-]?0[xX][0-9a-fA-F_]+$")
 _OCT_RE = re.compile(r"^[+-]?0[oO][0-7_]+$")
 _BIN_RE = re.compile(r"^[+-]?0[bB][01_]+$")
@@ -140,7 +164,13 @@ _UNICODE_MINUS_CHARS: frozenset[str] = frozenset({"\u2212", "\u2013", "\u2014", 
 
 _BOOL_SPELLINGS: frozenset[str] = frozenset({"true", "false", "yes", "no", "on", "off", "y", "n", "t", "f"})
 _NULL_SPELLINGS: frozenset[str] = frozenset({"null", "none", "nil", "~", "n/a"})
-_SPECIAL_FLOAT_SPELLINGS: frozenset[str] = frozenset({"nan", "+nan", "-nan", "inf", "+inf", "-inf", "infinity", "+infinity", "-infinity"})
+_SPECIAL_FLOAT_SPELLINGS: frozenset[str] = frozenset(
+    {
+        "nan", "+nan", "-nan", ".nan", "+.nan", "-.nan",
+        "inf", "+inf", "-inf", ".inf", "+.inf", "-.inf",
+        "infinity", "+infinity", "-infinity", ".infinity", "+.infinity", "-.infinity",
+    }
+)
 
 _STF_EXTRA_AFFIRMED_TERMS: tuple[str, ...] = (
     "scalar", "scalars", "type", "types", "typed", "fidelity", "exact", "lexeme",
@@ -183,7 +213,7 @@ _SCALAR_ALLOWED_KEYS: frozenset[str] = frozenset(
         "schema", "scalar_id", "audit_run_id", "path", "label", "raw_lexeme",
         "declared_format", "derived_type", "derivation_rule", "classification",
         "origin", "is_bound_field", "schema_id", "is_missing", "float_roundtrip",
-        "rationale_text", "claimed_label", "recorded_at_utc", "scalar_seal",
+        "trim_rule", "rationale_text", "claimed_label", "recorded_at_utc", "scalar_seal",
     }
 )
 _RAW_LEXEME_ALLOWED_KEYS: frozenset[str] = frozenset(
@@ -341,8 +371,12 @@ def _parse_iso_utc(raw: str, ctx: str) -> datetime:
     s = raw.strip()
     if not _ISO_UTC_RE.match(s):
         raise ScalarTypeFidelityFailure(f"{ctx} must be strict ISO-8601 with timezone: {raw!r}")
-    if s.endswith("Z"):
+    if s.endswith(("Z", "z")):
         s = s[:-1] + "+00:00"
+    if " " in s:
+        s = s.replace(" ", "T", 1)
+    if "t" in s:
+        s = s.replace("t", "T", 1)
     try:
         dt = datetime.fromisoformat(s)
     except ValueError as exc:
@@ -470,6 +504,68 @@ def _check_calendar_date(date_str: str) -> bool:
         return False
 
 
+def _check_local_time(time_str: str) -> bool:
+    parts = time_str.split(".", 1)[0].split(":")
+    if len(parts) != 3:
+        return False
+    try:
+        hh, mm, ss = int(parts[0]), int(parts[1]), int(parts[2])
+    except ValueError:
+        return False
+    return 0 <= hh <= 23 and 0 <= mm <= 59 and 0 <= ss <= 59
+
+
+def _check_toml_offset(off_hh: str, off_mm: str) -> bool:
+    try:
+        hh, mm = int(off_hh), int(off_mm)
+    except ValueError:
+        return False
+    return 0 <= hh <= 23 and 0 <= mm <= 59
+
+
+def _analyze_toml_float_str(clean_num: str, *, float_roundtrip: bool = False) -> dict[str, Any]:
+    """Check precision, overflow, underflow, and negative-zero on a valid TOML float lexeme (underscores removed)."""
+    try:
+        dec = Decimal(clean_num)
+    except InvalidOperation:
+        return {"kind": "unknown", "lossy": False, "ambiguous": True, "reason": "decimal_parse_error"}
+    try:
+        fv = float(clean_num)
+    except OverflowError:
+        return {"kind": "overflow", "lossy": True, "ambiguous": False, "reason": "float_overflow"}
+    if math.isinf(fv) or math.isnan(fv):
+        return {"kind": "overflow", "lossy": True, "ambiguous": False, "reason": "float_overflow_to_inf_or_nan"}
+    if fv == 0.0 and dec != 0:
+        return {"kind": "underflow_subnormal", "lossy": True, "ambiguous": False, "reason": "float_underflow_to_zero"}
+    if clean_num.startswith("-0.0") or clean_num == "-0" or clean_num.startswith("-0e") or clean_num.startswith("-0E"):
+        return {"kind": "negative_zero", "lossy": False, "ambiguous": True, "reason": "negative_zero_sign"}
+    if float_roundtrip or ("." in clean_num and not _SCI_RE.search(clean_num)):
+        try:
+            rt_dec = Decimal(fv)
+        except InvalidOperation:
+            rt_dec = dec
+        if rt_dec != dec or (fv != 0.0 and abs(fv) < 2.2250738585072014e-308):
+            return {"kind": "decimal_float_loss", "lossy": True, "ambiguous": False, "reason": "binary_float_precision_loss"}
+    if _SCI_RE.search(clean_num):
+        return {"kind": "sci_float", "lossy": False, "ambiguous": False, "reason": "scientific_notation"}
+    return {"kind": "exact_float", "lossy": False, "ambiguous": False, "reason": "exact_float"}
+
+
+def _trim_matches_rule(raw_lexeme: str, trim_rule: str) -> bool:
+    """Return True iff every leading/trailing whitespace char is permitted by ``trim_rule``."""
+    stripped = raw_lexeme.strip()
+    if stripped == raw_lexeme:
+        return True
+    lead_len = len(raw_lexeme) - len(raw_lexeme.lstrip())
+    trail_start = len(raw_lexeme.rstrip())
+    pad = raw_lexeme[:lead_len] + raw_lexeme[trail_start:]
+    if trim_rule == "strip_ascii_ws":
+        return all(ch in _ASCII_WS_CHARS for ch in pad)
+    if trim_rule == "strip_unicode_ws":
+        return all(ch.isspace() for ch in pad)
+    return False
+
+
 def classify_null_spelling(raw_lexeme: str | None, *, is_missing: bool, declared_format: str) -> str:
     if is_missing:
         return "missing"
@@ -553,6 +649,7 @@ def classify_scalar(
     float_roundtrip: bool = False,
     claimed_type: str | None = None,
     is_quoted_string: bool = False,
+    trim_rule: str | None = None,
 ) -> dict[str, Any]:
     """Derive exact format-aware scalar type, classification, origin, and issues without silent coercion."""
     if declared_format is None or declared_format != declared_format.strip() or declared_format not in STDLIB_FORMATS:
@@ -630,15 +727,80 @@ def classify_scalar(
             "issues": uni_issues,
         }
 
+    # Internal whitespace inside numeric/sign/exponent lexeme (e.g. "+ 42", "1e +5", "1 .5")
+    # must NEVER silently normalize or read clean exact!
+    if not is_quoted_string and _INTERNAL_WS_NUMERIC_RE.match(raw_lexeme.strip()):
+        return {
+            "derived_type": "string",
+            "classification": "ambiguous_preserved",
+            "origin": "preserved",
+            "derivation_rule": "ambiguous_preserved_string",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": ["internal_whitespace_in_numeric_lexeme"],
+        }
+
+    # Leading/trailing whitespace padding MUST be named (never silently stripped!).
+    has_outer_ws = raw_lexeme != raw_lexeme.strip()
+    if has_outer_ws and not is_quoted_string:
+        if trim_rule is None:
+            return {
+                "derived_type": "string",
+                "classification": "ambiguous_preserved",
+                "origin": "preserved",
+                "derivation_rule": "ambiguous_preserved_string",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": ["whitespace_padded_lexeme"],
+            }
+        if trim_rule not in ALLOWED_TRIM_RULES or not _trim_matches_rule(raw_lexeme, trim_rule):
+            return {
+                "derived_type": "string",
+                "classification": "ambiguous_preserved",
+                "origin": "preserved",
+                "derivation_rule": "ambiguous_preserved_string",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": ["whitespace_pad_exceeds_trim_rule"],
+            }
+        inner_res = classify_scalar(
+            raw_lexeme=raw_lexeme.strip(),
+            declared_format=declared_format,
+            is_missing=is_missing,
+            schema_target_type=schema_target_type,
+            float_roundtrip=float_roundtrip,
+            claimed_type=claimed_type,
+            is_quoted_string=False,
+            trim_rule=None,
+        )
+        # An explicit declared trim rule NEVER upgrades a padded lexeme to spec-exact!
+        trimmed_cls = inner_res["classification"]
+        if trimmed_cls == "unambiguously_typed":
+            trimmed_cls = "schema_inferred_labelled"
+        return {
+            "derived_type": inner_res["derived_type"],
+            "classification": trimmed_cls,
+            "origin": "inferred" if inner_res["origin"] == "declared" else inner_res["origin"],
+            "derivation_rule": "whitespace_trimmed_declared",
+            "null_spelling_kind": inner_res["null_spelling_kind"],
+            "datetime_info": inner_res["datetime_info"],
+            "loss_kind": inner_res["loss_kind"],
+            "issues": sorted(set(inner_res["issues"]) | {f"whitespace_trimmed:{trim_rule}"}),
+        }
+
     s = raw_lexeme.strip()
     low = s.lower()
 
     # Check identifier-shaped strings that must NEVER become date/number without declared schema!
     is_id_shape = bool(_SEMVER_RE.match(s) or _UUID_RE.match(s) or _IPV4_RE.match(s) or _PHONE_RE.match(s))
 
-    # Special float lexemes (NaN/Infinity/-Infinity) handled explicitly per format!
+    # Special float lexemes (NaN/Infinity/-Infinity/.inf/.nan) handled explicitly per format!
     if low in _SPECIAL_FLOAT_SPELLINGS:
-        if declared_format == "toml" and s in ("nan", "+nan", "-nan", "inf", "+inf", "-inf"):
+        if declared_format == "toml":
+            is_canon_toml = s in _TOML_SPECIAL_FLOAT_CANONICAL
             return {
                 "derived_type": "float",
                 "classification": "ambiguous_preserved",
@@ -647,7 +809,7 @@ def classify_scalar(
                 "null_spelling_kind": null_kind,
                 "datetime_info": None,
                 "loss_kind": "special_float_non_finite",
-                "issues": ["non_finite_float_never_bound"],
+                "issues": ["non_finite_float_never_bound" if is_canon_toml else "non_canonical_toml_special_float"],
             }
         return {
             "derived_type": "string",
@@ -929,12 +1091,12 @@ def classify_scalar(
             "loss_kind": None,
             "issues": [],
         }
-    if _ISO_UTC_RE.match(s):
-        try:
-            _parse_iso_utc(s, "scalar")
-            ok_cal = True
-        except ScalarTypeFidelityFailure:
-            ok_cal = False
+    m_off = _TOML_OFFSET_DT_RE.match(s)
+    if m_off:
+        d_part, t_part, _, off_hh, off_mm = m_off.groups()
+        ok_cal = _check_calendar_date(d_part) and _check_local_time(t_part) and (
+            off_hh is None or _check_toml_offset(off_hh, off_mm)
+        )
         dt_info = {"has_timezone": True, "valid_calendar": ok_cal, "precision_kind": "offset_datetime"}
         if not ok_cal:
             return {
@@ -957,16 +1119,55 @@ def classify_scalar(
             "loss_kind": None,
             "issues": [],
         }
-    if _ISO_DT_NAIVE_RE.match(s):
+    m_ldt = _TOML_LOCAL_DT_RE.match(s)
+    if m_ldt:
+        d_part, t_part = m_ldt.groups()
+        ok_cal = _check_calendar_date(d_part) and _check_local_time(t_part)
+        dt_info = {"has_timezone": False, "valid_calendar": ok_cal, "precision_kind": "local_datetime"}
+        if not ok_cal:
+            return {
+                "derived_type": "unknown",
+                "classification": "unknown",
+                "origin": "declared",
+                "derivation_rule": "datetime_tz_checked",
+                "null_spelling_kind": null_kind,
+                "datetime_info": dt_info,
+                "loss_kind": "invalid_calendar_date",
+                "issues": ["invalid_calendar_date"],
+            }
         return {
             "derived_type": "datetime",
             "classification": "precision_lossy",
             "origin": "declared",
             "derivation_rule": "datetime_tz_checked",
             "null_spelling_kind": null_kind,
-            "datetime_info": {"has_timezone": False, "valid_calendar": True, "precision_kind": "local_datetime"},
+            "datetime_info": dt_info,
             "loss_kind": "missing_timezone",
             "issues": ["toml_local_datetime_missing_timezone"],
+        }
+    if _TOML_LOCAL_TIME_RE.match(s):
+        ok_time = _check_local_time(s)
+        dt_info = {"has_timezone": False, "valid_calendar": ok_time, "precision_kind": "local_time"}
+        if not ok_time:
+            return {
+                "derived_type": "unknown",
+                "classification": "unknown",
+                "origin": "declared",
+                "derivation_rule": "datetime_tz_checked",
+                "null_spelling_kind": null_kind,
+                "datetime_info": dt_info,
+                "loss_kind": "invalid_local_time",
+                "issues": ["invalid_local_time"],
+            }
+        return {
+            "derived_type": "time",
+            "classification": "precision_lossy",
+            "origin": "declared",
+            "derivation_rule": "datetime_tz_checked",
+            "null_spelling_kind": null_kind,
+            "datetime_info": dt_info,
+            "loss_kind": "missing_date_and_timezone",
+            "issues": ["toml_local_time_missing_date_and_timezone"],
         }
     if _ISO_DATE_RE.match(s):
         ok_cal = _check_calendar_date(s)
@@ -1002,6 +1203,118 @@ def classify_scalar(
             "datetime_info": None,
             "loss_kind": None,
             "issues": ["non_toml_bool_or_null_spelling"],
+        }
+    # TOML signed radix literals (+0x10, -0o7, +0b1) are invalid per TOML 1.0 spec.
+    if _TOML_SIGNED_RADIX_RE.match(s):
+        return {
+            "derived_type": "unknown",
+            "classification": "unknown",
+            "origin": "unknown",
+            "derivation_rule": "unknown_rule",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": ["invalid_toml_signed_radix_literal"],
+        }
+    # Valid TOML hex / octal / binary integer literals (with optional valid underscores).
+    for _radix_re, _base in ((_TOML_HEX_INT_RE, 16), (_TOML_OCT_INT_RE, 8), (_TOML_BIN_INT_RE, 2)):
+        if _radix_re.match(s):
+            n_val = int(s.replace("_", ""), _base)
+            lossy_rt = abs(n_val) > FLOAT53_MAX and float_roundtrip
+            return {
+                "derived_type": "int",
+                "classification": "precision_lossy" if lossy_rt else "unambiguously_typed",
+                "origin": "declared",
+                "derivation_rule": "precision_loss_flagged" if lossy_rt else "toml_spec_exact",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": "int_exceeds_float53_lossy" if lossy_rt else None,
+                "issues": ["int_exceeds_float53_lossy"] if lossy_rt else [],
+            }
+    # Valid TOML decimal integer (including valid underscores like 1_000, +1_000, -1_000).
+    if _TOML_DEC_INT_RE.match(s):
+        clean_i = s.replace("_", "")
+        n_val = int(clean_i)
+        if abs(n_val) > FLOAT53_MAX and float_roundtrip:
+            return {
+                "derived_type": "int",
+                "classification": "precision_lossy",
+                "origin": "declared",
+                "derivation_rule": "precision_loss_flagged",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": "int_exceeds_float53_lossy",
+                "issues": ["int_exceeds_float53_lossy"],
+            }
+        return {
+            "derived_type": "int",
+            "classification": "unambiguously_typed",
+            "origin": "declared",
+            "derivation_rule": "toml_spec_exact",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    # Valid TOML float (including valid underscores like 1_234.5_67, 1_0e1_0).
+    if _TOML_FLOAT_RE.match(s):
+        clean_f = s.replace("_", "")
+        fres = _analyze_toml_float_str(clean_f, float_roundtrip=float_roundtrip)
+        if fres["lossy"]:
+            return {
+                "derived_type": "float",
+                "classification": "precision_lossy",
+                "origin": "declared",
+                "derivation_rule": "precision_loss_flagged",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": fres["reason"],
+                "issues": [fres["reason"]],
+            }
+        if fres["ambiguous"]:
+            return {
+                "derived_type": "string",
+                "classification": "ambiguous_preserved",
+                "origin": "preserved",
+                "derivation_rule": "ambiguous_preserved_string",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": [fres["reason"]],
+            }
+        return {
+            "derived_type": "float",
+            "classification": "unambiguously_typed",
+            "origin": "declared",
+            "derivation_rule": "toml_spec_exact",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    # Invalid underscore placement in TOML numeric-like tokens (e.g. _100, 100_, 1__000, 0x_ff, 1_.5, 1e_2).
+    if "_" in s and _TOML_UNDERSCORE_BAD_NUM_RE.match(s):
+        return {
+            "derived_type": "unknown",
+            "classification": "unknown",
+            "origin": "unknown",
+            "derivation_rule": "unknown_rule",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": ["invalid_toml_underscore_placement"],
+        }
+    # Non-canonical special float spellings (e.g. .inf, +.nan, INF) never fall through to string!
+    if _TOML_SPECIAL_FLOAT_NON_CANON_RE.match(s):
+        return {
+            "derived_type": "float",
+            "classification": "ambiguous_preserved",
+            "origin": "preserved",
+            "derivation_rule": "special_float_explicit",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": "special_float_non_finite",
+            "issues": ["non_canonical_toml_special_float"],
         }
     num = _analyze_numeric_lexeme(s, float_roundtrip=float_roundtrip)
     if num["kind"] in ("exact_int", "big_int_exact"):
@@ -1145,6 +1458,7 @@ def build_scalar_record(
     is_missing: bool = False,
     float_roundtrip: bool = False,
     claimed_label: str | None = None,
+    trim_rule: str | None = None,
 ) -> dict[str, Any]:
     _parse_iso_utc(recorded_at_utc, "recorded_at_utc")
     rec: dict[str, Any] = {
@@ -1166,6 +1480,11 @@ def build_scalar_record(
         "rationale_text": _require_str(rationale_text, "rationale_text", max_len=512),
         "recorded_at_utc": recorded_at_utc,
     }
+    if trim_rule is not None:
+        tr = _require_str(trim_rule, "trim_rule", max_len=64)
+        if tr not in ALLOWED_TRIM_RULES:
+            raise ScalarTypeFidelityFailure(f"Unsupported trim_rule: {tr!r}")
+        rec["trim_rule"] = tr
     if claimed_label is not None:
         rec["claimed_label"] = _require_str(claimed_label, "claimed_label", max_len=128)
     rec["scalar_seal"] = compute_scalar_seal(rec)
@@ -1655,12 +1974,18 @@ def evaluate_scalar_type_fidelity(
                 sch_target_type = sch_rec["target_type"]
 
         # Derive true classification from raw lexeme + declared format + optional schema
+        raw_trim_rule = sm.get("trim_rule")
+        if raw_trim_rule is not None and (type(raw_trim_rule) is not str or raw_trim_rule not in ALLOWED_TRIM_RULES):
+            refusals.append("undeclared_trim_rule_refused")
+            contradictions.append(f"undeclared_trim_rule:{sid}:{raw_trim_rule!r}")
+            contra_scalars.add(sid)
         derived = classify_scalar(
             raw_lexeme=sm.get("raw_lexeme"),
             declared_format=dec_fmt,
             is_missing=is_miss,
             schema_target_type=sch_target_type,
             float_roundtrip=flt_rt,
+            trim_rule=raw_trim_rule if type(raw_trim_rule) is str else None,
         )
         true_type = derived["derived_type"]
         true_cls = derived["classification"]

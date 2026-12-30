@@ -2508,6 +2508,10 @@ def evaluate_demotion_gate(
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
         allowed_declared_labels=frozenset({"warning_free"}),
+        allowed_enum_values={
+            "declared_warning_classes": frozenset(WARNING_CLASSES),
+            "warning_classes_checked": frozenset(WARNING_CLASSES),
+        },
         descriptive_fields=frozenset({"notes"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:

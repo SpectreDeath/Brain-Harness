@@ -2982,6 +2982,11 @@ def _scan_arbitrary_string_value(
         findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
 
 
+def _is_sequence_container(val: Any) -> bool:
+    """Return True for list/tuple/tuple-like sequences (never str/bytes/bytearray)."""
+    return isinstance(val, Sequence) and not isinstance(val, (str, bytes, bytearray))
+
+
 def _scan_generic_record_node(
     node: Any,
     *,
@@ -2998,200 +3003,285 @@ def _scan_generic_record_node(
     declared_fields: Mapping[str, frozenset[str]] | None = None,
     descriptive_fields: frozenset[str] = frozenset(),
 ) -> None:
-    if counter[0] >= _GENERIC_MAX_WALK or depth > 12:
-        return
-    counter[0] += 1
+    """Iteratively reconcile nested dicts/lists/tuple-like sequences to arbitrary depth.
 
-    if isinstance(node, Mapping):
-        rec_id = record_id
-        for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id", "context_id", "finding_id", "move_id", "consent_id"):
-            iv = node.get(idk)
-            if type(iv) is str and iv.strip():
-                rec_id = iv.strip()
-                break
-        if declared_fields is not None and collection in declared_fields:
-            allowed_ks = declared_fields[collection]
-            for rk in node:
-                if type(rk) is str and rk not in allowed_ks:
-                    findings.append(
-                        RecordBindingFinding("contract", "unknown", collection, rec_id, rk, "undeclared_field")
+    Guarantees:
+    - Walks arbitrarily deep containers without hitting Python recursion limits.
+    - Detects cyclic containers and fails closed as ``unknown``.
+    - Walk-budget exhaustion emits ``unknown`` (never silently passes).
+    - Scans scalar string elements inside lists/tuples through the same guard as dict fields.
+    - Never bypasses identity/label binding when a nested dict has no sibling string fields.
+    - Rejects non-string containers placed into label/actor/claim-label fields.
+    """
+    # Stack frame: (cur_node, cur_col, cur_rec_id, parent_key, parent_map, active_ids, cur_depth)
+    stack: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = [
+        (node, collection, record_id, None, None, frozenset(), depth)
+    ]
+    while stack:
+        cur_node, cur_col, cur_rec_id, parent_key, parent_map, active_ids, cur_depth = stack.pop()
+        if counter[0] >= _GENERIC_MAX_WALK:
+            findings.append(
+                RecordBindingFinding(
+                    "contract", "unknown", cur_col, cur_rec_id, "_walk_budget", "generic_walk_budget_exceeded"
+                )
+            )
+            return
+        nid = id(cur_node)
+        if isinstance(cur_node, Mapping) or _is_sequence_container(cur_node):
+            if nid in active_ids:
+                findings.append(
+                    RecordBindingFinding(
+                        "contract", "unknown", cur_col, cur_rec_id, parent_key or "_cycle", "cyclic_container_unverified"
                     )
-        # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
-        sibling_tokens: set[str] = set()
-        for sk, sv in node.items():
-            if type(sk) is not str or type(sv) is not str or not sv.strip():
+                )
                 continue
-            skl = sk.lower()
-            if skl in _GENERIC_IDENTITY_KEYS or skl.endswith("_label") or skl in _GENERIC_SKIP_TEXT_KEYS:
-                if skl in ("page_path", "source_file"):
-                    sibling_tokens.update(_raw_identity_tokens(sv))
-                continue
-            sibling_tokens.update(_raw_identity_tokens(sv))
-        for k, v in node.items():
-            if type(k) is not str:
-                continue
-            kl = k.lower()
-            if kl in _GENERIC_SKIP_TEXT_KEYS:
-                if kl.endswith("_at_utc") and type(v) is str and v.strip():
-                    dt = _parse_iso_utc(v)
-                    if dt is None:
+            next_active = active_ids | {nid}
+        else:
+            next_active = active_ids
+        counter[0] += 1
+
+        if isinstance(cur_node, Mapping):
+            rec_id = cur_rec_id
+            for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id", "context_id", "finding_id", "move_id", "consent_id"):
+                iv = cur_node.get(idk)
+                if type(iv) is str and iv.strip():
+                    rec_id = iv.strip()
+                    break
+            if declared_fields is not None and cur_col in declared_fields:
+                allowed_ks = declared_fields[cur_col]
+                for rk in cur_node:
+                    if type(rk) is str and rk not in allowed_ks:
                         findings.append(
-                            RecordBindingFinding("state", "block", collection, rec_id, k, "invalid_timestamp")
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, rk, "undeclared_field")
                         )
-                    elif as_of_dt is not None and dt > as_of_dt and kl not in ("valid_to_utc", "valid_from_utc"):
-                        findings.append(
-                            RecordBindingFinding("state", "unknown", collection, rec_id, k, "timestamp_after_as_of")
-                        )
-                continue
-            if kl in _GENERIC_DESCRIPTOR_SKIP_LABELS or kl in descriptive_fields:
-                continue
-            if (
-                allowed_enum_values
-                and kl in allowed_enum_values
-                and type(v) is str
-                and v.strip() in allowed_enum_values[kl]
-            ):
-                if scan_secret_shapes(v):
-                    findings.append(
-                        RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_identity")
-                    )
-                continue
-            if (kl == "owner_label" or _is_actor_id_field(kl)) and type(v) is str and v.strip():
-                a_err = _check_actor_id_strict(v, allow_service_prefix=(kl == "owner_label"))
-                if a_err is not None:
-                    findings.append(RecordBindingFinding("identity", a_err[0], collection, rec_id, k, a_err[1]))
-                continue
-            if _is_strict_claim_label_field(kl) and type(v) is str and v.strip():
-                if v.strip().lower() not in allowed_declared_labels:
-                    l_err = _check_declared_label_strict(v.strip())
-                    if l_err is not None:
-                        sev, rsn = l_err
-                        axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
-                        findings.append(RecordBindingFinding(axis, sev, collection, rec_id, k, rsn))
-                continue
-            is_label_field = kl in _GENERIC_IDENTITY_KEYS or kl.endswith("_label")
-            if is_label_field and type(v) is str and v.strip():
-                if contains_identifier_label(v):
-                    findings.append(
-                        RecordBindingFinding("identity", "block", collection, rec_id, k, "identifier_shaped_label")
-                    )
-                elif scan_secret_shapes(v):
-                    findings.append(
-                        RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_identity")
-                    )
-                elif _is_degenerate_identity(v):
-                    findings.append(
-                        RecordBindingFinding("identity", "block", collection, rec_id, k, "degenerate_identity_field")
-                    )
-                elif _check_identity_obfuscation(v):
-                    findings.append(
-                        RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_identity_field")
-                    )
-                elif _PLAIN_NEG_RE.search(normalize_surface(v)):
-                    findings.append(
-                        RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_label")
-                    )
-                else:
-                    mod = has_hedge_or_privative_modifier(
-                        v.replace("_", " ").replace("-", " "),
-                        allow_words=allow_domain_words,
-                        allow_question_mark=False,
-                    )
-                    if mod is not None:
-                        findings.append(
-                            RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"label_modifier:{mod}")
-                        )
-                    elif kl not in _GENERIC_DESCRIPTIVE_LABELS and (" " in v.strip()) and sibling_tokens:
-                        lbl_toks = _raw_identity_tokens(v)
-                        if lbl_toks and not (lbl_toks & sibling_tokens):
+            # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
+            sibling_tokens: set[str] = set()
+            for sk, sv in cur_node.items():
+                if type(sk) is not str or type(sv) is not str or not sv.strip():
+                    continue
+                skl = sk.lower()
+                if skl in _GENERIC_IDENTITY_KEYS or skl.endswith("_label") or skl in _GENERIC_SKIP_TEXT_KEYS:
+                    if skl in ("page_path", "source_file"):
+                        sibling_tokens.update(_raw_identity_tokens(sv))
+                    continue
+                sibling_tokens.update(_raw_identity_tokens(sv))
+            # Push children in reverse so findings remain deterministic.
+            pending_children: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
+            for k, v in cur_node.items():
+                if type(k) is not str:
+                    continue
+                kl = k.lower()
+                is_container = isinstance(v, Mapping) or _is_sequence_container(v)
+                if kl in _GENERIC_SKIP_TEXT_KEYS and not is_container:
+                    if kl.endswith("_at_utc") and type(v) is str and v.strip():
+                        dt = _parse_iso_utc(v)
+                        if dt is None:
                             findings.append(
-                                RecordBindingFinding("identity", "block", collection, rec_id, k, "label_unbound_to_record_identity")
+                                RecordBindingFinding("state", "block", cur_col, rec_id, k, "invalid_timestamp")
                             )
-                continue
-            if kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
-                if scan_secret_shapes(v):
-                    findings.append(
-                        RecordBindingFinding("text_binding", "block", collection, rec_id, k, "secret_shape_in_text")
-                    )
+                        elif as_of_dt is not None and dt > as_of_dt and kl not in ("valid_to_utc", "valid_from_utc"):
+                            findings.append(
+                                RecordBindingFinding("state", "unknown", cur_col, rec_id, k, "timestamp_after_as_of")
+                            )
                     continue
-                if not check_text_polarity:
+                if (kl in _GENERIC_DESCRIPTOR_SKIP_LABELS or kl in descriptive_fields) and not is_container:
                     continue
-                if is_degenerate_text(v):
-                    findings.append(
-                        RecordBindingFinding("text_binding", "block", collection, rec_id, k, "degenerate_text_field")
-                    )
-                    continue
-                decoded_parts, _, unk_enc = decode_obfuscated_variants(v)
-                if unk_enc:
-                    findings.append(
-                        RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "obfuscated_text_unknown")
-                    )
-                    continue
-                for cand in [v] + decoded_parts:
-                    if _PLAIN_NEG_RE.search(normalize_surface(cand)):
-                        findings.append(
-                            RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_text_field")
-                        )
-                        break
-                    mod = has_hedge_or_privative_modifier(
-                        cand, allow_words=allow_domain_words, allow_question_mark=False
-                    )
-                    if mod is not None:
-                        findings.append(
-                            RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"text_modifier:{mod}")
-                        )
-                        break
-                continue
-            if type(v) is str and v.strip():
-                if kl in _GENERIC_DATA_PAYLOAD_KEYS:
+                if (
+                    allowed_enum_values
+                    and kl in allowed_enum_values
+                    and type(v) is str
+                    and v.strip() in allowed_enum_values[kl]
+                ):
                     if scan_secret_shapes(v):
-                        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_field"))
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "secret_shape_in_identity")
+                        )
                     continue
-                _scan_arbitrary_string_value(
-                    v,
-                    k=k,
-                    kl=kl,
-                    node=node,
-                    collection=collection,
-                    rec_id=rec_id,
-                    allow_domain_words=allow_domain_words,
-                    findings=findings,
-                )
-                continue
-            if isinstance(v, (Mapping, list, tuple)):
-                _scan_generic_record_node(
-                    v,
-                    collection=f"{collection}.{k}" if collection != "_root" else k,
-                    record_id=rec_id,
-                    as_of_dt=as_of_dt,
-                    findings=findings,
-                    counter=counter,
-                    depth=depth + 1,
-                    check_text_polarity=check_text_polarity,
-                    allowed_declared_labels=allowed_declared_labels,
-                    allowed_enum_values=allowed_enum_values,
-                    allow_domain_words=allow_domain_words,
-                    declared_fields=declared_fields,
-                    descriptive_fields=descriptive_fields,
-                )
-    elif isinstance(node, (list, tuple)):
-        for idx, elem in enumerate(node):
-            if isinstance(elem, (Mapping, list, tuple)):
-                _scan_generic_record_node(
-                    elem,
-                    collection=collection,
-                    record_id=f"{record_id}[{idx}]",
-                    as_of_dt=as_of_dt,
-                    findings=findings,
-                    counter=counter,
-                    depth=depth + 1,
-                    check_text_polarity=check_text_polarity,
-                    allowed_declared_labels=allowed_declared_labels,
-                    allowed_enum_values=allowed_enum_values,
-                    allow_domain_words=allow_domain_words,
-                    declared_fields=declared_fields,
-                    descriptive_fields=descriptive_fields,
-                )
+                if kl == "owner_label" or _is_actor_id_field(kl):
+                    if type(v) is str and v.strip():
+                        a_err = _check_actor_id_strict(v, allow_service_prefix=(kl == "owner_label"))
+                        if a_err is not None:
+                            findings.append(RecordBindingFinding("identity", a_err[0], cur_col, rec_id, k, a_err[1]))
+                        continue
+                    if is_container:
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "non_string_identity_or_label_value")
+                        )
+                        pending_children.append(
+                            (v, f"{cur_col}.{k}" if cur_col != "_root" else k, rec_id, k, cur_node, next_active, cur_depth + 1)
+                        )
+                        continue
+                if _is_strict_claim_label_field(kl):
+                    if type(v) is str and v.strip():
+                        if v.strip().lower() not in allowed_declared_labels:
+                            l_err = _check_declared_label_strict(v.strip())
+                            if l_err is not None:
+                                sev, rsn = l_err
+                                axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                                findings.append(RecordBindingFinding(axis, sev, cur_col, rec_id, k, rsn))
+                        continue
+                    if is_container:
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "non_string_identity_or_label_value")
+                        )
+                        pending_children.append(
+                            (v, f"{cur_col}.{k}" if cur_col != "_root" else k, rec_id, k, cur_node, next_active, cur_depth + 1)
+                        )
+                        continue
+                is_label_field = kl in _GENERIC_IDENTITY_KEYS or kl.endswith("_label")
+                if is_label_field and type(v) is str and v.strip():
+                    if contains_identifier_label(v):
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "identifier_shaped_label")
+                        )
+                    elif scan_secret_shapes(v):
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "secret_shape_in_identity")
+                        )
+                    elif _is_degenerate_identity(v):
+                        findings.append(
+                            RecordBindingFinding("identity", "block", cur_col, rec_id, k, "degenerate_identity_field")
+                        )
+                    elif _check_identity_obfuscation(v):
+                        findings.append(
+                            RecordBindingFinding("identity", "unknown", cur_col, rec_id, k, "obfuscated_identity_field")
+                        )
+                    elif _PLAIN_NEG_RE.search(normalize_surface(v)):
+                        findings.append(
+                            RecordBindingFinding("polarity", "block", cur_col, rec_id, k, "negated_label")
+                        )
+                    else:
+                        mod = has_hedge_or_privative_modifier(
+                            v.replace("_", " ").replace("-", " "),
+                            allow_words=allow_domain_words,
+                            allow_question_mark=False,
+                        )
+                        if mod is not None:
+                            findings.append(
+                                RecordBindingFinding("polarity", "unknown", cur_col, rec_id, k, f"label_modifier:{mod}")
+                            )
+                        elif kl not in _GENERIC_DESCRIPTIVE_LABELS and (" " in v.strip()):
+                            lbl_toks = _raw_identity_tokens(v)
+                            if sibling_tokens:
+                                if lbl_toks and not (lbl_toks & sibling_tokens):
+                                    findings.append(
+                                        RecordBindingFinding("identity", "block", cur_col, rec_id, k, "label_unbound_to_record_identity")
+                                    )
+                            else:
+                                pol = analyze_closed_polarity(
+                                    v,
+                                    role="generic",
+                                    extra_allowed_terms=tuple(allow_domain_words),
+                                    strict_affirmed=True,
+                                    allow_question_mark=False,
+                                )
+                                if pol.polarity == "negated":
+                                    findings.append(
+                                        RecordBindingFinding("polarity", "block", cur_col, rec_id, k, "negated_label")
+                                    )
+                                elif pol.polarity != "affirmed":
+                                    findings.append(
+                                        RecordBindingFinding("identity", "block", cur_col, rec_id, k, "label_unbound_to_record_identity")
+                                    )
+                    continue
+                if is_label_field and is_container:
+                    findings.append(
+                        RecordBindingFinding("identity", "block", cur_col, rec_id, k, "non_string_identity_or_label_value")
+                    )
+                    pending_children.append(
+                        (v, f"{cur_col}.{k}" if cur_col != "_root" else k, rec_id, k, cur_node, next_active, cur_depth + 1)
+                    )
+                    continue
+                if kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
+                    if scan_secret_shapes(v):
+                        findings.append(
+                            RecordBindingFinding("text_binding", "block", cur_col, rec_id, k, "secret_shape_in_text")
+                        )
+                        continue
+                    if not check_text_polarity:
+                        continue
+                    if is_degenerate_text(v):
+                        findings.append(
+                            RecordBindingFinding("text_binding", "block", cur_col, rec_id, k, "degenerate_text_field")
+                        )
+                        continue
+                    decoded_parts, _, unk_enc = decode_obfuscated_variants(v)
+                    if unk_enc:
+                        findings.append(
+                            RecordBindingFinding("polarity", "unknown", cur_col, rec_id, k, "obfuscated_text_unknown")
+                        )
+                        continue
+                    for cand in [v] + decoded_parts:
+                        if _PLAIN_NEG_RE.search(normalize_surface(cand)):
+                            findings.append(
+                                RecordBindingFinding("polarity", "block", cur_col, rec_id, k, "negated_text_field")
+                            )
+                            break
+                        mod = has_hedge_or_privative_modifier(
+                            cand, allow_words=allow_domain_words, allow_question_mark=False
+                        )
+                        if mod is not None:
+                            findings.append(
+                                RecordBindingFinding("polarity", "unknown", cur_col, rec_id, k, f"text_modifier:{mod}")
+                            )
+                            break
+                    continue
+                if type(v) is str and v.strip():
+                    if kl in _GENERIC_DATA_PAYLOAD_KEYS:
+                        if scan_secret_shapes(v):
+                            findings.append(RecordBindingFinding("identity", "block", cur_col, rec_id, k, "secret_shape_in_field"))
+                        continue
+                    _scan_arbitrary_string_value(
+                        v,
+                        k=k,
+                        kl=kl,
+                        node=cur_node,
+                        collection=cur_col,
+                        rec_id=rec_id,
+                        allow_domain_words=allow_domain_words,
+                        findings=findings,
+                    )
+                    continue
+                if is_container:
+                    pending_children.append(
+                        (v, f"{cur_col}.{k}" if cur_col != "_root" else k, rec_id, k, cur_node, next_active, cur_depth + 1)
+                    )
+            for child in reversed(pending_children):
+                stack.append(child)
+        elif _is_sequence_container(cur_node):
+            pk = parent_key or "item"
+            pkl = pk.lower()
+            ctx_map = parent_map if isinstance(parent_map, Mapping) else {}
+            pending_seq: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
+            for idx, elem in enumerate(cur_node):
+                elem_id = f"{cur_rec_id}[{idx}]"
+                if isinstance(elem, Mapping) or _is_sequence_container(elem):
+                    pending_seq.append((elem, cur_col, elem_id, parent_key, ctx_map, next_active, cur_depth + 1))
+                elif type(elem) is str and elem.strip():
+                    if pkl in descriptive_fields:
+                        if scan_secret_shapes(elem):
+                            findings.append(RecordBindingFinding("identity", "block", cur_col, elem_id, pk, "secret_shape_in_field"))
+                        continue
+                    if (
+                        allowed_enum_values
+                        and pkl in allowed_enum_values
+                        and elem.strip() in allowed_enum_values[pkl]
+                    ):
+                        if scan_secret_shapes(elem):
+                            findings.append(RecordBindingFinding("identity", "block", cur_col, elem_id, pk, "secret_shape_in_identity"))
+                        continue
+                    _scan_arbitrary_string_value(
+                        elem,
+                        k=f"{pk}[{idx}]",
+                        kl=pkl,
+                        node=ctx_map,
+                        collection=cur_col,
+                        rec_id=elem_id,
+                        allow_domain_words=allow_domain_words,
+                        findings=findings,
+                    )
+            for child in reversed(pending_seq):
+                stack.append(child)
 
 
 def verify_generic_favourable_records(
@@ -3238,7 +3328,21 @@ def verify_generic_favourable_records(
             findings=tuple(findings),
         )
 
-    input_digest = canonical_input_digest({"surface": surface, "records": records, "as_of_utc": as_of_utc})
+    try:
+        input_digest = canonical_input_digest({"surface": surface, "records": records, "as_of_utc": as_of_utc})
+    except ValueError:
+        findings.append(
+            RecordBindingFinding("contract", "unknown", "_root", surface, "records", "cyclic_container_unverified")
+        )
+        return RecordBindingResult(
+            surface=surface,
+            input_digest=canonical_input_digest({"surface": surface, "cyclic": True}),
+            guard_version=GUARD_VERSION,
+            ok=False,
+            has_block=False,
+            has_unknown=True,
+            findings=tuple(findings),
+        )
     as_of_dt = _parse_iso_utc(as_of_utc) if as_of_utc is not None else None
     if as_of_utc is not None and as_of_dt is None:
         findings.append(
