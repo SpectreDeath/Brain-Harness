@@ -3211,6 +3211,7 @@ FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
         "probe_certify",
         "queue_scheduler",
         "reuse_ladder_audit",
+        "role_coverage_audit",
         "session_surface_isolation",
         "skill_trigger_eval",
         "snapshot_asof",
