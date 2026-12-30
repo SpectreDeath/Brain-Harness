@@ -2217,6 +2217,76 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "selector_edit_plan": SurfaceBindingContract(
+        surface="selector_edit_plan",
+        complete_verdicts=frozenset({"edit_plan_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("documents", "formats", "ast_nodes", "edit_ops"),
+        collections=(
+            RecordShapeSpec(
+                collection="formats",
+                id_field="format_id",
+                identity_fields=("format_name",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_format_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="ast_nodes",
+                id_field="node_id",
+                identity_fields=("kind",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_ast_node_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="documents",
+                id_field="document_id",
+                identity_fields=("label", "format_name", "source_digest", "expected_digest"),
+                label_field="label",
+                ref_fields=(RefFieldSpec("format_id", "formats", required=True),),
+                identity_matches=(
+                    IdentityMatchSpec("format_name", "format_id", "formats", "format_name", required=True, normalize_case_ws=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("document_id", "label"),
+                        extra_allowed_terms=(
+                            "edit", "edits", "plan", "planned", "preview", "diff",
+                            "document", "documents", "format", "formats", "digest",
+                            "selector", "ast", "bound", "path", "paths", "changed",
+                            "unchanged", "remainder", "consent", "approved", "applied",
+                            "type", "types", "reconciled", "zero", "complete", "json",
+                            "toml", "csv", "xml", "ini", "atomic", "value", "values",
+                        ),
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_document_ids",
+            ),
+            RecordShapeSpec(
+                collection="edit_ops",
+                id_field="edit_id",
+                identity_fields=("operation",),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("operation", frozenset({"set", "insert", "delete", "append"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_edit_op_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="consent_records",
+                id_field="consent_id",
+                identity_fields=("plan_digest", "approver_id"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_consent_bound_ids",
+                check_label_iri_binding=False,
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
