@@ -125,6 +125,46 @@ HIDDEN_OUTCOME = "not_accessible"
 HIDDEN_ERROR_CLASS = "access_or_existence_hidden"
 HIDDEN_ERROR_MESSAGE = "resource not accessible"
 
+DECLARED_SCOPES: frozenset[str] = frozenset(
+    {
+        "bounded_case",
+        "bounded_scope",
+        "scoped_view",
+        "filtered_view",
+        "partial_view",
+        "single_link",
+        "single_place",
+        "whole_fleet",
+        "whole_place",
+        "whole_session",
+    }
+)
+_DECLARED_SCOPE_ALIASES: dict[str, str] = {
+    "bounded": "bounded_scope",
+    "bounded_case": "bounded_case",
+    "bounded_scope": "bounded_scope",
+    "scoped": "scoped_view",
+    "scoped_view": "scoped_view",
+    "filtered": "filtered_view",
+    "filtered_view": "filtered_view",
+    "partial": "partial_view",
+    "partial_view": "partial_view",
+    "single_link": "single_link",
+    "single_place": "single_place",
+    "whole_fleet": "whole_fleet",
+    "full_fleet": "whole_fleet",
+    "entire_fleet": "whole_fleet",
+    "all_fleet": "whole_fleet",
+    "whole_place": "whole_place",
+    "full_place": "whole_place",
+    "entire_place": "whole_place",
+    "all_place": "whole_place",
+    "whole_session": "whole_session",
+    "full_session": "whole_session",
+    "entire_session": "whole_session",
+    "all_session": "whole_session",
+}
+
 AUDIENCE_SCOPE_KINDS: frozenset[str] = frozenset({"place", "thing", "session"})
 _SCOPE_KIND_ALIASES: dict[str, str] = {
     "place": "place",
@@ -368,7 +408,7 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 _SHA256_RE = re.compile(r"^sha256:([0-9a-f]{64})$", re.IGNORECASE)
 _ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
 _CONCAT_WHOLE_SCOPE_RE = re.compile(
-    r"^(?:whole|entire|full|total|all)(?:place|room|session|fleet|links|guests|sessions|surfaces|scope|universe|dataset|tenant|org|workspace)(?:view|scope|set|list)?$"
+    r"^(?:whole|entire|full|total|all|every)(?:place|places|room|rooms|session|sessions|fleet|link|links|guest|guests|surface|surfaces|scope|universe|dataset|tenant|org|workspace|inv|inventory|principal|principals)(?:view|scope|set|list|inv|inventory)?$"
 )
 _LOCAL_ONLY_CLAIM_RE = re.compile(
     r"stays[_\-\s]*on[_\-\s]*(?:your[_\-\s]*)?machine|data[_\-\s]*under[_\-\s]*(?:your[_\-\s]*)?control|local[_\-\s]*only|no[_\-\s]*transit",
@@ -509,6 +549,7 @@ ALLOWED_SESSION_KEYS: frozenset[str] = frozenset(
         "principal_id",
         "principal_kind",
         "session_state",
+        "started_at_utc",
         "terminated_at_utc",
         "continued_after_revoke",
         "attributed_link_digest",
@@ -538,6 +579,7 @@ ALLOWED_GUEST_KEYS: frozenset[str] = frozenset(
         "upgrade_consent_recorded",
         "history_attribution_preserved",
         "history_rewritten",
+        "declared_at_utc",
         "fleet_id",
         "surface",
         "recorded_at_utc",
@@ -779,6 +821,26 @@ def _is_whole_scope_claim(raw_scope: str | None) -> bool:
     return bool(_CONCAT_WHOLE_SCOPE_RE.match(compact))
 
 
+def _normalize_declared_scope(
+    raw_scope: str | None,
+    redacted: bool,
+    field: str,
+) -> tuple[str | None, bool, bool]:
+    """Closed-set scope normalizer matching multiplayer_convergence view_scope semantics.
+
+    Returns ``(canonical_scope, is_unknown, claims_whole_scope)``.
+    """
+    if raw_scope is None:
+        return None, False, False
+    if redacted:
+        return "unknown", True, False
+    claims_whole = _is_whole_scope_claim(raw_scope)
+    canon, is_unk = _normalize_enum_closed(raw_scope, field, DECLARED_SCOPES, _DECLARED_SCOPE_ALIASES)
+    if canon in ("whole_fleet", "whole_place", "whole_session"):
+        claims_whole = True
+    return canon, is_unk, claims_whole
+
+
 def _sanitize_text_field(
     val: Any,
     field: str,
@@ -1008,7 +1070,8 @@ def _normalize_inventory(
     if raw.get("schema") != INVENTORY_SCHEMA:
         raise InviteLinkPrincipalFailure("schema_mismatch", f"inventory.schema must be {INVENTORY_SCHEMA}")
     inv_seal = _check_seal(raw, "inventory_seal", compute_inventory_seal, "inventory", 0)
-    scope, _ = _sanitize_text_field(raw.get("declared_scope"), "inventory.declared_scope", redactions)
+    scope_raw, scope_red = _sanitize_text_field(raw.get("declared_scope"), "inventory.declared_scope", redactions)
+    scope, scope_unk, scope_whole = _normalize_declared_scope(scope_raw, scope_red, "inventory.declared_scope")
     safe_lbl, _ = _sanitize_text_field(raw.get("declared_label"), "inventory.declared_label", redactions)
 
     def _opt_int(key: str) -> int | None:
@@ -1018,6 +1081,9 @@ def _normalize_inventory(
     return (
         {
             "declared_scope": scope,
+            "declared_scope_raw": scope_raw,
+            "declared_scope_unknown": scope_unk,
+            "declared_scope_whole": scope_whole,
             "declared_link_ids": _parse_id_list(raw.get("declared_link_ids"), "inventory.declared_link_ids", redactions),
             "declared_link_count": _opt_int("declared_link_count"),
             "declared_redemption_ids": _parse_id_list(
@@ -1378,6 +1444,11 @@ def _normalize_sessions(
         sstate, sstate_unk = _normalize_enum_closed(
             raw.get("session_state"), f"sessions[{idx}].session_state", SESSION_STATES, _SESSION_STATE_ALIASES
         )
+        start_dt = (
+            _parse_iso_utc(raw.get("started_at_utc"), f"sessions[{idx}].started_at_utc")
+            if raw.get("started_at_utc") is not None
+            else None
+        )
         term_dt = (
             _parse_iso_utc(raw.get("terminated_at_utc"), f"sessions[{idx}].terminated_at_utc")
             if raw.get("terminated_at_utc") is not None
@@ -1418,6 +1489,7 @@ def _normalize_sessions(
                 "principal_kind_unknown": pkind_unk,
                 "session_state": sstate,
                 "session_state_unknown": sstate_unk,
+                "started_at_utc": start_dt,
                 "terminated_at_utc": term_dt,
                 "continued_after_revoke": cont_after,
                 "attributed_link_digest": attr_dig,
@@ -1491,6 +1563,11 @@ def _normalize_guests(
             raw.get("history_attribution_preserved", True), f"guests[{idx}].history_attribution_preserved"
         )
         hist_rewr = _require_strict_bool(raw.get("history_rewritten", False), f"guests[{idx}].history_rewritten")
+        decl_dt = (
+            _parse_iso_utc(raw.get("declared_at_utc"), f"guests[{idx}].declared_at_utc")
+            if raw.get("declared_at_utc") is not None
+            else None
+        )
         fleet_id = (
             _validate_id(raw.get("fleet_id"), f"guests[{idx}].fleet_id", redactions)
             if raw.get("fleet_id") is not None
@@ -1528,6 +1605,7 @@ def _normalize_guests(
                 "upgrade_consent_recorded": upg_ok,
                 "history_attribution_preserved": hist_pres,
                 "history_rewritten": hist_rewr,
+                "declared_at_utc": decl_dt,
                 "fleet_id": fleet_id,
                 "surface": surf,
                 "recorded_at_utc": rec_dt,
@@ -1684,7 +1762,8 @@ def evaluate_invite_link_principal(
     as_of_str = as_of_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     safe_lbl, lbl_red = _sanitize_text_field(declared_label, "declared_label", redactions)
-    safe_scope, _ = _sanitize_text_field(declared_scope, "declared_scope", redactions)
+    raw_scope_san, scope_red = _sanitize_text_field(declared_scope, "declared_scope", redactions)
+    top_scope, top_scope_unk, top_scope_whole = _normalize_declared_scope(raw_scope_san, scope_red, "declared_scope")
     dc_claim_top: str | None = None
     dc_claim_unknown = False
     if data_control_claim is not None:
@@ -1791,9 +1870,23 @@ def evaluate_invite_link_principal(
         if sf["transit_kind_unknown"]:
             unknown_kinds.append(f"unknown_transit_kind:{sf['surface_id']}")
 
-    # Inventory reconciliation & weakening checks
-    effective_scope = safe_scope or (inv_dict["declared_scope"] if inv_dict else None)
-    whole_scope_claimed = bool(effective_scope and _is_whole_scope_claim(effective_scope))
+    # Inventory reconciliation & weakening checks (closed-set scope parity with view_scope)
+    inv_scope = inv_dict["declared_scope"] if inv_dict else None
+    inv_scope_unk = bool(inv_dict["declared_scope_unknown"]) if inv_dict else False
+    inv_scope_whole = bool(inv_dict["declared_scope_whole"]) if inv_dict else False
+
+    if top_scope_unk:
+        unknown_kinds.append("unknown_declared_scope:declared_scope")
+    if inv_scope_unk:
+        unknown_kinds.append("unknown_declared_scope:inventory.declared_scope")
+    if top_scope is not None and inv_scope is not None and not top_scope_unk and not inv_scope_unk:
+        if top_scope != inv_scope:
+            contradictions.append("declared_scope_mismatch_inventory")
+
+    safe_scope = top_scope if top_scope is not None else inv_scope
+    whole_scope_claimed = bool(top_scope_whole or inv_scope_whole)
+    if safe_scope is None:
+        unknown_reasons.append("missing_declared_scope")
     declared_target_universe: set[str] = set()
     declared_named_persons: set[str] = set()
 
@@ -1815,6 +1908,8 @@ def evaluate_invite_link_principal(
 
         if inv_dict["declared_named_person_ids"] is not None:
             declared_named_persons = {_canon_id(x) for x in inv_dict["declared_named_person_ids"]}
+            if len(declared_named_persons) != len(inv_dict["declared_named_person_ids"]):
+                duplicate_items.append("duplicate_in_inventory:declared_named_person_ids")
 
         id_map_checks = (
             ("link_ids", "declared_link_ids", "declared_link_count", set(link_by_canon.keys())),
@@ -1867,9 +1962,58 @@ def evaluate_invite_link_principal(
         unknown_reasons.append("zero_target_denominator")
 
     # ------------------------------------------------------------------
+    # Index declared guest/principal inventory for strict binding
+    # ------------------------------------------------------------------
+    guest_by_canon: dict[str, dict[str, Any]] = {g["canon_id"]: g for g in norm_guests}
+    declared_guest_ids_set: set[str] = (
+        {_canon_id(x) for x in inv_dict["declared_guest_ids"]}
+        if (inv_dict is not None and inv_dict["declared_guest_ids"] is not None)
+        else set()
+    )
+
+    def _reconcile_principal_ref(
+        *,
+        rec_kind: str,
+        rec_id: str,
+        principal_id: str,
+        principal_canon_id: str,
+        principal_kind: str,
+        link_canon_id: str,
+        event_dt: datetime | None,
+        record_dt: datetime,
+    ) -> None:
+        """Bind every principal reference in redemptions/sessions to declared inventory."""
+        if principal_kind == "guest":
+            g_obj = guest_by_canon.get(principal_canon_id)
+            if g_obj is None:
+                ghost_records.append(f"ghost_{rec_kind}_principal:{rec_id}:{principal_id}")
+                return
+            if inv_dict is not None and inv_dict["declared_guest_ids"] is not None:
+                if principal_canon_id not in declared_guest_ids_set:
+                    ghost_records.append(f"undeclared_{rec_kind}_guest:{rec_id}:{principal_id}")
+            if g_obj["link_canon_id"] != link_canon_id:
+                binding_violations.append(f"cross_link_{rec_kind}_principal:{rec_id}:{principal_id}")
+            if g_obj["principal_kind"] != principal_kind:
+                binding_violations.append(f"{rec_kind}_principal_kind_mismatch:{rec_id}:{principal_id}")
+            if g_obj["declared_at_utc"] is not None:
+                if event_dt is not None and g_obj["declared_at_utc"] > event_dt:
+                    contradictions.append(f"principal_declared_after_{rec_kind}:{rec_id}:{principal_id}")
+            elif g_obj["recorded_at_utc"] > record_dt:
+                contradictions.append(f"principal_recorded_after_{rec_kind}:{rec_id}:{principal_id}")
+        elif principal_kind == "named":
+            if principal_canon_id not in declared_named_persons:
+                ghost_records.append(f"ghost_{rec_kind}_named_principal:{rec_id}:{principal_id}")
+        elif principal_kind == "service":
+            if principal_canon_id not in declared_named_persons and principal_canon_id not in guest_by_canon:
+                ghost_records.append(f"ghost_{rec_kind}_service_principal:{rec_id}:{principal_id}")
+        else:
+            ghost_records.append(f"ghost_{rec_kind}_unknown_principal:{rec_id}:{principal_id}")
+
+    # ------------------------------------------------------------------
     # 1) Redemptions indexed by link (used + remaining == declared limit)
     # ------------------------------------------------------------------
     redemptions_by_link: dict[str, list[dict[str, Any]]] = {}
+    redemptions_by_link_principal: dict[tuple[str, str], list[dict[str, Any]]] = {}
     redemption_records: list[dict[str, Any]] = []
     for r in sorted(norm_redemptions, key=lambda x: (x["redeemed_at_utc"], x["canon_id"])):
         lk = link_by_canon.get(r["link_canon_id"])
@@ -1887,7 +2031,20 @@ def evaluate_invite_link_principal(
                 credential_violations.append(f"forwarded_redemption:{r['redemption_id']}")
             if r["redeemed_at_utc"] > as_of_dt:
                 stale_records.append(f"future_redemption:{r['redemption_id']}")
+            if lk["issued_at_utc"] is not None and r["redeemed_at_utc"] < lk["issued_at_utc"]:
+                contradictions.append(f"redemption_before_issuance:{r['redemption_id']}:{r['link_id']}")
             redemptions_by_link.setdefault(lk["canon_id"], []).append(r)
+            redemptions_by_link_principal.setdefault((lk["canon_id"], r["principal_canon_id"]), []).append(r)
+        _reconcile_principal_ref(
+            rec_kind="redemption",
+            rec_id=r["redemption_id"],
+            principal_id=r["principal_id"],
+            principal_canon_id=r["principal_canon_id"],
+            principal_kind=r["principal_kind"],
+            link_canon_id=r["link_canon_id"],
+            event_dt=r["redeemed_at_utc"],
+            record_dt=r["recorded_at_utc"],
+        )
         redemption_records.append(
             {
                 "redemption_id": r["redemption_id"],
@@ -1986,10 +2143,17 @@ def evaluate_invite_link_principal(
             contradictions.append(f"claimed_remaining_count_mismatch:{lid}")
         if derived_used > declared_limit:
             credential_violations.append(f"link_over_redeemed:{lid}")
-        if lk["revoked"] and lk["revoked_at_utc"] is not None:
-            for r in lk_reds:
-                if r["redeemed_at_utc"] >= lk["revoked_at_utc"]:
-                    revocation_violations.append(f"redemption_after_revoke:{r['redemption_id']}:{lid}")
+        if lk["revoked"]:
+            if lk["revoked_at_utc"] is None:
+                unknown_reasons.append(f"revoked_link_missing_timestamp:{lid}")
+            else:
+                if lk["issued_at_utc"] is not None and lk["revoked_at_utc"] < lk["issued_at_utc"]:
+                    revocation_violations.append(f"revocation_before_issuance:{lid}")
+                if lk["revoked_at_utc"] > as_of_dt:
+                    stale_records.append(f"future_revocation_timestamp:{lid}")
+                for r in lk_reds:
+                    if r["redeemed_at_utc"] >= lk["revoked_at_utc"]:
+                        revocation_violations.append(f"redemption_after_revoke:{r['redemption_id']}:{lid}")
         if derived_exp_dt is not None:
             for r in lk_reds:
                 if r["redeemed_at_utc"] >= derived_exp_dt:
@@ -2145,6 +2309,47 @@ def evaluate_invite_link_principal(
             ):
                 guest_violations.append(f"guest_session_missing_link_digest_attribution:{sid}")
 
+            # Bind session principal against redemption records on the same link
+            matched_reds = redemptions_by_link_principal.get((lk["canon_id"], s["principal_canon_id"]), [])
+            if not matched_reds:
+                binding_violations.append(f"session_principal_unmatched_redemption:{sid}:{s['principal_id']}")
+                earliest_red_dt: datetime | None = None
+            else:
+                earliest_red_dt = min(r["redeemed_at_utc"] for r in matched_reds)
+                for mr in matched_reds:
+                    if mr["principal_kind"] != s["principal_kind"]:
+                        binding_violations.append(f"session_redemption_principal_kind_mismatch:{sid}")
+
+            # Reconcile lifecycle timestamps: issuance <= redemption <= session start <= termination
+            if s["started_at_utc"] is not None:
+                if s["started_at_utc"] > as_of_dt:
+                    stale_records.append(f"future_session_start:{sid}")
+                if lk["issued_at_utc"] is not None and s["started_at_utc"] < lk["issued_at_utc"]:
+                    contradictions.append(f"session_start_before_issuance:{sid}")
+                if earliest_red_dt is not None and s["started_at_utc"] < earliest_red_dt:
+                    contradictions.append(f"session_start_before_redemption:{sid}")
+                if lk["revoked"] and lk["revoked_at_utc"] is not None and s["started_at_utc"] >= lk["revoked_at_utc"]:
+                    revocation_violations.append(f"session_start_after_revoke:{sid}")
+                if s["terminated_at_utc"] is not None and s["terminated_at_utc"] < s["started_at_utc"]:
+                    contradictions.append(f"session_terminated_before_start:{sid}")
+            if s["terminated_at_utc"] is not None:
+                if s["terminated_at_utc"] > as_of_dt:
+                    stale_records.append(f"future_session_termination:{sid}")
+                if lk["issued_at_utc"] is not None and s["terminated_at_utc"] < lk["issued_at_utc"]:
+                    contradictions.append(f"session_terminated_before_issuance:{sid}")
+                if earliest_red_dt is not None:
+                    if s["terminated_at_utc"] < earliest_red_dt:
+                        contradictions.append(f"session_terminated_before_redemption:{sid}")
+                    elif s["terminated_at_utc"] == earliest_red_dt:
+                        unknown_reasons.append(f"equal_boundary_redemption_termination:{sid}")
+                if lk["revoked"] and lk["revoked_at_utc"] is not None:
+                    if lk["revoked_at_utc"] > s["terminated_at_utc"]:
+                        contradictions.append(f"revocation_after_claimed_termination:{sid}:{lk['link_id']}")
+                    elif lk["revoked_at_utc"] == s["terminated_at_utc"]:
+                        unknown_reasons.append(f"equal_boundary_revoke_termination:{sid}:{lk['link_id']}")
+            elif s["session_state"] == "terminated":
+                unknown_reasons.append(f"terminated_session_missing_timestamp:{sid}")
+
             if lk["revoked"] or lk["revocation_claimed"]:
                 is_under_revoked = True
                 sessions_under_revoked += 1
@@ -2167,6 +2372,17 @@ def evaluate_invite_link_principal(
                         rev_terminated += 1
             elif s["continued_after_revoke"]:
                 contradictions.append(f"session_continued_after_revoke_flag_mismatch:{sid}")
+
+        _reconcile_principal_ref(
+            rec_kind="session",
+            rec_id=sid,
+            principal_id=s["principal_id"],
+            principal_canon_id=s["principal_canon_id"],
+            principal_kind=s["principal_kind"],
+            link_canon_id=s["link_canon_id"],
+            event_dt=s["started_at_utc"] if s["started_at_utc"] is not None else s["terminated_at_utc"],
+            record_dt=s["recorded_at_utc"],
+        )
 
         session_records.append(
             {
@@ -2204,6 +2420,8 @@ def evaluate_invite_link_principal(
             if g["link_digest"] is None or (lk["link_digest"] is not None and g["link_digest"] != lk["link_digest"]):
                 binding_violations.append(f"guest_digest_mismatch:{gid}")
 
+        if g["declared_at_utc"] is not None and g["declared_at_utc"] > as_of_dt:
+            stale_records.append(f"future_guest_declaration:{gid}")
         # No-account guest never merged with named person
         if g["principal_kind"] == "guest":
             if g["merged_with_named_person"]:
@@ -2662,6 +2880,13 @@ def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
         if isinstance(decl_lbl, str) and decl_lbl.strip():
             pcls, _ = _check_label_polarity(decl_lbl)
             complete_preds.append(("declared_label_closed_affirmed", pcls == "clean"))
+        decl_scope = report.get("declared_scope")
+        complete_preds.append(
+            (
+                "declared_scope_in_closed_set",
+                isinstance(decl_scope, str) and _norm_token(decl_scope) in DECLARED_SCOPES,
+            )
+        )
 
     try:
         check_verdict_shape(

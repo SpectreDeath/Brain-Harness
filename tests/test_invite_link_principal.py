@@ -476,13 +476,25 @@ def test_expiry_revocation_honesty_and_boundaries() -> None:
     assert rep_exp["verdict"] == ilp.VERDICT_BLOCKED
     assert any("expired_link_claimed_active" in v for v in rep_exp["expiry_violations"])
 
-    # Future-issued link -> unknown
+    # Future-issued link with pre-issuance redemption -> blocked (contradiction)
     src_fut = _base_complete_source()
     lk = dict(src_fut["links"][0])
     lk["issued_at_utc"] = "2026-12-30T15:00:00Z"
     lk["claimed_status"] = None
     src_fut["links"][0] = _seal(lk, ilp.compute_link_seal, "link_seal")
-    assert ilp.evaluate_invite_link_principal(**src_fut)["verdict"] == ilp.VERDICT_UNKNOWN
+    rep_fut = ilp.evaluate_invite_link_principal(**src_fut)
+    assert rep_fut["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("redemption_before_issuance" in c for c in rep_fut["contradictions"])
+    assert any("future_issued_link" in r for r in rep_fut["reasons"])
+
+    # Future-issued link without prior redemption/session -> unknown
+    src_fut_clean = _base_complete_source()
+    lk_f = _mk_link("lnk-3", DIG_L3, "place-a", issued_at="2026-12-30T15:00:00Z", claimed_status=None)
+    src_fut_clean["links"].append(lk_f)
+    _re_inv(src_fut_clean)
+    rep_fut_clean = ilp.evaluate_invite_link_principal(**src_fut_clean)
+    assert rep_fut_clean["verdict"] == ilp.VERDICT_UNKNOWN
+    assert any("future_issued_link:lnk-3" in r for r in rep_fut_clean["reasons"])
 
     # Declared expiry disagreeing with issued+ttl -> blocked
     src_de = _base_complete_source()
@@ -813,3 +825,277 @@ def test_negative_matrix_types_policy_secrets_forgery_and_bounds() -> None:
     ident["report_seal"] = ilp.compute_report_seal(ident)
     assert ilp.export_ilp_kg_triples(ident)["verification_mode"] == "seal_and_shape_only_not_source_rederived"
     assert ilp.project_to_policy_compile(ident, source=src)["policy_gate_pass"] is True
+
+
+# ---------------------------------------------------------------------------
+# PiRoam #8 Item 0 — Permanent negative tests for PiRoam #7 residuals
+# ---------------------------------------------------------------------------
+
+
+def test_item0_residual1_ghost_principal_binding() -> None:
+    # 1a. Redemption naming ghost principal with no guest record -> never complete
+    src_rg = _base_complete_source()
+    rd = dict(src_rg["redemptions"][0])
+    rd["principal_id"] = "guest-ghost"
+    src_rg["redemptions"][0] = _seal(rd, ilp.compute_redemption_seal, "redemption_seal")
+    rep_rg = ilp.evaluate_invite_link_principal(**src_rg)
+    assert rep_rg["verdict"] != ilp.VERDICT_COMPLETE
+    assert any("ghost_redemption_principal" in g for g in rep_rg["ghost_records"])
+
+    # 1b. Session naming ghost principal with no guest/redemption record -> never complete
+    src_sg = _base_complete_source()
+    ses = dict(src_sg["sessions"][0])
+    ses["principal_id"] = "guest-ghost"
+    src_sg["sessions"][0] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    rep_sg = ilp.evaluate_invite_link_principal(**src_sg)
+    assert rep_sg["verdict"] != ilp.VERDICT_COMPLETE
+    assert any("ghost_session_principal" in g for g in rep_sg["ghost_records"])
+
+    # 1c. Principal declared on another link (cross-link reference) -> blocked
+    src_xl = _base_complete_source()
+    rd = dict(src_xl["redemptions"][0])
+    rd["principal_id"] = "guest-2"  # belongs to lnk-2, used on lnk-1
+    src_xl["redemptions"][0] = _seal(rd, ilp.compute_redemption_seal, "redemption_seal")
+    rep_xl = ilp.evaluate_invite_link_principal(**src_xl)
+    assert rep_xl["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("cross_link_redemption_principal" in b for b in rep_xl["binding_violations"])
+
+    # 1d. Session principal != redemption principal on same link -> blocked
+    src_mm = _base_complete_source()
+    src_mm["guests"].append(_mk_guest("guest-3", "lnk-1", DIG_L1, identity_label="guest-3", action_count=1))
+    ses = dict(src_mm["sessions"][0])
+    ses["principal_id"] = "guest-3"
+    src_mm["sessions"][0] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    _re_inv(src_mm)
+    rep_mm = ilp.evaluate_invite_link_principal(**src_mm)
+    assert rep_mm["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("session_principal_unmatched_redemption" in b for b in rep_mm["binding_violations"])
+
+    # 1e. Principal declared after use (declared_at_utc > redeemed_at_utc) -> blocked
+    src_da = _base_complete_source()
+    g = dict(src_da["guests"][0])
+    g["declared_at_utc"] = "2026-12-30T10:45:00Z"  # after T_REDEEM (10:30:00Z)
+    src_da["guests"][0] = _seal(g, ilp.compute_guest_seal, "guest_seal")
+    rep_da = ilp.evaluate_invite_link_principal(**src_da)
+    assert rep_da["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("principal_declared_after_redemption" in c for c in rep_da["contradictions"])
+
+    # 1f. Principal recorded after redemption record (no declared_at_utc) -> blocked
+    src_ra = _base_complete_source()
+    g = dict(src_ra["guests"][0])
+    g["recorded_at_utc"] = "2026-12-30T11:58:00Z"  # after rdm-1 recorded_at_utc (11:55:00Z)
+    src_ra["guests"][0] = _seal(g, ilp.compute_guest_seal, "guest_seal")
+    rep_ra = ilp.evaluate_invite_link_principal(**src_ra)
+    assert rep_ra["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("principal_recorded_after_redemption" in c for c in rep_ra["contradictions"])
+
+    # 1g. Duplicate principal records padding guest/named inventory -> never complete
+    src_dp = _base_complete_source()
+    src_dp["guests"].append(copy.deepcopy(src_dp["guests"][0]))
+    _re_inv(src_dp)
+    rep_dp = ilp.evaluate_invite_link_principal(**src_dp)
+    assert rep_dp["verdict"] != ilp.VERDICT_COMPLETE
+    assert rep_dp["counts"]["duplicate_items_count"] >= 1
+
+    src_dn = _base_complete_source()
+    src_dn["inventory"] = _mk_inv(
+        src_dn["links"],
+        src_dn["redemptions"],
+        src_dn["sessions"],
+        src_dn["guests"],
+        src_dn["transit_surfaces"],
+        src_dn["inventory"]["declared_target_ids"],
+        named_persons=["subject-1", "SUBJECT_1"],
+        scope="bounded_case",
+    )
+    rep_dn = ilp.evaluate_invite_link_principal(**src_dn)
+    assert rep_dn["verdict"] != ilp.VERDICT_COMPLETE
+    assert any("declared_named_person_ids" in d for d in rep_dn["duplicate_items"])
+
+    # 1h. Ghost named principal reference -> unknown
+    src_gn = _base_complete_source()
+    rd = dict(src_gn["redemptions"][0])
+    rd["principal_id"] = "subject-ghost"
+    rd["principal_kind"] = "named"
+    src_gn["redemptions"][0] = _seal(rd, ilp.compute_redemption_seal, "redemption_seal")
+    rep_gn = ilp.evaluate_invite_link_principal(**src_gn)
+    assert rep_gn["verdict"] != ilp.VERDICT_COMPLETE
+    assert any("ghost_redemption_named_principal" in g for g in rep_gn["ghost_records"])
+
+    # 1i. Benign fully-bound principal with declared_at_utc <= redeemed_at_utc still completes
+    src_ok = _base_complete_source()
+    g0 = dict(src_ok["guests"][0])
+    g0["declared_at_utc"] = "2026-12-30T10:15:00Z"
+    src_ok["guests"][0] = _seal(g0, ilp.compute_guest_seal, "guest_seal")
+    assert ilp.evaluate_invite_link_principal(**src_ok)["verdict"] == ilp.VERDICT_COMPLETE
+
+
+def test_item0_residual2_temporal_order_binding() -> None:
+    # 2a. Session terminated before its redemption -> blocked
+    src_tr = _base_complete_source()
+    ses = dict(src_tr["sessions"][1])
+    ses["terminated_at_utc"] = "2026-12-30T10:20:00Z"  # before T_REDEEM (10:30:00Z)
+    src_tr["sessions"][1] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    rep_tr = ilp.evaluate_invite_link_principal(**src_tr)
+    assert rep_tr["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("session_terminated_before_redemption" in c for c in rep_tr["contradictions"])
+
+    # 2b. Redemption before issuance -> blocked
+    src_ri = _base_complete_source()
+    rd = dict(src_ri["redemptions"][0])
+    rd["redeemed_at_utc"] = "2026-12-30T09:30:00Z"  # before T_ISSUED (10:00:00Z)
+    src_ri["redemptions"][0] = _seal(rd, ilp.compute_redemption_seal, "redemption_seal")
+    rep_ri = ilp.evaluate_invite_link_principal(**src_ri)
+    assert rep_ri["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("redemption_before_issuance" in c for c in rep_ri["contradictions"])
+
+    # 2c. Termination before session start -> blocked
+    src_ts = _base_complete_source()
+    ses = dict(src_ts["sessions"][1])
+    ses["started_at_utc"] = "2026-12-30T10:40:00Z"
+    ses["terminated_at_utc"] = "2026-12-30T10:35:00Z"
+    src_ts["sessions"][1] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    rep_ts = ilp.evaluate_invite_link_principal(**src_ts)
+    assert rep_ts["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("session_terminated_before_start" in c for c in rep_ts["contradictions"])
+
+    # 2d. Revocation after claimed termination -> blocked
+    src_rt = _base_complete_source()
+    ses = dict(src_rt["sessions"][1])
+    ses["terminated_at_utc"] = "2026-12-30T10:50:00Z"  # before T_REVOKED (11:00:00Z)
+    src_rt["sessions"][1] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    rep_rt = ilp.evaluate_invite_link_principal(**src_rt)
+    assert rep_rt["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("revocation_after_claimed_termination" in c for c in rep_rt["contradictions"])
+
+    # 2e. Equal boundary revocation == termination -> unknown (ambiguous)
+    src_eq = _base_complete_source()
+    ses = dict(src_eq["sessions"][1])
+    ses["terminated_at_utc"] = T_REVOKED
+    src_eq["sessions"][1] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    rep_eq = ilp.evaluate_invite_link_principal(**src_eq)
+    assert rep_eq["verdict"] == ilp.VERDICT_UNKNOWN
+    assert any("equal_boundary_revoke_termination" in r for r in rep_eq["reasons"])
+
+    # 2f. Shuffled record order with contradictory timestamps still blocked
+    src_sh = _base_complete_source()
+    ses = dict(src_sh["sessions"][1])
+    ses["terminated_at_utc"] = "2026-12-30T10:15:00Z"
+    src_sh["sessions"][1] = _seal(ses, ilp.compute_session_seal, "session_seal")
+    src_sh["links"].reverse()
+    src_sh["redemptions"].reverse()
+    src_sh["sessions"].reverse()
+    assert ilp.evaluate_invite_link_principal(**src_sh)["verdict"] == ilp.VERDICT_BLOCKED
+
+    # 2g. Revoked link missing revoked_at_utc -> unknown
+    src_mr = _base_complete_source()
+    lk = dict(src_mr["links"][1])
+    lk["revoked_at_utc"] = None
+    src_mr["links"][1] = _seal(lk, ilp.compute_link_seal, "link_seal")
+    rep_mr = ilp.evaluate_invite_link_principal(**src_mr)
+    assert rep_mr["verdict"] == ilp.VERDICT_UNKNOWN
+    assert any("revoked_link_missing_timestamp" in r for r in rep_mr["reasons"])
+
+    # 2h. Benign correctly-ordered timestamps including started_at_utc in any list order complete
+    src_ok = _base_complete_source()
+    s0 = dict(src_ok["sessions"][0])
+    s0["started_at_utc"] = "2026-12-30T10:31:00Z"
+    src_ok["sessions"][0] = _seal(s0, ilp.compute_session_seal, "session_seal")
+    s1 = dict(src_ok["sessions"][1])
+    s1["started_at_utc"] = "2026-12-30T10:32:00Z"
+    s1["terminated_at_utc"] = T_TERM
+    src_ok["sessions"][1] = _seal(s1, ilp.compute_session_seal, "session_seal")
+    src_ok["links"].reverse()
+    src_ok["redemptions"].reverse()
+    src_ok["sessions"].reverse()
+    assert ilp.evaluate_invite_link_principal(**src_ok)["verdict"] == ilp.VERDICT_COMPLETE
+
+
+@pytest.mark.parametrize(
+    "bad_scope",
+    [
+        "banana",
+        "alllinks",
+        "entireplace",
+        "WHOLE-INVENTORY",
+        "full_universe_set",
+        "custom_scope_xyz",
+    ],
+)
+def test_item0_residual3_unknown_declared_scope_never_completes(bad_scope: str) -> None:
+    src = _base_complete_source()
+    src["declared_scope"] = bad_scope
+    src["inventory"] = _mk_inv(
+        src["links"],
+        src["redemptions"],
+        src["sessions"],
+        src["guests"],
+        src["transit_surfaces"],
+        src["inventory"]["declared_target_ids"],
+        scope=bad_scope,
+    )
+    rep = ilp.evaluate_invite_link_principal(**src)
+    assert rep["verdict"] != ilp.VERDICT_COMPLETE
+    assert any("unknown_declared_scope" in u for u in rep["unknown_kinds"])
+
+
+def test_item0_residual3_scope_mismatch_whole_scope_subset_and_benign_complete() -> None:
+    # Whole-scope label over shrunk/partial inventory vs reference_inventory -> blocked
+    src_sub = _base_complete_source()
+    src_sub["declared_scope"] = "WHOLE-FLEET"
+    src_sub["inventory"] = _mk_inv(
+        src_sub["links"],
+        src_sub["redemptions"],
+        src_sub["sessions"],
+        src_sub["guests"],
+        src_sub["transit_surfaces"],
+        src_sub["inventory"]["declared_target_ids"],
+        scope="whole_fleet",
+    )
+    src_sub["reference_inventory"] = {"link_ids": ["lnk-1", "lnk-2", "lnk-3"]}
+    rep_sub = ilp.evaluate_invite_link_principal(**src_sub)
+    assert rep_sub["verdict"] == ilp.VERDICT_BLOCKED
+    assert any("subset_presented_as_whole_scope" in r for r in rep_sub["reasons"])
+
+    # Mismatch between top-level and inventory scope -> blocked
+    src_mm = _base_complete_source()
+    src_mm["declared_scope"] = "whole_fleet"
+    rep_mm = ilp.evaluate_invite_link_principal(**src_mm)
+    assert rep_mm["verdict"] == ilp.VERDICT_BLOCKED
+    assert "declared_scope_mismatch_inventory" in rep_mm["contradictions"]
+
+    # Forged resealed report with declared_scope="banana" rejected by shared verdict_shape_guard
+    rep_ok = ilp.evaluate_invite_link_principal(**_base_complete_source())
+    forged = copy.deepcopy(rep_ok)
+    forged["declared_scope"] = "banana"
+    forged["report_seal"] = ilp.compute_report_seal(forged)
+    with pytest.raises(ilp.InviteLinkPrincipalFailure):
+        ilp.export_ilp_kg_triples(forged)
+
+    # Benign case/separator alias over reconciled full inventory still completes
+    src_ok = _base_complete_source()
+    src_ok["declared_scope"] = "Bounded-Case"
+    src_ok["inventory"] = _mk_inv(
+        src_ok["links"],
+        src_ok["redemptions"],
+        src_ok["sessions"],
+        src_ok["guests"],
+        src_ok["transit_surfaces"],
+        src_ok["inventory"]["declared_target_ids"],
+        scope="bounded_case",
+    )
+    assert ilp.evaluate_invite_link_principal(**src_ok)["verdict"] == ilp.VERDICT_COMPLETE
+
+    # Benign whole_fleet over reconciled full inventory still completes
+    src_wf = _base_complete_source()
+    src_wf["declared_scope"] = "whole_fleet"
+    src_wf["inventory"] = _mk_inv(
+        src_wf["links"],
+        src_wf["redemptions"],
+        src_wf["sessions"],
+        src_wf["guests"],
+        src_wf["transit_surfaces"],
+        src_wf["inventory"]["declared_target_ids"],
+        scope="whole_fleet",
+    )
+    assert ilp.evaluate_invite_link_principal(**src_wf)["verdict"] == ilp.VERDICT_COMPLETE
