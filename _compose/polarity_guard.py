@@ -926,6 +926,9 @@ _ROLE_VOCAB: dict[str, frozenset[str]] = {
             "blocking",
             "blocks",
             "recorded",
+            "payload",
+            "conforms",
+            "inferred",
         }
     ),
 }
@@ -1162,6 +1165,7 @@ _NEG_CLAUSE_EXTRA_VOCAB: frozenset[str] = frozenset(
         "declared",
         "runtime",
         "kg",
+        "conform",
     }
 )
 

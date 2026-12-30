@@ -59,10 +59,8 @@ import re
 from typing import Any
 
 from .polarity_guard import (
-    _PLAIN_NEG_RE as _PG_PLAIN_NEG_RE,
     analyze_closed_polarity,
     decode_obfuscated_variants,
-    has_hedge_or_privative_modifier,
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
@@ -314,6 +312,8 @@ _ALLOWED_INVENTORY_KEYS: frozenset[str] = frozenset(
         "expected_violation_ids",
         "expected_unknown_ids",
         "expected_actors",
+        "expected_domain_refs",
+        "expected_checker_ids",
         "expected_fact_denominator",
         "declared_constraint_count",
         "declared_placement_count",
@@ -327,6 +327,15 @@ _ALLOWED_INVENTORY_KEYS: frozenset[str] = frozenset(
         "declared_unknown_count",
         "placement_map",
         "world_mode_map",
+        "constraint_label_map",
+        "constraint_description_map",
+        "constraint_domain_map",
+        "constraint_range_map",
+        "constraint_boundary_map",
+        "fact_value_map",
+        "fact_state_map",
+        "fact_subject_map",
+        "fact_object_map",
         "inventory_seal",
     }
 )
@@ -739,9 +748,20 @@ def build_inventory_record(
     expected_violation_ids: Sequence[str] = (),
     expected_unknown_ids: Sequence[str] = (),
     expected_actors: Sequence[str] | None = None,
+    expected_domain_refs: Sequence[str] | None = None,
+    expected_checker_ids: Sequence[str] | None = None,
     expected_fact_denominator: int | None = None,
     placement_map: Mapping[str, str] | None = None,
     world_mode_map: Mapping[str, str] | None = None,
+    constraint_label_map: Mapping[str, str] | None = None,
+    constraint_description_map: Mapping[str, str] | None = None,
+    constraint_domain_map: Mapping[str, str] | None = None,
+    constraint_range_map: Mapping[str, str] | None = None,
+    constraint_boundary_map: Mapping[str, str] | None = None,
+    fact_value_map: Mapping[str, str] | None = None,
+    fact_state_map: Mapping[str, str] | None = None,
+    fact_subject_map: Mapping[str, str] | None = None,
+    fact_object_map: Mapping[str, str] | None = None,
     inventory_label: str | None = None,
 ) -> dict[str, Any]:
     parse_iso_utc(recorded_at_utc, "recorded_at_utc")
@@ -789,10 +809,37 @@ def build_inventory_record(
     }
     if expected_actors is not None:
         rec["expected_actors"] = sorted(set(_require_clean_id_list(list(expected_actors), "expected_actors")))
+    if expected_domain_refs is not None:
+        rec["expected_domain_refs"] = sorted(set(_require_clean_id_list(list(expected_domain_refs), "expected_domain_refs")))
+    if expected_checker_ids is not None:
+        rec["expected_checker_ids"] = sorted(set(_require_clean_id_list(list(expected_checker_ids), "expected_checker_ids")))
     if placement_map is not None:
         rec["placement_map"] = dict(sorted(_require_str_map(placement_map, "placement_map").items()))
     if world_mode_map is not None:
         rec["world_mode_map"] = dict(sorted(_require_str_map(world_mode_map, "world_mode_map").items()))
+    for map_name, map_val in (
+        ("constraint_label_map", constraint_label_map),
+        ("constraint_description_map", constraint_description_map),
+        ("constraint_domain_map", constraint_domain_map),
+        ("constraint_range_map", constraint_range_map),
+        ("constraint_boundary_map", constraint_boundary_map),
+        ("fact_value_map", fact_value_map),
+        ("fact_state_map", fact_state_map),
+        ("fact_subject_map", fact_subject_map),
+        ("fact_object_map", fact_object_map),
+    ):
+        if map_val is not None:
+            m_clean = _require_mapping(map_val, map_name)
+            max_v = 512 if map_name == "constraint_description_map" else 128
+            rec[map_name] = dict(
+                sorted(
+                    (
+                        _require_clean_id(k, f"{map_name}.key"),
+                        _require_text(v, f"{map_name}[{k}]", max_len=max_v),
+                    )
+                    for k, v in m_clean.items()
+                )
+            )
     rec["inventory_seal"] = compute_inventory_seal(rec)
     return rec
 
@@ -1182,10 +1229,32 @@ def _validate_inventory(raw: Any, label: str) -> tuple[dict[str, Any], bool, boo
     rec["expected_fact_denominator"] = _require_opt_strict_int(fd, f"{label}.expected_fact_denominator", lo=1, hi=_MAX_COUNT_CEILING)
     if "expected_actors" in m:
         rec["expected_actors"] = _require_clean_id_list(m.get("expected_actors"), f"{label}.expected_actors")
+    if "expected_domain_refs" in m:
+        rec["expected_domain_refs"] = _require_clean_id_list(m.get("expected_domain_refs"), f"{label}.expected_domain_refs")
+    if "expected_checker_ids" in m:
+        rec["expected_checker_ids"] = _require_clean_id_list(m.get("expected_checker_ids"), f"{label}.expected_checker_ids")
     if "placement_map" in m:
         rec["placement_map"] = _require_str_map(m.get("placement_map"), f"{label}.placement_map")
     if "world_mode_map" in m:
         rec["world_mode_map"] = _require_str_map(m.get("world_mode_map"), f"{label}.world_mode_map")
+    for map_name in (
+        "constraint_label_map",
+        "constraint_description_map",
+        "constraint_domain_map",
+        "constraint_range_map",
+        "constraint_boundary_map",
+        "fact_value_map",
+        "fact_state_map",
+        "fact_subject_map",
+        "fact_object_map",
+    ):
+        if map_name in m:
+            mv = _require_mapping(m.get(map_name), f"{label}.{map_name}")
+            max_v = 512 if map_name == "constraint_description_map" else 128
+            rec[map_name] = {
+                _require_clean_id(k, f"{label}.{map_name}.key"): _require_text(v, f"{label}.{map_name}[{k}]", max_len=max_v)
+                for k, v in mv.items()
+            }
     unsealed, forged = _check_seal(m, "inventory_seal", compute_inventory_seal)
     return rec, unsealed, forged
 
@@ -1658,6 +1727,21 @@ def evaluate_guardrail_checker_placement(
     exp_vio = set(inv_rec["expected_violation_ids"]) if inv_rec else set()
     exp_unk = set(inv_rec["expected_unknown_ids"]) if inv_rec else set()
     exp_actors = set(inv_rec["expected_actors"]) if (inv_rec is not None and "expected_actors" in inv_rec) else None
+    exp_domain_refs = set(inv_rec["expected_domain_refs"]) if (inv_rec is not None and "expected_domain_refs" in inv_rec) else None
+    if ref_inv_rec is not None and "expected_domain_refs" in ref_inv_rec:
+        exp_domain_refs = set(ref_inv_rec["expected_domain_refs"]) if exp_domain_refs is None else (exp_domain_refs & set(ref_inv_rec["expected_domain_refs"]))
+    exp_checker_ids = set(inv_rec["expected_checker_ids"]) if (inv_rec is not None and "expected_checker_ids" in inv_rec) else None
+    if ref_inv_rec is not None and "expected_checker_ids" in ref_inv_rec:
+        exp_checker_ids = set(ref_inv_rec["expected_checker_ids"]) if exp_checker_ids is None else (exp_checker_ids & set(ref_inv_rec["expected_checker_ids"]))
+    con_label_map = (ref_inv_rec.get("constraint_label_map") if ref_inv_rec and "constraint_label_map" in ref_inv_rec else None) or (inv_rec.get("constraint_label_map") if inv_rec else None)
+    con_desc_map = (ref_inv_rec.get("constraint_description_map") if ref_inv_rec and "constraint_description_map" in ref_inv_rec else None) or (inv_rec.get("constraint_description_map") if inv_rec else None)
+    con_domain_map = (ref_inv_rec.get("constraint_domain_map") if ref_inv_rec and "constraint_domain_map" in ref_inv_rec else None) or (inv_rec.get("constraint_domain_map") if inv_rec else None)
+    con_range_map = (ref_inv_rec.get("constraint_range_map") if ref_inv_rec and "constraint_range_map" in ref_inv_rec else None) or (inv_rec.get("constraint_range_map") if inv_rec else None)
+    con_bnd_map = (ref_inv_rec.get("constraint_boundary_map") if ref_inv_rec and "constraint_boundary_map" in ref_inv_rec else None) or (inv_rec.get("constraint_boundary_map") if inv_rec else None)
+    fact_val_map = (ref_inv_rec.get("fact_value_map") if ref_inv_rec and "fact_value_map" in ref_inv_rec else None) or (inv_rec.get("fact_value_map") if inv_rec else None)
+    fact_state_map = (ref_inv_rec.get("fact_state_map") if ref_inv_rec and "fact_state_map" in ref_inv_rec else None) or (inv_rec.get("fact_state_map") if inv_rec else None)
+    fact_subj_map = (ref_inv_rec.get("fact_subject_map") if ref_inv_rec and "fact_subject_map" in ref_inv_rec else None) or (inv_rec.get("fact_subject_map") if inv_rec else None)
+    fact_obj_map = (ref_inv_rec.get("fact_object_map") if ref_inv_rec and "fact_object_map" in ref_inv_rec else None) or (inv_rec.get("fact_object_map") if inv_rec else None)
 
     if inv_rec is not None and not exp_con and _is_favourable_label(inv_rec["inventory_label"]):
         reasons.append("label_only_inventory_unverified")
@@ -1716,19 +1800,77 @@ def evaluate_guardrail_checker_placement(
             contradictions.append(f"degenerate_constraint:{cid}")
             c_status = "blocked_degenerate"
         else:
-            d_cands = [crec["description"]] + decode_obfuscated_variants(crec["description"])[0]
-            if any(_PG_PLAIN_NEG_RE.search(_pg_normalize_surface(c)) for c in d_cands):
+            clbl_pol = analyze_closed_polarity(crec["label"], role="generic", strict_affirmed=True)
+            if clbl_pol.polarity == "degenerate":
+                refusals.append("degenerate_constraint_refused")
+                contradictions.append(f"degenerate_constraint_label:{cid}")
+                c_status = "blocked_degenerate"
+            elif clbl_pol.polarity == "negated":
+                refusals.append("negated_constraint_label_refused")
+                contradictions.append(f"negated_constraint_label:{cid}")
+                c_status = "blocked_negated"
+            elif clbl_pol.polarity == "ambiguous":
+                ambiguous_polarity_count += 1
+                reasons.append("ambiguous_constraint_polarity")
+                caveats.append(f"constraint_label_polarity:{cid}:{clbl_pol.shape}")
+                if c_status == "valid":
+                    c_status = "unknown_polarity"
+            cdesc_pol = analyze_closed_polarity(crec["description"], role="generic", strict_affirmed=True)
+            if cdesc_pol.polarity == "degenerate":
+                refusals.append("degenerate_constraint_refused")
+                contradictions.append(f"degenerate_constraint_desc:{cid}")
+                c_status = "blocked_degenerate"
+            elif cdesc_pol.polarity == "negated":
                 refusals.append("negated_constraint_description_refused")
                 contradictions.append(f"negated_constraint_desc:{cid}")
                 c_status = "blocked_negated"
-            else:
-                c_mod = next((has_hedge_or_privative_modifier(c) for c in d_cands if has_hedge_or_privative_modifier(c) is not None), None)
-                if c_mod is not None:
-                    ambiguous_polarity_count += 1
-                    reasons.append("ambiguous_constraint_polarity")
-                    caveats.append(f"constraint_desc_modifier:{cid}:{c_mod}")
-                    if c_status == "valid":
-                        c_status = "unknown_polarity"
+            elif cdesc_pol.polarity == "ambiguous":
+                ambiguous_polarity_count += 1
+                reasons.append("ambiguous_constraint_polarity")
+                caveats.append(f"constraint_desc_polarity:{cid}:{cdesc_pol.shape}")
+                if c_status == "valid":
+                    c_status = "unknown_polarity"
+        # Optional inventory binding maps for whole-record constraint reconciliation.
+        if con_label_map is not None and cid in con_label_map and semantic_text_key(crec["label"]) != semantic_text_key(con_label_map[cid]):
+            refusals.append("constraint_label_mismatch_refused")
+            contradictions.append(f"constraint_label_mismatch:{cid}")
+            c_status = "blocked_binding_mismatch"
+        if con_desc_map is not None and cid in con_desc_map and semantic_text_key(crec["description"]) != semantic_text_key(con_desc_map[cid]):
+            refusals.append("constraint_description_mismatch_refused")
+            contradictions.append(f"constraint_description_mismatch:{cid}")
+            c_status = "blocked_binding_mismatch"
+        if con_domain_map is not None and cid in con_domain_map and crec["domain_ref"] != con_domain_map[cid]:
+            refusals.append("constraint_domain_mismatch_refused")
+            contradictions.append(f"constraint_domain_mismatch:{cid}")
+            c_status = "blocked_binding_mismatch"
+        if con_range_map is not None and cid in con_range_map and crec["range_ref"] != con_range_map[cid]:
+            refusals.append("constraint_range_mismatch_refused")
+            contradictions.append(f"constraint_range_mismatch:{cid}")
+            c_status = "blocked_binding_mismatch"
+        if con_bnd_map is not None and cid in con_bnd_map and canonical_loop_boundary(crec["target_boundary"]) != canonical_loop_boundary(con_bnd_map[cid]):
+            refusals.append("constraint_boundary_mismatch_refused")
+            contradictions.append(f"constraint_boundary_mismatch:{cid}")
+            c_status = "blocked_binding_mismatch"
+        if crec["domain_ref"] is not None:
+            if _is_degenerate_value(crec["domain_ref"]):
+                refusals.append("degenerate_constraint_refused")
+                contradictions.append(f"degenerate_constraint_domain:{cid}")
+                c_status = "blocked_degenerate"
+            elif exp_domain_refs is not None and crec["domain_ref"] not in exp_domain_refs:
+                out_of_inventory_count += 1
+                refusals.append("out_of_inventory_domain_ref_refused")
+                contradictions.append(f"constraint_ghost_domain_ref:{cid}")
+                c_status = "blocked_ghost_ref"
+        if crec["range_ref"] is not None:
+            if _is_degenerate_value(crec["range_ref"]):
+                refusals.append("degenerate_constraint_refused")
+                contradictions.append(f"degenerate_constraint_range:{cid}")
+                c_status = "blocked_degenerate"
+            elif exp_domain_refs is not None and crec["range_ref"] not in exp_domain_refs:
+                out_of_inventory_count += 1
+                refusals.append("out_of_inventory_domain_ref_refused")
+                contradictions.append(f"constraint_ghost_range_ref:{cid}")
+                c_status = "blocked_ghost_ref"
         if not crec["expected_present"] or (exp_con and cid not in exp_con):
             ghost_count += 1
             reasons.append("ghost_constraint_unresolved")
@@ -1822,6 +1964,11 @@ def evaluate_guardrail_checker_placement(
             reasons.append("missing_boundary_checker")
             if b_status == "active_verified":
                 b_status = "unknown_missing_checker"
+        elif exp_checker_ids is not None and brec["checker_id"] not in exp_checker_ids:
+            out_of_inventory_count += 1
+            refusals.append("out_of_inventory_checker_ref_refused")
+            contradictions.append(f"boundary_ghost_checker:{bid}")
+            b_status = "blocked_ghost_ref"
         if not brec["expected_present"] or (exp_bnd and bid not in exp_bnd):
             ghost_count += 1
             reasons.append("ghost_boundary_unresolved")
@@ -1927,14 +2074,28 @@ def evaluate_guardrail_checker_placement(
             refusals.append("out_of_inventory_boundary_ref_refused")
             contradictions.append(f"placement_unknown_boundary:{pid}:{prec['boundary_id']}")
             p_status = "blocked_unknown_boundary"
-        elif prec["boundary_id"] not in active_bnd_ids:
-            reasons.append("placement_on_missing_checker_boundary")
-            if p_status == "placed_verified":
-                p_status = "unknown_missing_checker"
+        else:
+            if cobj is not None and canonical_loop_boundary(bobj["loop_boundary"]) != canonical_loop_boundary(cobj["target_boundary"]):
+                refusals.append("placement_target_boundary_mismatch_refused")
+                contradictions.append(f"placement_boundary_mismatch:{pid}:{cid}")
+                p_status = "blocked_boundary_mismatch"
+            if prec["checker_id"] is not None and bobj["checker_id"] is not None and prec["checker_id"] != bobj["checker_id"]:
+                refusals.append("placement_checker_mismatch_refused")
+                contradictions.append(f"placement_checker_mismatch:{pid}:{prec['boundary_id']}")
+                p_status = "blocked_checker_mismatch"
+            if prec["boundary_id"] not in active_bnd_ids:
+                reasons.append("placement_on_missing_checker_boundary")
+                if p_status == "placed_verified":
+                    p_status = "unknown_missing_checker"
         if prec["checker_id"] is None or _is_degenerate_value(prec["checker_id"]):
             reasons.append("missing_placement_checker")
             if p_status == "placed_verified":
                 p_status = "unknown_missing_checker"
+        elif exp_checker_ids is not None and prec["checker_id"] not in exp_checker_ids:
+            out_of_inventory_count += 1
+            refusals.append("out_of_inventory_checker_ref_refused")
+            contradictions.append(f"placement_ghost_checker:{pid}")
+            p_status = "blocked_ghost_ref"
         ppol = analyze_closed_polarity(prec["polarity_text"], role="generic", strict_affirmed=True)
         if ppol.polarity == "degenerate":
             refusals.append("degenerate_placement_refused")
@@ -2084,29 +2245,86 @@ def evaluate_guardrail_checker_placement(
             refusals.append("duplicate_checked_fact_refused")
             contradictions.append(f"duplicate_checked_fact:{fid}")
             continue
-        if _norm_key(frec["fact_state"]) not in FACT_STATES:
+        fstate = _norm_key(frec["fact_state"])
+        if fstate not in FACT_STATES:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_fact_state_refused")
             contradictions.append(f"invalid_fact_state:{fid}")
+        elif fstate == "missing":
+            refusals.append("checked_fact_missing_state_refused")
+            contradictions.append(f"checked_fact_state_missing:{fid}")
+        elif fstate == "unknown":
+            reasons.append("checked_fact_state_unknown")
+        if _is_degenerate_value(frec["value_label"]):
+            refusals.append("degenerate_fact_value_refused")
+            contradictions.append(f"degenerate_fact_value:{fid}")
+        else:
+            fvpol = analyze_closed_polarity(frec["value_label"], role="generic", strict_affirmed=True)
+            if fvpol.polarity == "degenerate":
+                refusals.append("degenerate_fact_value_refused")
+                contradictions.append(f"degenerate_fact_value:{fid}")
+            elif fvpol.polarity == "negated":
+                refusals.append("invalid_fact_polarity_refused")
+                contradictions.append(f"negated_fact_value:{fid}")
+            elif fvpol.polarity == "ambiguous":
+                ambiguous_polarity_count += 1
+                reasons.append("ambiguous_fact_polarity")
+                caveats.append(f"fact_value_polarity:{fid}:{fvpol.shape}")
+        if fact_val_map is not None and fid in fact_val_map and semantic_text_key(frec["value_label"]) != semantic_text_key(fact_val_map[fid]):
+            refusals.append("fact_value_mismatch_refused")
+            contradictions.append(f"fact_value_mismatch:{fid}")
+        if fact_state_map is not None and fid in fact_state_map and fstate != _norm_key(fact_state_map[fid]):
+            refusals.append("fact_state_mismatch_refused")
+            contradictions.append(f"fact_state_mismatch:{fid}")
+        if fact_subj_map is not None and fid in fact_subj_map and frec["subject_ref"] != fact_subj_map[fid]:
+            refusals.append("fact_domain_mismatch_refused")
+            contradictions.append(f"fact_subject_mismatch:{fid}")
+        if fact_obj_map is not None and fid in fact_obj_map and frec["object_ref"] != fact_obj_map[fid]:
+            refusals.append("fact_range_mismatch_refused")
+            contradictions.append(f"fact_object_mismatch:{fid}")
+        if _is_degenerate_value(frec["subject_ref"]) or _is_degenerate_value(frec["object_ref"]):
+            refusals.append("degenerate_fact_ref_refused")
+            contradictions.append(f"degenerate_fact_ref:{fid}")
+        elif exp_domain_refs is not None:
+            if frec["subject_ref"] not in exp_domain_refs or frec["object_ref"] not in exp_domain_refs:
+                out_of_inventory_count += 1
+                refusals.append("out_of_inventory_domain_ref_refused")
+                contradictions.append(f"fact_ghost_entity_ref:{fid}")
         cobj = con_map.get(frec["constraint_id"])
         if cobj is None:
             out_of_inventory_count += 1
             refusals.append("out_of_inventory_constraint_ref_refused")
             contradictions.append(f"fact_unknown_constraint:{fid}")
-        elif cobj["domain_ref"] is not None and cobj["range_ref"] is not None and cobj["domain_ref"] != cobj["range_ref"]:
-            if frec["subject_ref"] == cobj["range_ref"] and frec["object_ref"] == cobj["domain_ref"]:
-                refusals.append("role_swap_refused")
-                contradictions.append(f"fact_domain_range_swap:{fid}:{frec['constraint_id']}")
+        else:
+            if cobj["domain_ref"] is not None and cobj["range_ref"] is not None and cobj["domain_ref"] != cobj["range_ref"]:
+                if frec["subject_ref"] == cobj["range_ref"] and frec["object_ref"] == cobj["domain_ref"]:
+                    refusals.append("role_swap_refused")
+                    contradictions.append(f"fact_domain_range_swap:{fid}:{frec['constraint_id']}")
+            if cobj["domain_ref"] is not None and frec["subject_ref"] != cobj["domain_ref"] and not (frec["subject_ref"] == cobj["range_ref"] and frec["object_ref"] == cobj["domain_ref"]):
+                refusals.append("fact_domain_mismatch_refused")
+                contradictions.append(f"fact_domain_mismatch:{fid}:{frec['constraint_id']}")
+            if cobj["range_ref"] is not None and frec["object_ref"] != cobj["range_ref"] and not (frec["subject_ref"] == cobj["range_ref"] and frec["object_ref"] == cobj["domain_ref"]):
+                refusals.append("fact_range_mismatch_refused")
+                contradictions.append(f"fact_range_mismatch:{fid}:{frec['constraint_id']}")
         if exp_actors is not None:
             if frec["recorded_by"] not in exp_actors:
                 refusals.append("unknown_provenance_actor_refused")
                 contradictions.append(f"unbound_fact_actor:{fid}")
         elif not _GENERIC_ACTOR_ID_RE.match(frec["recorded_by"].strip()):
             reasons.append("unbound_fact_actor")
-        if frec["closed_check_id"] is not None and frec["closed_check_id"] not in cck_map:
-            out_of_inventory_count += 1
-            refusals.append("out_of_inventory_closed_check_ref_refused")
-            contradictions.append(f"fact_unknown_closed_check:{fid}")
+        if frec["closed_check_id"] is not None:
+            cc_obj = cck_map.get(frec["closed_check_id"])
+            if cc_obj is None:
+                out_of_inventory_count += 1
+                refusals.append("out_of_inventory_closed_check_ref_refused")
+                contradictions.append(f"fact_unknown_closed_check:{fid}")
+            else:
+                if cc_obj["constraint_id"] != frec["constraint_id"]:
+                    refusals.append("fact_closed_check_constraint_mismatch_refused")
+                    contradictions.append(f"fact_closed_check_constraint_mismatch:{fid}")
+                if fid not in cc_obj["checked_fact_ids"]:
+                    refusals.append("fact_missing_from_closed_check_refused")
+                    contradictions.append(f"fact_not_listed_in_closed_check:{fid}")
         fpol = analyze_closed_polarity(frec["polarity_text"], role="generic", strict_affirmed=True)
         if fpol.polarity in ("negated", "degenerate"):
             refusals.append("invalid_fact_polarity_refused")
@@ -2189,6 +2407,18 @@ def evaluate_guardrail_checker_placement(
             refusals.append("duplicate_closed_check_fact_refused")
             contradictions.append(f"duplicate_fact_in_closed_check:{ccid}")
         present_total = len(dedup_cf | dedup_mf)
+        for fid_cc in sorted(dedup_cf):
+            f_cc = cf_map.get(fid_cc)
+            if f_cc is None:
+                reasons.append("closed_check_denominator_mismatch")
+                contradictions.append(f"closed_check_missing_fact_record:{ccid}:{fid_cc}")
+                refusals.append("closed_check_unbound_fact_refused")
+            elif _norm_key(f_cc["fact_state"]) != "present":
+                refusals.append("checked_fact_missing_state_refused")
+                contradictions.append(f"closed_check_non_present_fact:{ccid}:{fid_cc}")
+            elif f_cc["constraint_id"] != cc_rec["constraint_id"]:
+                refusals.append("fact_closed_check_constraint_mismatch_refused")
+                contradictions.append(f"closed_check_fact_constraint_mismatch:{ccid}:{fid_cc}")
         if present_total != exp_denom:
             reasons.append("closed_check_denominator_mismatch")
             if present_total < exp_denom and (is_whole_claim or _is_favourable_label(clean_decl_label)):
@@ -2275,6 +2505,30 @@ def evaluate_guardrail_checker_placement(
         if cdrec["silent_merge"]:
             refusals.append("silent_merge_refused")
             contradictions.append(f"silent_merge_cardinality:{cdid}")
+        dedup_obj_refs = set(cdrec["object_refs"])
+        if len(dedup_obj_refs) != len(cdrec["object_refs"]):
+            duplicate_count += 1
+            refusals.append("duplicate_cardinality_object_ref_refused")
+            contradictions.append(f"duplicate_cardinality_object_refs:{cdid}")
+        if cdrec["observed_count"] != len(dedup_obj_refs):
+            refusals.append("cardinality_observed_count_mismatch_refused")
+            contradictions.append(f"cardinality_observed_vs_refs_mismatch:{cdid}")
+        present_facts_for_con = [
+            f for f in cf_map.values()
+            if f["constraint_id"] == cdrec["constraint_id"] and _norm_key(f["fact_state"]) == "present"
+        ]
+        matching_subj_facts = [f for f in present_facts_for_con if f["subject_ref"] == cdrec["subject_ref"]]
+        if cdrec["observed_count"] == 0:
+            if matching_subj_facts or present_facts_for_con:
+                refusals.append("cardinality_zero_observed_with_present_facts_refused")
+                contradictions.append(f"cardinality_zero_observed_present_facts:{cdid}")
+            elif ckind in ("functional", "inverse_functional") and cdrec["limit"] >= 1 and cwm == "closed":
+                reasons.append("cardinality_zero_observed_unverified")
+        elif cwm == "closed" and matching_subj_facts:
+            distinct_fact_objs = {f["object_ref"] for f in matching_subj_facts}
+            if len(distinct_fact_objs) > cdrec["observed_count"]:
+                refusals.append("cardinality_observed_count_mismatch_refused")
+                contradictions.append(f"cardinality_observed_below_present_facts:{cdid}")
         # Derive violation strictly from limit vs observed_count.
         derived_vio = (
             cdrec["observed_count"] > cdrec["limit"]
@@ -2545,6 +2799,8 @@ def evaluate_guardrail_checker_placement(
         missing_inv_count > 0
         or "whole_scope_missing_reference_inventory" in reasons
         or "label_only_inventory_unverified" in reasons
+        or "checked_fact_state_unknown" in reasons
+        or "cardinality_zero_observed_unverified" in reasons
         or unsealed_count > 0
     ):
         verdict = "unknown_incomplete"
@@ -2691,21 +2947,84 @@ def _verify_and_mode(report: Mapping[str, Any], verify_source: Mapping[str, Any]
         if rederived != dict(report):
             raise GuardrailCheckerPlacementFailure("tamper_error", "report disagrees with source re-derivation")
         return "source_rederived"
-    # Seal-only cross-check: summary counts must match per-item audit lists.
+    # Seal-only cross-check: summary counts/verdict must match per-item audit lists.
     denom = report.get("denominator")
     if not isinstance(denom, Mapping):
         raise GuardrailCheckerPlacementFailure("tamper_error", "report missing denominator")
-    if denom.get("constraint_count") != len(report.get("constraint_audits", ())):
+    cov = report.get("coverage_denominator")
+    if not isinstance(cov, Mapping):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "report missing coverage_denominator")
+    con_auds = report.get("constraint_audits", ())
+    plc_auds = report.get("placement_audits", ())
+    bnd_auds = report.get("boundary_audits", ())
+    vio_auds = report.get("violation_audits", ())
+    act_auds = report.get("action_audits", ())
+    if not all(isinstance(x, list) for x in (con_auds, plc_auds, bnd_auds, vio_auds, act_auds)):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "audit lists must be lists")
+    if denom.get("constraint_count") != len(con_auds):
         raise GuardrailCheckerPlacementFailure("tamper_error", "constraint_count disagrees with constraint_audits")
-    if denom.get("placement_count") != len(report.get("placement_audits", ())):
+    if denom.get("placement_count") != len(plc_auds):
         raise GuardrailCheckerPlacementFailure("tamper_error", "placement_count disagrees with placement_audits")
-    if denom.get("boundary_count") != len(report.get("boundary_audits", ())):
+    if denom.get("boundary_count") != len(bnd_auds):
         raise GuardrailCheckerPlacementFailure("tamper_error", "boundary_count disagrees with boundary_audits")
-    if denom.get("violation_count") != len(report.get("violation_audits", ())):
+    if denom.get("violation_count") != len(vio_auds):
         raise GuardrailCheckerPlacementFailure("tamper_error", "violation_count disagrees with violation_audits")
-    if denom.get("action_call_count") != len(report.get("action_audits", ())):
+    if denom.get("action_call_count") != len(act_auds):
         raise GuardrailCheckerPlacementFailure("tamper_error", "action_call_count disagrees with action_audits")
+    if cov.get("total_constraints") != len(con_auds):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage total_constraints disagrees with constraint_audits")
+    if cov.get("placed_constraints") != len(report.get("placed_constraint_ids", ())):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage placed_constraints disagrees with placed_constraint_ids")
+    if cov.get("unplaced_constraints") != len(report.get("unplaced_constraint_ids", ())):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage unplaced_constraints disagrees with unplaced_constraint_ids")
+    if cov.get("violation_count") != len(vio_auds):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage violation_count disagrees with violation_audits")
+    if cov.get("blocked_action_count") != len(report.get("blocked_action_ids", ())):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage blocked_action_count disagrees with blocked_action_ids")
+    if cov.get("unchecked_loop_boundaries") != len(report.get("unchecked_boundary_ids", ())):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage unchecked_loop_boundaries disagrees with unchecked_boundary_ids")
+    if cov.get("missing_checker_boundaries") != len(report.get("missing_checker_boundary_ids", ())):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "coverage missing_checker_boundaries disagrees with missing_checker_boundary_ids")
+    derived_pcounts: dict[str, int] = {k: 0 for k in sorted(PLACEMENT_CLASSES)}
+    for pa in plc_auds:
+        pc = pa.get("placement_class") if isinstance(pa, Mapping) else None
+        if pc in derived_pcounts:
+            derived_pcounts[pc] += 1
+    if dict(report.get("placement_counts", {})) != derived_pcounts:
+        raise GuardrailCheckerPlacementFailure("tamper_error", "placement_counts disagrees with placement_audits")
+    derived_active_loops = {
+        canonical_loop_boundary(str(ba.get("loop_boundary", "")))
+        for ba in bnd_auds
+        if isinstance(ba, Mapping) and ba.get("status") == "active_verified"
+    }
+    if cov.get("active_loop_boundaries") != len(derived_active_loops):
+        raise GuardrailCheckerPlacementFailure("tamper_error", "active_loop_boundaries disagrees with boundary_audits")
+    raw_verdict = str(report.get("verdict", ""))
+    if raw_verdict == "gcp_complete_verified" or _is_favourable_label(raw_verdict):
+        has_audit_gap = (
+            not con_auds
+            or any(isinstance(x, Mapping) and x.get("status") != "valid" for x in con_auds)
+            or any(isinstance(x, Mapping) and x.get("status") != "placed_verified" for x in plc_auds)
+            or any(isinstance(x, Mapping) and x.get("status") != "active_verified" for x in bnd_auds)
+            or bool(vio_auds)
+            or bool(report.get("unplaced_constraint_ids"))
+            or bool(report.get("unchecked_boundary_ids"))
+            or bool(report.get("missing_checker_boundary_ids"))
+            or bool(report.get("blocked_action_ids"))
+            or bool(report.get("refusals"))
+            or bool(report.get("contradictions"))
+            or len(derived_active_loops) < len(LOOP_BOUNDARIES)
+        )
+        if has_audit_gap:
+            raise GuardrailCheckerPlacementFailure("tamper_error", "seal-only report claims complete verdict contradicting per-item audits")
     return "seal_only"
+
+
+def _projected_verdict(report: Mapping[str, Any], mode: str) -> str:
+    raw_v = str(report["verdict"])
+    if mode == "seal_only" and (raw_v == "gcp_complete_verified" or _is_favourable_label(raw_v)):
+        return "unknown_unverified_seal_only"
+    return raw_v
 
 
 def export_gcp_kg_triples(
@@ -2714,10 +3033,11 @@ def export_gcp_kg_triples(
     verify_source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     mode = _verify_and_mode(report, verify_source)
+    eff_verdict = _projected_verdict(report, mode)
     subj = f"gcp:{report['audit_id']}"
     cd = report["coverage_denominator"]
     triples: list[dict[str, Any]] = [
-        {"subject": subj, "predicate": "gcp_verdict", "object": str(report["verdict"])},
+        {"subject": subj, "predicate": "gcp_verdict", "object": eff_verdict},
         {"subject": subj, "predicate": "gcp_verification_mode", "object": mode},
         {"subject": subj, "predicate": "gcp_absence_claimable", "object": "false"},
         {"subject": subj, "predicate": "gcp_total_constraints", "object": str(cd["total_constraints"])},
@@ -2739,7 +3059,7 @@ def export_gcp_kg_triples(
     return {
         "schema": "compose_core.gcp_kg_export/1",
         "audit_id": report["audit_id"],
-        "verdict": report["verdict"],
+        "verdict": eff_verdict,
         "verification_mode": mode,
         "absence_claimable": False,
         "triple_count": len(triples),
@@ -2753,10 +3073,11 @@ def project_to_portal_hub(
     verify_source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     mode = _verify_and_mode(report, verify_source)
+    eff_verdict = _projected_verdict(report, mode)
     return {
         "surface": "portal_hub",
         "audit_id": report["audit_id"],
-        "verdict": report["verdict"],
+        "verdict": eff_verdict,
         "verification_mode": mode,
         "absence_claimable": False,
         "gcp_complete_verified": (mode == "source_rederived" and report["verdict"] == "gcp_complete_verified"),
@@ -2774,10 +3095,11 @@ def project_to_model_gateway(
     verify_source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     mode = _verify_and_mode(report, verify_source)
+    eff_verdict = _projected_verdict(report, mode)
     return {
         "surface": "model_gateway",
         "audit_id": report["audit_id"],
-        "verdict": report["verdict"],
+        "verdict": eff_verdict,
         "verification_mode": mode,
         "absence_claimable": False,
         "allow_action_dispatch": (mode == "source_rederived" and report["verdict"] == "gcp_complete_verified"),
@@ -2794,10 +3116,11 @@ def project_to_policy_compile(
     verify_source: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     mode = _verify_and_mode(report, verify_source)
+    eff_verdict = _projected_verdict(report, mode)
     return {
         "surface": "policy_compile",
         "audit_id": report["audit_id"],
-        "verdict": report["verdict"],
+        "verdict": eff_verdict,
         "verification_mode": mode,
         "absence_claimable": False,
         "compile_placement_clean": (mode == "source_rederived" and report["verdict"] == "gcp_complete_verified"),

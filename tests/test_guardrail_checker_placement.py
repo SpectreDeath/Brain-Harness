@@ -665,3 +665,207 @@ def test_metamorphic_polarity_tamper_replay_and_identifier_hygiene() -> None:
     assert r_sec["verdict"] == "blocked_gcp_violation"
     assert "secret_shaped_content_refused" in r_sec["refusals"]
     assert sec not in repr(r_sec)
+
+
+def test_item0_whole_record_binding_closed_set_hedges_seal_only_and_cardinality() -> None:
+    # 1a. Unrelated / degenerate constraint label ("Quantum Banana") and description never complete.
+    for bad_lbl in ("Quantum Banana", "TODO", "OK"):
+        b_lbl = _complete_bundle()
+        b_lbl["constraints"][0]["label"] = bad_lbl
+        b_lbl["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_lbl["constraints"][0])
+        assert gcp.evaluate_guardrail_checker_placement(**b_lbl)["verdict"] != "gcp_complete_verified", bad_lbl
+
+    b_desc = _complete_bundle()
+    b_desc["constraints"][0]["description"] = "Quantum banana orbits Neptune."
+    b_desc["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_desc["constraints"][0])
+    assert gcp.evaluate_guardrail_checker_placement(**b_desc)["verdict"] != "gcp_complete_verified"
+
+    # 1b. Ghost domain / subject / checker / boundary refs refused.
+    b_dom = _complete_bundle()
+    b_dom["constraints"][0]["domain_ref"] = "cls-ghost-domain"
+    b_dom["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_dom["constraints"][0])
+    r_dom = gcp.evaluate_guardrail_checker_placement(**b_dom)
+    assert r_dom["verdict"] == "blocked_gcp_violation"
+    assert "fact_domain_mismatch_refused" in r_dom["refusals"]
+
+    b_subj = _complete_bundle()
+    b_subj["checked_facts"][0]["subject_ref"] = "cls-ghost-subject"
+    b_subj["checked_facts"][0]["fact_seal"] = gcp.compute_checked_fact_seal(b_subj["checked_facts"][0])
+    r_subj = gcp.evaluate_guardrail_checker_placement(**b_subj)
+    assert r_subj["verdict"] == "blocked_gcp_violation"
+    assert "fact_domain_mismatch_refused" in r_subj["refusals"]
+
+    b_chk = _complete_bundle()
+    b_chk["placements"][0]["checker_id"] = "chk-ghost-99"
+    b_chk["placements"][0]["placement_seal"] = gcp.compute_placement_seal(b_chk["placements"][0])
+    r_chk = gcp.evaluate_guardrail_checker_placement(**b_chk)
+    assert r_chk["verdict"] == "blocked_gcp_violation"
+    assert "placement_checker_mismatch_refused" in r_chk["refusals"]
+
+    b_bnd = _complete_bundle()
+    b_bnd["constraints"][0]["target_boundary"] = "session"
+    b_bnd["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_bnd["constraints"][0])
+    r_bnd = gcp.evaluate_guardrail_checker_placement(**b_bnd)
+    assert r_bnd["verdict"] == "blocked_gcp_violation"
+    assert "placement_target_boundary_mismatch_refused" in r_bnd["refusals"]
+
+    # Optional explicit inventory binding maps reject ghost refs and mutated labels/values.
+    b_inv = _complete_bundle()
+    b_inv["inventory"] = gcp.build_inventory_record(
+        inventory_id="inv-1",
+        audit_id=b_inv["audit_id"],
+        recorded_at_utc=T_1,
+        expected_constraint_ids=[x["constraint_id"] for x in b_inv["constraints"]],
+        expected_placement_ids=[x["placement_id"] for x in b_inv["placements"]],
+        expected_closed_check_ids=[x["closed_check_id"] for x in b_inv["closed_checks"]],
+        expected_checked_fact_ids=[x["fact_id"] for x in b_inv["checked_facts"]],
+        expected_missing_fact_ids=[x["missing_fact_id"] for x in b_inv["missing_facts"]],
+        expected_cardinality_ids=[x["cardinality_id"] for x in b_inv["cardinalities"]],
+        expected_merge_candidate_ids=[x["merge_candidate_id"] for x in b_inv["merge_candidates"]],
+        expected_boundary_ids=[x["boundary_id"] for x in b_inv["boundaries"]],
+        expected_violation_ids=[x["violation_id"] for x in b_inv["violations"]],
+        expected_unknown_ids=[x["unknown_id"] for x in b_inv["unknowns"]],
+        expected_domain_refs=["cls-call", "cls-payload", "cls-actor", "cls-resource"],
+        expected_checker_ids=[f"chk-{lb.replace('_', '-')}" for lb in gcp.LOOP_BOUNDARIES],
+        constraint_label_map={c["constraint_id"]: c["label"] for c in b_inv["constraints"]},
+        fact_value_map={f["fact_id"]: f["value_label"] for f in b_inv["checked_facts"]},
+        fact_state_map={f["fact_id"]: f["fact_state"] for f in b_inv["checked_facts"]},
+    )
+    assert gcp.evaluate_guardrail_checker_placement(**b_inv)["verdict"] == "gcp_complete_verified"
+
+    b_inv_bad = copy.deepcopy(b_inv)
+    b_inv_bad["constraints"][0]["label"] = "Derived entailment"
+    b_inv_bad["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_inv_bad["constraints"][0])
+    assert "constraint_label_mismatch_refused" in gcp.evaluate_guardrail_checker_placement(**b_inv_bad)["refusals"]
+
+    # 1c. Degenerate fact value ("TODO") and missing fact_state never complete.
+    b_todo = _complete_bundle()
+    b_todo["checked_facts"][0]["value_label"] = "TODO"
+    b_todo["checked_facts"][0]["fact_seal"] = gcp.compute_checked_fact_seal(b_todo["checked_facts"][0])
+    r_todo = gcp.evaluate_guardrail_checker_placement(**b_todo)
+    assert r_todo["verdict"] == "blocked_gcp_violation"
+    assert "degenerate_fact_value_refused" in r_todo["refusals"]
+
+    b_fmiss = _complete_bundle()
+    b_fmiss["checked_facts"][0]["fact_state"] = "missing"
+    b_fmiss["checked_facts"][0]["fact_seal"] = gcp.compute_checked_fact_seal(b_fmiss["checked_facts"][0])
+    r_fmiss = gcp.evaluate_guardrail_checker_placement(**b_fmiss)
+    assert r_fmiss["verdict"] == "blocked_gcp_violation"
+    assert "checked_fact_missing_state_refused" in r_fmiss["refusals"]
+
+    b_funk = _complete_bundle()
+    b_funk["checked_facts"][0]["fact_state"] = "unknown"
+    b_funk["checked_facts"][0]["fact_seal"] = gcp.compute_checked_fact_seal(b_funk["checked_facts"][0])
+    r_funk = gcp.evaluate_guardrail_checker_placement(**b_funk)
+    assert r_funk["verdict"] != "gcp_complete_verified"
+
+    # 2. Held-out hedges/minimizers anywhere (prefix, infix, appended) in constraint/fact description never complete.
+    for variant in (
+        "Somewhat tool payload conforms to declared schema shape.",
+        "Tool payload nominally conforms to declared schema shape.",
+        "Tool payload conforms to declared schema shape, hypothetically.",
+        "Tool payload conforms to declared schema shape, loosely speaking.",
+        "Tool payload plausibly conforms to declared schema shape.",
+        "Tool payload conforms to declared schema shape, sort of.",
+        "Tool payload may conform to declared schema shape.",
+    ):
+        bh = _complete_bundle()
+        bh["constraints"][0]["description"] = variant
+        bh["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(bh["constraints"][0])
+        vh = gcp.evaluate_guardrail_checker_placement(**bh)["verdict"]
+        assert vh != "gcp_complete_verified", variant
+
+    for fvar in (
+        "Case-A payload nominally valid",
+        "Mostly Case-A payload valid",
+        "Case-A payload valid in theory",
+    ):
+        bf = _complete_bundle()
+        bf["checked_facts"][0]["value_label"] = fvar
+        bf["checked_facts"][0]["fact_seal"] = gcp.compute_checked_fact_seal(bf["checked_facts"][0])
+        assert gcp.evaluate_guardrail_checker_placement(**bf)["verdict"] != "gcp_complete_verified", fvar
+
+    # Plain negated constraint description blocks; plain affirmed completes.
+    b_cneg = _complete_bundle()
+    b_cneg["constraints"][0]["description"] = "Tool payload does not conform to declared schema shape."
+    b_cneg["constraints"][0]["constraint_seal"] = gcp.compute_constraint_seal(b_cneg["constraints"][0])
+    assert gcp.evaluate_guardrail_checker_placement(**b_cneg)["verdict"] == "blocked_gcp_violation"
+
+    # 3. No-source projection never projects complete verdict verbatim; flipped partial->complete raises.
+    b_part = _complete_bundle("gcp-so-partial")
+    b_part["boundaries"] = [x for x in b_part["boundaries"] if x["loop_boundary"] != "post_tool"]
+    _rebind_inventory(b_part)
+    rep_part = gcp.evaluate_guardrail_checker_placement(**b_part)
+    assert rep_part["verdict"] == "gcp_partial_unchecked_boundary"
+
+    # Honest no-source partial preserved.
+    kg_part_so = gcp.export_gcp_kg_triples(rep_part)
+    assert kg_part_so["verification_mode"] == "seal_only"
+    assert kg_part_so["verdict"] == "gcp_partial_unchecked_boundary"
+    assert gcp.project_to_portal_hub(rep_part)["verdict"] == "gcp_partial_unchecked_boundary"
+
+    # Re-sealed partial->complete flip raises in seal-only (contradicts per-item audits) and with-source.
+    flip_part = copy.deepcopy(rep_part)
+    flip_part["verdict"] = "gcp_complete_verified"
+    flip_part["report_seal"] = gcp.compute_report_seal(flip_part)
+    for fn in (gcp.export_gcp_kg_triples, gcp.project_to_portal_hub, gcp.project_to_model_gateway, gcp.project_to_policy_compile):
+        with pytest.raises(gcp.GuardrailCheckerPlacementFailure):
+            fn(flip_part)
+        with pytest.raises(gcp.GuardrailCheckerPlacementFailure):
+            fn(flip_part, verify_source=b_part)
+
+    # Honest complete report projected WITHOUT source never emits gcp_complete_verified verbatim.
+    b_ok = _complete_bundle("gcp-so-ok")
+    rep_ok = gcp.evaluate_guardrail_checker_placement(**b_ok)
+    kg_ok_so = gcp.export_gcp_kg_triples(rep_ok)
+    assert kg_ok_so["verification_mode"] == "seal_only"
+    assert kg_ok_so["verdict"] == "unknown_unverified_seal_only"
+    assert ("gcp:gcp-so-ok", "gcp_verdict", "gcp_complete_verified") not in {
+        (t["subject"], t["predicate"], t["object"]) for t in kg_ok_so["triples"]
+    }
+    assert gcp.project_to_portal_hub(rep_ok)["verdict"] == "unknown_unverified_seal_only"
+    assert gcp.project_to_portal_hub(rep_ok)["gcp_complete_verified"] is False
+    assert gcp.project_to_model_gateway(rep_ok)["verdict"] == "unknown_unverified_seal_only"
+    assert gcp.project_to_model_gateway(rep_ok)["allow_action_dispatch"] is False
+    assert gcp.project_to_policy_compile(rep_ok)["verdict"] == "unknown_unverified_seal_only"
+    assert gcp.project_to_policy_compile(rep_ok)["compile_placement_clean"] is False
+
+    # 4. Cardinality observed_count 0 beside functional limit 1 / present fact never completes.
+    b_c0 = _complete_bundle("gcp-crd-zero")
+    b_c0["cardinalities"][0] = gcp.build_cardinality_record(
+        cardinality_id="crd-1",
+        audit_id="gcp-crd-zero",
+        constraint_id="con-ledger-1",
+        cardinality_kind="functional",
+        world_mode="closed",
+        limit=1,
+        observed_count=0,
+        violated=False,
+        subject_ref="cls-actor",
+        object_refs=[],
+        recorded_at_utc=T_2,
+    )
+    _rebind_inventory(b_c0)
+    r_c0 = gcp.evaluate_guardrail_checker_placement(**b_c0)
+    assert r_c0["verdict"] == "blocked_gcp_violation"
+    assert "cardinality_zero_observed_with_present_facts_refused" in r_c0["refusals"]
+
+    # observed_count mismatch vs object_refs also refused.
+    b_cm = _complete_bundle("gcp-crd-mm")
+    b_cm["cardinalities"][0] = gcp.build_cardinality_record(
+        cardinality_id="crd-1",
+        audit_id="gcp-crd-mm",
+        constraint_id="con-ledger-1",
+        cardinality_kind="functional",
+        world_mode="closed",
+        limit=1,
+        observed_count=0,
+        violated=False,
+        subject_ref="cls-actor",
+        object_refs=["cls-resource"],
+        recorded_at_utc=T_2,
+    )
+    _rebind_inventory(b_cm)
+    r_cm = gcp.evaluate_guardrail_checker_placement(**b_cm)
+    assert r_cm["verdict"] == "blocked_gcp_violation"
+    assert "cardinality_observed_count_mismatch_refused" in r_cm["refusals"]
