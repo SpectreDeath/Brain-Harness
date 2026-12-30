@@ -1333,6 +1333,17 @@
       "description": "Bound fixture harness-swarm-orchestrator/fixtures/swarm_manifest.json",
       "expected_sha256": "76f0bc1d71feaa2c29acd2f8bfb5bfc76475c01d6f7b4fdafce5bf48bcd0ee17",
       "bound_at_utc": "2026-12-18T12:41:09Z"
+    },
+    {
+      "name": "portal-hub-rsc-manifest-json",
+      "ref": "conn:portal-hub-rsc-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/recursive_search_coverage_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Dasel #6 recursive search coverage denominator.",
+      "expected_sha256": "3de20afcb4ad4afd0fe1c09230ad4a8e0adec488ce4a0d4702891b3ce9413d72",
+      "bound_at_utc": "2026-12-30T15:30:00Z"
     }
   ]
 }

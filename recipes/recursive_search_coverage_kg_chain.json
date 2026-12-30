@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "recursive_search_coverage_kg_chain",
+  "description": "Evaluate offline Dasel #6 recursive search coverage denominator (15 reconciled inventories, node disposition partition, depth/breadth reconciliation, cycles/aliases/symlinks/hidden/duplicates, truncation limits & exact boundary checks, strict-typed conditions, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify bounded recursive descent coverage denominators reconcile every node exactly once, truncation demotes to partial with binding limit and frontier size named, cycles/aliases/hidden/duplicates are never invisible, and verdicts/counts fuse verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "recursive-search-coverage",
+      "dasel",
+      "coverage-denominator",
+      "truncation-honesty",
+      "cycle-handling",
+      "hidden-nodes",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T15:30:00Z",
+    "last_receipt_id": "compb:b58350a289c624e7088393cc8b4ca03f74cfa0b1bcd7f8280174e378bdf2ac9d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "recursive_search_coverage",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "recursive-search-coverage",
+        "conn:portal-hub-rsc-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "recursive_search_coverage_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "recursive-search-coverage",
+        "conn:portal-hub-rsc-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #6 recursive search coverage denominator verdicts, node partition/depth/breadth counts, binding limits, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.recursive_search_coverage.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "rsc_triples": {
+          "from": "recursive_search_coverage.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #6 recursive search coverage denominator verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -306,7 +306,7 @@ _URL_SCHEME_RE = re.compile(r"^(?:https?|urn):", re.IGNORECASE)
 _EXPLICIT_ESC_RE = re.compile(r"(?:%[0-9a-fA-F]{2}|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|&#(?:x[0-9a-fA-F]+|\d+);|&[a-zA-Z]{2,8};)")
 
 
-_PLAIN_ASCII_ID_RE = re.compile(r"^[A-Za-z0-9._:/+\-]+$")
+_PLAIN_ASCII_ID_RE = re.compile(r"^\$?[A-Za-z0-9._:/+\-\[\]]+$")
 
 
 def _check_identity_obfuscation(val: str) -> bool:

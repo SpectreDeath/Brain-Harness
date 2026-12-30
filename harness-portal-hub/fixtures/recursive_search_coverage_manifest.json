@@ -1,0 +1,2070 @@
+{
+  "schema": "portal_core.rsc_manifest/1",
+  "case_id": "Case-RecursiveSearchCoverage-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline generic synthetic fixture for Dasel #6 recursive search coverage denominator.",
+  "cases": [
+    {
+      "search_run_id": "rsc-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-a-complete",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": false,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2"
+        ],
+        "declared_node_count": 2,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2"
+        ],
+        "declared_visited_node_count": 2,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [
+          "mt-2"
+        ],
+        "declared_match_count": 1,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1"
+        ],
+        "declared_depth_level_count": 2,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1"
+        ],
+        "declared_breadth_level_count": 2,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:d44734e505c808d5cbe847ea6813e53021ad102c21b59b0241f13313312c92fd"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-a-complete",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 2,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:4c91ed0f831b9e18326e0bb4a50fdcfc746f75afbb41d924661b7918c93561ab"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-a-complete",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:e65476fde29631688812c61824fe8a27743d8465d05da36380c9acc929da7a83"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-a-complete",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.flag",
+          "depth": 1,
+          "node_kind": "scalar",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": "flag",
+          "value_type": "bool",
+          "value": true,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:f0d0b32ba5d422e5c0fef4e9f9f8d6baf7af5cce727382dba6deb0b850907e2d"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-a-complete",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:0fb4289fe79cbac1e3e1223ff08eeaabef6929daef7bd3ac29104a9922755b08"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-a-complete",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.flag",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:18b8f7f69c1c099e0effa08865dee8c07e6a7b697b0506a7d755b1b1c29fbc1f"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [
+        {
+          "schema": "compose_core.rsc_match/1",
+          "match_id": "mt-2",
+          "search_run_id": "rsc-a-complete",
+          "node_id": "nd-2",
+          "condition_id": "cond-1",
+          "match_path": "$.root.flag",
+          "canonical_path": "$.root.flag",
+          "matched_value_type": "bool",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "match_seal": "rscm:220b60e2a6800e2dc24b96586174d8197ec00ca3bfb48581a324cea9fa04bda5"
+        }
+      ],
+      "cycles": [],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-a-complete",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:97edfe667b413e1d56c290a53b664ab2ad69fd6da412e9d02ee40dbd72184599"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-a-complete",
+          "depth": 1,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:ade3af4267198ebe3009882d4edfaa20715875cb79a4cec4cb80fb6738f7e133"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-a-complete",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:a28eec632c3bdb0d8467e828a2a64ce08fdafbc826924fb5c700663ae9f85f1d"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-a-complete",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:0c9e44351ad403002b63ba4e95e69ec43c4e789b8ab8ec2eaaa9c2fe833a46ae"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-a-complete",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:f1e10a3357d4fc140da2edcb1eb3a409d96bbd07f0d072f5a0914db1cf0b3f43"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-b-no-match",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-b-no-match",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": true,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2"
+        ],
+        "declared_node_count": 2,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2"
+        ],
+        "declared_visited_node_count": 2,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [],
+        "declared_match_count": 0,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1"
+        ],
+        "declared_depth_level_count": 2,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1"
+        ],
+        "declared_breadth_level_count": 2,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:1517653b6eea5c530caee5028094c5097c3c702324edb66e9f54f92ff02f9e4c"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-b-no-match",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 2,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:7fa1c021647876af3126438edf57499598e0a97de6e59af57d35142e1518a849"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-b-no-match",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:bcb054e8062dcf13e3b4cb7d699aa33398a0da74b991094149c9d5d2755569ca"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-b-no-match",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.flag",
+          "depth": 1,
+          "node_kind": "scalar",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": "flag",
+          "value_type": "bool",
+          "value": false,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:c2c90bc349a055b2816b24a5bfa40fb82eba2a3301321c37d0602d765f2b7f69"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-b-no-match",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:7b90598eec393982c7896bd816420f32b75e7b4c65bfb791b4e9ff1b22c8d7f4"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-b-no-match",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.flag",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:84829792261f27cff130a0078eefff92755a0ed7136b16f6a19f10a486a3999e"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [],
+      "cycles": [],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-b-no-match",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:fc8b859dce84b1b7e7cf32fe0fccbe987a82cf16bbb481a2358d6d29f615be9f"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-b-no-match",
+          "depth": 1,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:3394e7a46b1f8716cf814a1127c68df32c629721b8285dd7f8bd76d865ef0fd2"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-b-no-match",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:ce5286b7672b5ca7ce4eb1ada1b3edc47709c56f7e64ae0f9d6fc4eadc6d6a3b"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-b-no-match",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:cb0f7a4a417c1fb7a98e47de9d1e5d50c4b37ce6836885c00b9bc600f3dbfae2"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-b-no-match",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:fb5e8c1d32be5a565f2e56e4b54320c87bade619f923527f7b6f6f0f62b1c537"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-c-cycles-counted",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-c-cycles-counted",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": false,
+        "zero_cycles_expected": false,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2",
+          "nd-3"
+        ],
+        "declared_node_count": 3,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2"
+        ],
+        "declared_visited_node_count": 2,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [
+          "mt-2"
+        ],
+        "declared_match_count": 1,
+        "expected_cycle_ids": [
+          "cy-1"
+        ],
+        "declared_cycle_count": 1,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1"
+        ],
+        "declared_depth_level_count": 2,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1"
+        ],
+        "declared_breadth_level_count": 2,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:f3dcc784281402c3d8342dbb29b05e344db688ea3a1e04cfcda62d90b7d205cb"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 3,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:44d41cceb8dca3496e58e9d183ead395a406e23df8004add1176733964ad85d7"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:13b2a6248b37d03f631ed5a7ac4a8bd987cde48b22cc58e83713ee951da800f4"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-c-cycles-counted",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.flag",
+          "depth": 1,
+          "node_kind": "scalar",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": "flag",
+          "value_type": "bool",
+          "value": true,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:016c237a19ffbc4bb8cb053a6868ce03c0a20b9d84bdfa60d93655af150eb6b2"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-3",
+          "search_run_id": "rsc-c-cycles-counted",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.loop",
+          "depth": 1,
+          "node_kind": "object",
+          "disposition": "cycle_skipped",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:0d84b7d58dd6190e1a6db5c4ce905d79b41a7fc447b07dec54469a975876f305"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:8babd22efb3a7b1993210dd9dc82af4ce881647820dd1e447b2f6abeb0011506"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-c-cycles-counted",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.flag",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:9ad8e5c011fd97b4838fe3869f144f096b72ecaed6e5afff6b774637f2eeff95"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [
+        {
+          "schema": "compose_core.rsc_match/1",
+          "match_id": "mt-2",
+          "search_run_id": "rsc-c-cycles-counted",
+          "node_id": "nd-2",
+          "condition_id": "cond-1",
+          "match_path": "$.root.flag",
+          "canonical_path": "$.root.flag",
+          "matched_value_type": "bool",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "match_seal": "rscm:68f3b4305c1db5f4acd6b36310b012b8eeb1bf1e8874cc7a2b70c0feff12da27"
+        }
+      ],
+      "cycles": [
+        {
+          "schema": "compose_core.rsc_cycle/1",
+          "cycle_id": "cy-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "node_id": "nd-3",
+          "target_node_id": "nd-1",
+          "target_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "cycle_kind": "self_cycle",
+          "dropped_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "cycle_seal": "rscc:0f0ac79422deecf95ebd1e693bf0dc128899cd5c20ae1b209f34996bb48cec1b"
+        }
+      ],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-c-cycles-counted",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:303457137b9687fc3efd88d36b40fa24c0877da515c5efb453e79fb6267662c3"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "depth": 1,
+          "declared_count": 2,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 1,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:1a3c2921539ea50300edf934f5e6f7165953422ceefb2481e49c498212cbaf0c"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-c-cycles-counted",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:7f325530506b17af4f07ce018078bcb430baad700c2c188bb7276b56ede695f2"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 2,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 1,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:823d4e2c3ada1d12c698a92020bfd64efc8c5ab5de4dceb94202424d0a383660"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-c-cycles-counted",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:174f6a8fb81f53a232081b851aa91a69456c607bfd913bb17b2c7a705b99ac35"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-d-partial-truncated",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-d-partial-truncated",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": false,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": false,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": false,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 1,
+        "declared_node_budget": 2,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2",
+          "nd-3"
+        ],
+        "declared_node_count": 3,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2"
+        ],
+        "declared_visited_node_count": 2,
+        "expected_frontier_node_ids": [
+          "fr-3"
+        ],
+        "declared_frontier_node_count": 1,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [
+          "mt-2"
+        ],
+        "declared_match_count": 1,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [
+          "tb-1"
+        ],
+        "declared_truncated_branch_count": 1,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1",
+          "dl-2"
+        ],
+        "declared_depth_level_count": 3,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1",
+          "bl-2"
+        ],
+        "declared_breadth_level_count": 3,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:3319b5077f00845f4ab0aba6913e9cf05af6845f608539a40ff627173df26d06"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 3,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:db8f5d2944fc5b2f29ce5d59660145956931bffce01fd4c09f2384cc294e0905"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:b83a376eae3490bb83cce4ee63999fd36cb1b1aad0bdc2a3dc17d376c3722331"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-d-partial-truncated",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.flag",
+          "depth": 1,
+          "node_kind": "scalar",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": "flag",
+          "value_type": "bool",
+          "value": true,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:48a555399e03a6d074347f6330f429fd55f8217851ff5f16dc181ebc004c5fcd"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-3",
+          "search_run_id": "rsc-d-partial-truncated",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.deep",
+          "depth": 2,
+          "node_kind": "object",
+          "disposition": "frontier_unvisited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:cadc25f206658bcf72bab6f054148af03c78831fbd8f2bc7bada40099eb590e3"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:651d61352a6768cdaf0c9a481ec7e56b7acb05d639dfa6a21af216562a4952c1"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-d-partial-truncated",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.flag",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:298ad2df9883364e532e5d876cc7e853de2a004ce3fff888e866477075a57868"
+        }
+      ],
+      "frontier_nodes": [
+        {
+          "schema": "compose_core.rsc_frontier/1",
+          "frontier_id": "fr-3",
+          "search_run_id": "rsc-d-partial-truncated",
+          "node_id": "nd-3",
+          "path": "$.root.deep",
+          "depth": 2,
+          "reason_code": "depth_limit",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "frontier_seal": "rscf:1d4de74569abb6c732e6cf0d3c89b85101ff2fc79635ea1b244414035a7f2112"
+        }
+      ],
+      "pruned_nodes": [],
+      "matches": [
+        {
+          "schema": "compose_core.rsc_match/1",
+          "match_id": "mt-2",
+          "search_run_id": "rsc-d-partial-truncated",
+          "node_id": "nd-2",
+          "condition_id": "cond-1",
+          "match_path": "$.root.flag",
+          "canonical_path": "$.root.flag",
+          "matched_value_type": "bool",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "match_seal": "rscm:b2b394975c098a3b61ed2e3a768f5d97f25b634401b00bbdaa2d0979bc44489a"
+        }
+      ],
+      "cycles": [],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [],
+      "truncated_branches": [
+        {
+          "schema": "compose_core.rsc_truncated_branch/1",
+          "branch_id": "tb-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "root_node_id": "nd-3",
+          "binding_limit": "depth_limit",
+          "frontier_size": 1,
+          "relabelled_as_pruned": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "branch_seal": "rsct:3581a4879edcd4edbc93365d1e34a785e501e7fb1fee81d5033339e347918566"
+        }
+      ],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:a2075e8be33a2aa053c3cd6ef66c8f1f84792f8092e99fe78d567629ca00512f"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 1,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:f1d1b17bd9bfef7e7d0bd25c51c71c4950bfb4ac8d996ac7541188bca4ffbc77"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-2",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 2,
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 1,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:fdeeb96f2d08743590200b2f3a1fd819cc221f56a7a0ddf5d0c5ce1fd6cb50fc"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:8b97ae7277582dc9b0c5f6b2f0fb3676f0334b06b053db07a6df4928af35b024"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:d8d8dbbff31a1edd47c3d4e78473206af7b639f826f4ab4daecfe9db523e450c"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-2",
+          "search_run_id": "rsc-d-partial-truncated",
+          "depth": 2,
+          "level_label": "level_2",
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 1,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:0d7df5416acdda398e0fcd11c5a6fab05561ae3d049b61cfafe0e196646ed85e"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-d-partial-truncated",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:12ce619375bb8a163c50bc13297bc65316e69220d136fc146a1af2878b6eeb60"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-e-hidden-and-dup",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-e-hidden-and-dup",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": false,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": false,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": false,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2",
+          "nd-3",
+          "nd-4"
+        ],
+        "declared_node_count": 4,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2",
+          "vs-3",
+          "vs-4"
+        ],
+        "declared_visited_node_count": 4,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [
+          "mt-2"
+        ],
+        "declared_match_count": 1,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [
+          "du-1"
+        ],
+        "declared_duplicate_subtree_count": 1,
+        "expected_hidden_node_ids": [
+          "hd-3"
+        ],
+        "declared_hidden_node_count": 1,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1"
+        ],
+        "declared_depth_level_count": 2,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1"
+        ],
+        "declared_breadth_level_count": 2,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:348222eb2ac8832a59a0ade5dc65698bd88754d10aa86f87040ffe6cb6a8809d"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 4,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:3dadeb5ce56349a5095197b29003379e7e13efb39725d03a8becdd9efc4c42f8"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:46fd3955e0ed7ad91bc49d6dc37cc0d3f83f242d63a4bf48f55f28c054ea31a4"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.flag",
+          "depth": 1,
+          "node_kind": "scalar",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": "flag",
+          "value_type": "bool",
+          "value": true,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:ac4b3f0eb5cd4de3b92b690e42dd0c8956eaa89d62c4403059695a17c91d4bac"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-3",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root._hidden_meta",
+          "depth": 1,
+          "node_kind": "hidden",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+          "is_hidden": true,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:abe66848754f1d13505eb5a33ef9aa1ccbea9ec03fb855ea1820bc5fd44698a4"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-4",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.dup_branch",
+          "depth": 1,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000004",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:95e5da9535c004dbe3dca51ee00abbc8a0b9040b4196951cb516223d01a0a8e1"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:f3c10472780cc6b883b1ce49773aa4e1f8eb397665721a4cc804f79f3e6ad7ca"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.flag",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:eb591eff74a3bba1193f6fa809ca785658eca03f63951d2c6d96de7f0b07680c"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-3",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-3",
+          "canonical_path": "$.root._hidden_meta",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:66f65ea71edc5b9d1b24ae5a5a15a66d72b9980cfcac29bc630389c625f2b227"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-4",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-4",
+          "canonical_path": "$.root.dup_branch",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:fceb864f1e71ac2dd94aa907c66332556b291a59fed132264f7fbc35ba62c775"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [
+        {
+          "schema": "compose_core.rsc_match/1",
+          "match_id": "mt-2",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-2",
+          "condition_id": "cond-1",
+          "match_path": "$.root.flag",
+          "canonical_path": "$.root.flag",
+          "matched_value_type": "bool",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "match_seal": "rscm:46a9d8633ad5a1f35eb32b0627d4e0f1dd11fa3ac2a17ed250a12aedf7ad4f39"
+        }
+      ],
+      "cycles": [],
+      "duplicate_subtrees": [
+        {
+          "schema": "compose_core.rsc_duplicate_subtree/1",
+          "duplicate_id": "du-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-4",
+          "canonical_node_id": "nd-1",
+          "subtree_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "handling_mode": "deduplicated",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "duplicate_seal": "rscdup:06ef585fe109aa29d55fd1d284c443d8983cf97a5b2174c81ef7a2895312df58"
+        }
+      ],
+      "hidden_nodes": [
+        {
+          "schema": "compose_core.rsc_hidden/1",
+          "hidden_id": "hd-3",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "node_id": "nd-3",
+          "path": "$.root._hidden_meta",
+          "disposition": "visited",
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "hidden_seal": "rsch:661fc122591060386328d6ace1bb07d4b9ccf07d9575dddb480d6ade9b5396df"
+        }
+      ],
+      "aliases": [],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:f658d256278233b1bb9cdad76998b4ffd4ac317bd73da795a3dad7cc118f73e6"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "depth": 1,
+          "declared_count": 3,
+          "visited_count": 3,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:618fdc838ebee75ac4dd6360736a17d145e3f7ce35443436c4371c470c5d206e"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:bcbfefce2aea188bc8126da319f1278aae9a19e4d2037315bb6b5cca9aba0355"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 3,
+          "visited_count": 3,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:88e31a5cd349e6865d1fd4e8f56835139674c5f82887d3a0182dc31115eb7648"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-e-hidden-and-dup",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:f3e1d7ca188d9bce69e9bacb818b71acb72972f616108e430e44b3950571878b"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-f-unknown-subtree",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-f-unknown-subtree",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": true,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": true,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": false,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2",
+          "nd-3"
+        ],
+        "declared_node_count": 3,
+        "expected_visited_node_ids": [
+          "vs-1"
+        ],
+        "declared_visited_node_count": 1,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [],
+        "declared_match_count": 0,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [],
+        "declared_alias_count": 0,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1",
+          "dl-2"
+        ],
+        "declared_depth_level_count": 3,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1",
+          "bl-2"
+        ],
+        "declared_breadth_level_count": 3,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [
+          "uk-1"
+        ],
+        "declared_unknown_subtree_count": 1,
+        "inventory_seal": "rsci:6c0ad03373565ec2069001cc4d13dfffce39f86dee1d1da6d5a7e63126054599"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 3,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:a6786897572a21dca1c8f4ffb292f349e5d1ebc9f5d35512487e35fb0e213008"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:b49f203d05aa34f65cc650f2d95ead68e30eb75a6b8d00a2fea2a4efc6f5c0bf"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.opaque",
+          "depth": 1,
+          "node_kind": "unknown_subtree",
+          "disposition": "unknown",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:e74626fa35bbf1267decacfaa0f8de781938e78dcf9857a36443d60f87d53a7a"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-3",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-2",
+          "path": "$.root.opaque.child",
+          "depth": 2,
+          "node_kind": "scalar",
+          "disposition": "unknown",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000003",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:4044fffbd4ee7fa898c5c8b033ef7e6207937e23aae5e30990ee8b8863d5f0d1"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:6b4db05d00f57e9034e3c561525b3a0c2708b128e49c2db44f9b0b9a96f4cc7c"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [],
+      "cycles": [],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:df4eb1c4b334d5d3db0ecdb8788398c13077557ce75916f10f8a71f7f3229510"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 1,
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 1,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:d839d35aa31131282de536364d86b49ee4db2dbb5db9f2fe07737f2a93236996"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-2",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 2,
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 1,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:cce5ce4cc50438be877be9be6cb31fcd618e2a1a1378e9e9f509f1d915b1af11"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:5d7bd9c1772525bf503513dc23eeee2dc709dfbdd1a8131e28b3c029b65844c9"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 1,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:f398dfb45e6db283abe92fb8ac0f7d5ca65cb572ae6638c6f127e9933c5a733a"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-2",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "depth": 2,
+          "level_label": "level_2",
+          "declared_count": 1,
+          "visited_count": 0,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 1,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:792534db8e715389b8a4892e302f548ba0a89ad2c2d586a0b06f501afcca1e29"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:11173e71401c486107988bc8eaf138236a672c0961063564dc110b1e7707adaa"
+        }
+      ],
+      "unknown_subtrees": [
+        {
+          "schema": "compose_core.rsc_unknown_subtree/1",
+          "unknown_subtree_id": "uk-1",
+          "search_run_id": "rsc-f-unknown-subtree",
+          "node_id": "nd-2",
+          "reason_code": "unparseable_subtree",
+          "child_count": 1,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "unknown_seal": "rscu:e20cd884072fb3785cb5cf7706e0d9b4939d1d1d520a8209ff2d596d2c27c730"
+        }
+      ],
+      "declared_scope": "bounded_case"
+    },
+    {
+      "search_run_id": "rsc-g-blocked-fresh-alias",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.rsc_inventory/1",
+        "inventory_id": "inv-1",
+        "search_run_id": "rsc-g-blocked-fresh-alias",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_matches_expected": true,
+        "zero_cycles_expected": true,
+        "zero_truncations_expected": true,
+        "zero_hidden_expected": true,
+        "zero_aliases_expected": false,
+        "zero_duplicates_expected": true,
+        "zero_frontier_expected": true,
+        "zero_pruned_expected": true,
+        "zero_unknown_expected": true,
+        "declared_duplicate_mode": "deduplicated",
+        "declared_max_depth": 8,
+        "declared_node_budget": 500,
+        "elapsed_ms": 5,
+        "total_bytes_scanned": 256,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_node_ids": [
+          "nd-1",
+          "nd-2"
+        ],
+        "declared_node_count": 2,
+        "expected_visited_node_ids": [
+          "vs-1",
+          "vs-2"
+        ],
+        "declared_visited_node_count": 2,
+        "expected_frontier_node_ids": [],
+        "declared_frontier_node_count": 0,
+        "expected_pruned_node_ids": [],
+        "declared_pruned_node_count": 0,
+        "expected_match_ids": [],
+        "declared_match_count": 0,
+        "expected_cycle_ids": [],
+        "declared_cycle_count": 0,
+        "expected_duplicate_subtree_ids": [],
+        "declared_duplicate_subtree_count": 0,
+        "expected_hidden_node_ids": [],
+        "declared_hidden_node_count": 0,
+        "expected_alias_ids": [
+          "al-1"
+        ],
+        "declared_alias_count": 1,
+        "expected_truncated_branch_ids": [],
+        "declared_truncated_branch_count": 0,
+        "expected_depth_level_ids": [
+          "dl-0",
+          "dl-1"
+        ],
+        "declared_depth_level_count": 2,
+        "expected_breadth_level_ids": [
+          "bl-0",
+          "bl-1"
+        ],
+        "declared_breadth_level_count": 2,
+        "expected_condition_ids": [
+          "cond-1"
+        ],
+        "declared_condition_count": 1,
+        "expected_unknown_subtree_ids": [],
+        "declared_unknown_subtree_count": 0,
+        "inventory_seal": "rsci:726f715c03a9fd82b26aab265d444792623da194e892363f5d0048ef7431194d"
+      },
+      "documents": [
+        {
+          "schema": "compose_core.rsc_document/1",
+          "document_id": "doc-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "label": "Document doc-1",
+          "declared_format": "json",
+          "status": "searched",
+          "content_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+          "node_count": 2,
+          "is_hidden_root": false,
+          "is_subset_scope": false,
+          "rationale_text": "Document doc-1 recursive search verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "document_seal": "rscd:5aae89f27dee3faeda3688f372126d129a17f0f0f7328cfad243f09fcef9faec"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "document_id": "doc-1",
+          "parent_node_id": null,
+          "path": "$.root",
+          "depth": 0,
+          "node_kind": "object",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+          "is_hidden": false,
+          "is_alias": false,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:a34a6ea366a27a4b0be249fdc3b7f431d06ad651c388c4da37a49c226905267c"
+        },
+        {
+          "schema": "compose_core.rsc_node/1",
+          "node_id": "nd-2",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "document_id": "doc-1",
+          "parent_node_id": "nd-1",
+          "path": "$.root.link",
+          "depth": 1,
+          "node_kind": "alias",
+          "disposition": "visited",
+          "subtree_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000002",
+          "is_hidden": false,
+          "is_alias": true,
+          "field_name": null,
+          "value_type": "object",
+          "value": null,
+          "is_missing": false,
+          "prune_reason": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "node_seal": "rscn:b38d450ea1a96138bf689732c34f5e0b72f1fb83e851b1802e99560965f578cb"
+        }
+      ],
+      "visited_nodes": [
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "node_id": "nd-1",
+          "canonical_path": "$.root",
+          "depth": 0,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:ea3bf4f5bff50080b56abe5b7f2bb60571abd068d0801ea6bbadffef74b5a9be"
+        },
+        {
+          "schema": "compose_core.rsc_visited/1",
+          "visit_id": "vs-2",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "node_id": "nd-2",
+          "canonical_path": "$.root.link",
+          "depth": 1,
+          "condition_checked": true,
+          "matched": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "visit_seal": "rscv:b4386681b5d1afcb77ad133b3055df772a07af8e75f4e6b910236cc10f7bb3a2"
+        }
+      ],
+      "frontier_nodes": [],
+      "pruned_nodes": [],
+      "matches": [],
+      "cycles": [],
+      "duplicate_subtrees": [],
+      "hidden_nodes": [],
+      "aliases": [
+        {
+          "schema": "compose_core.rsc_alias/1",
+          "alias_id": "al-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "node_id": "nd-2",
+          "alias_path": "$.root.link",
+          "alias_kind": "symlink",
+          "target_node_id": "nd-1",
+          "followed": true,
+          "dangling": false,
+          "counted_as_fresh": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "alias_seal": "rsca:4ea98bf07fa5637542961a3e2c57f7662ea04e7d6153a94d108f09c14fe81bd3"
+        }
+      ],
+      "truncated_branches": [],
+      "depth_levels": [
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-0",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "depth": 0,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:7cf2cfb49f4a037971399ee92990d7c0afe74b4a13b58d3997055df65f227b35"
+        },
+        {
+          "schema": "compose_core.rsc_depth_level/1",
+          "depth_level_id": "dl-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "depth": 1,
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "depth_seal": "rscdl:543409e79e51bf28982958124caff7b0821cbc9257912ea2d485f164b8253bc4"
+        }
+      ],
+      "breadth_levels": [
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-0",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "depth": 0,
+          "level_label": "level_0",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:ec297b5e4bf8ac3167413149de1026599ddad0615126d863ac14142689fb1282"
+        },
+        {
+          "schema": "compose_core.rsc_breadth_level/1",
+          "breadth_level_id": "bl-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "depth": 1,
+          "level_label": "level_1",
+          "declared_count": 1,
+          "visited_count": 1,
+          "frontier_count": 0,
+          "pruned_count": 0,
+          "cycle_skipped_count": 0,
+          "unknown_count": 0,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "breadth_seal": "rscbl:b2f80073f13b768267afcdf78bb1cd9319ca42ef892092487f91615beeea9d9f"
+        }
+      ],
+      "conditions": [
+        {
+          "schema": "compose_core.rsc_condition/1",
+          "condition_id": "cond-1",
+          "search_run_id": "rsc-g-blocked-fresh-alias",
+          "selector_expr": "$..flag",
+          "field_name": "flag",
+          "op": "eq",
+          "expected_type": "bool",
+          "expected_value": true,
+          "strict_typed": true,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "condition_seal": "rsck:2770fdda5b784e542e548dd2ee3a1130a4a999d21fad98728bd1420ddf2c88dd"
+        }
+      ],
+      "unknown_subtrees": [],
+      "declared_scope": "bounded_case"
+    }
+  ]
+}

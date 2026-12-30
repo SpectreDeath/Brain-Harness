@@ -2469,7 +2469,8 @@
         "unified-selector",
         "selector-edit-plan",
         "explicit-format-binding",
-        "scalar-type-fidelity"
+        "scalar-type-fidelity",
+        "recursive-search-coverage"
       ],
       "domain_tags": [
         "portal",
@@ -9821,6 +9822,17 @@
       ]
     },
     {
+      "recipe_id": "recursive_search_coverage_kg_chain",
+      "path": "recipes/recursive_search_coverage_kg_chain.json",
+      "description": "Evaluate offline Dasel #6 recursive search coverage denominator (15 reconciled inventories, node disposition partition, depth/breadth reconciliation, cycles/aliases/symlinks/hidden/duplicates, truncation limits & exact boundary checks, strict-typed conditions, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "regime_defaults_kg_chain",
       "path": "recipes/regime_defaults_kg_chain.json",
       "description": "Evaluate regime-conditional defaults registry (exact regime A on, harmful regime B off with losing cells, unknown regime conservative, evidence-free flip refused, shape-over-label) across residency_adaptation and injection_shield_ttl surfaces and fuse source-rederived regimes, deltas, denominators, and verdicts verbatim into the Knowledge Graph.",
@@ -16685,5 +16697,5 @@
       }
     }
   ],
-  "landscape_sha256": "363a7a9280c46a99e66891295b3ee5e0ea139f85d82fee6782f2f2d4fb962939"
+  "landscape_sha256": "ef20ed894b9e5c204fc3c8f6fe0cae7fd0271a7a3417e0dbf999687a07042fc5"
 }
