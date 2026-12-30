@@ -845,16 +845,188 @@ def _xml_elem_to_obj(
     return out
 
 
+def _redact_xml_construct_preview(raw: str, *, max_len: int = 80) -> tuple[str, bool]:
+    """Redact secret-shaped content in XML comments/PIs/CDATA/default constructs."""
+    s = str(raw or "")
+    if _shared_scan_secret_shapes(s) or _XML_SECRET_ATTR_RE.search(s):
+        return _REDACTED_SECRET, True
+    # Also redact key=value / key:value secret-looking segments inside comments/PIs.
+    if re.search(
+        r"(?:secret|password|passwd|pwd|token|api[_\-]?key|access[_\-]?key|private[_\-]?key|credential|bearer)\s*[=:]\s*\S+",
+        s,
+        re.IGNORECASE,
+    ):
+        return _REDACTED_SECRET, True
+    clean = re.sub(r"\s+", " ", s).strip()
+    if len(clean) > max_len:
+        clean = clean[:max_len] + "..."
+    return clean, False
+
+
+def audit_xml_constructs(source_text: str) -> dict[str, Any]:
+    """Enumerate EVERY XML construct via stdlib expat and reconcile completeness.
+
+    Represented constructs: element, attribute, text (and valid utf-8 xml declaration).
+    Named dropped/lossy constructs: comment, processing_instruction, cdata,
+    namespace_decl, skipped_entity, xml_declaration (non-utf8/invalid), other_default.
+
+    Invariant: ``constructs_present == constructs_represented + dropped_count``.
+    Secret-shaped content in dropped constructs is redacted to ``[REDACTED_SECRET]``.
+    """
+    import xml.parsers.expat as expat
+
+    represented_counts: dict[str, int] = {"element": 0, "attribute": 0, "text": 0, "xml_declaration": 0}
+    dropped_constructs: list[dict[str, Any]] = []
+    redacted_construct_count = 0
+    secret_construct_kinds: list[str] = []
+    dtd_refused = False
+    parse_error: str | None = None
+    in_cdata = False
+
+    parser = expat.ParserCreate(namespace_separator=None)
+
+    def _pos() -> tuple[int, int]:
+        return (int(parser.CurrentLineNumber), int(parser.CurrentColumnNumber))
+
+    def _record_dropped(kind: str, raw_payload: str = "", *, target_secret: bool = False) -> None:
+        nonlocal redacted_construct_count
+        line, col = _pos()
+        preview, is_sec = _redact_xml_construct_preview(raw_payload)
+        if target_secret or is_sec:
+            preview = _REDACTED_SECRET
+            redacted_construct_count += 1
+            secret_construct_kinds.append(kind)
+        dropped_constructs.append(
+            {"kind": kind, "line": line, "col": col, "redacted_preview": preview}
+        )
+
+    def _on_start_elem(_name: str, attrs: dict[str, str]) -> None:
+        represented_counts["element"] += 1
+        for ak, av in attrs.items():
+            if ak == "xmlns" or ak.startswith("xmlns:"):
+                _record_dropped("namespace_decl", f"{ak}={av}")
+            else:
+                represented_counts["attribute"] += 1
+
+    def _on_char_data(data: str) -> None:
+        if not in_cdata and data.strip():
+            represented_counts["text"] += 1
+
+    def _on_comment(data: str) -> None:
+        _record_dropped("comment", data)
+
+    def _on_pi(target: str, data: str) -> None:
+        t_sec = bool(_XML_SECRET_ATTR_RE.search(target or "") or _shared_scan_secret_shapes(target or ""))
+        _record_dropped("processing_instruction", f"{target} {data}".strip(), target_secret=t_sec)
+
+    def _on_xml_decl(version: str | None, encoding: str | None, standalone: int) -> None:
+        enc_l = (encoding or "").lower()
+        ver_s = version or ""
+        if ver_s in ("1.0", "1.1") and enc_l in ("", "utf-8", "utf8"):
+            represented_counts["xml_declaration"] += 1
+        else:
+            _record_dropped("xml_declaration", f"version={ver_s} encoding={enc_l} standalone={standalone}")
+
+    def _on_start_cdata() -> None:
+        nonlocal in_cdata
+        in_cdata = True
+        _record_dropped("cdata", "cdata_section")
+
+    def _on_end_cdata() -> None:
+        nonlocal in_cdata
+        in_cdata = False
+
+    def _on_skipped_entity(entity_name: str, _is_param: int) -> None:
+        _record_dropped("skipped_entity", entity_name)
+
+    def _on_start_ns(prefix: str | None, uri: str | None) -> None:
+        _record_dropped("namespace_decl", f"{prefix or 'default'}={uri or ''}")
+
+    def _on_default(text: str) -> None:
+        if not text:
+            return
+        # Ignore pure whitespace and normal end-tags/closing markup already counted by element/text handlers.
+        st = text.strip()
+        if not st:
+            return
+        if st.startswith("<!DOCTYPE") or st.startswith("<!ENTITY"):
+            return
+        _record_dropped("other_default", st)
+
+    def _on_doctype(*_args: Any) -> None:
+        nonlocal dtd_refused
+        dtd_refused = True
+        _record_dropped("doctype_decl", "dtd_refused")
+
+    def _on_entity_decl(*_args: Any) -> None:
+        nonlocal dtd_refused
+        dtd_refused = True
+        _record_dropped("entity_decl", "entity_refused")
+
+    parser.StartElementHandler = _on_start_elem
+    parser.EndElementHandler = lambda _name: None
+    parser.CharacterDataHandler = _on_char_data
+    parser.CommentHandler = _on_comment
+    parser.ProcessingInstructionHandler = _on_pi
+    parser.XmlDeclHandler = _on_xml_decl
+    parser.StartCdataSectionHandler = _on_start_cdata
+    parser.EndCdataSectionHandler = _on_end_cdata
+    parser.SkippedEntityHandler = _on_skipped_entity
+    parser.StartNamespaceDeclHandler = _on_start_ns
+    parser.StartDoctypeDeclHandler = _on_doctype
+    parser.EntityDeclHandler = _on_entity_decl
+    parser.DefaultHandler = _on_default
+
+    try:
+        parser.Parse(source_text, True)
+    except expat.ExpatError as exc:
+        parse_error = f"xml_parse_error:{expat.ErrorString(exc.code)}"
+
+    represented_total = sum(represented_counts.values())
+    dropped_total = len(dropped_constructs)
+    present_total = represented_total + dropped_total
+    return {
+        "constructs_present": present_total,
+        "constructs_represented": represented_total,
+        "represented_counts": represented_counts,
+        "dropped_count": dropped_total,
+        "dropped_constructs": dropped_constructs,
+        "redacted_construct_count": redacted_construct_count,
+        "secret_construct_kinds": sorted(set(secret_construct_kinds)),
+        "dtd_refused": dtd_refused,
+        "parse_error": parse_error,
+        "reconciled": (present_total == represented_total + dropped_total),
+    }
+
+
 def _parse_xml_strict(source_text: str) -> tuple[Any, list[tuple[str, str, int]], str | None, dict[str, Any]]:
     xml_meta: dict[str, Any] = {
         "attribute_count": 0,
         "mixed_text_count": 0,
         "dropped_count": 0,
+        "dropped_constructs": [],
+        "constructs_present": 0,
+        "constructs_represented": 0,
+        "constructs_reconciled": True,
         "redacted_attribute_count": 0,
+        "redacted_construct_count": 0,
         "secret_attr_names": [],
+        "secret_construct_kinds": [],
     }
     if "<!ENTITY" in source_text.upper() or "<!DOCTYPE" in source_text.upper():
         return None, [], "xml_dtd_or_entity_refused", xml_meta
+    audit = audit_xml_constructs(source_text)
+    xml_meta["dropped_count"] = int(audit["dropped_count"])
+    xml_meta["dropped_constructs"] = list(audit["dropped_constructs"])
+    xml_meta["constructs_present"] = int(audit["constructs_present"])
+    xml_meta["constructs_represented"] = int(audit["constructs_represented"])
+    xml_meta["constructs_reconciled"] = bool(audit["reconciled"])
+    xml_meta["redacted_construct_count"] = int(audit["redacted_construct_count"])
+    xml_meta["secret_construct_kinds"] = list(audit["secret_construct_kinds"])
+    if audit["dtd_refused"]:
+        return None, [], "xml_dtd_or_entity_refused", xml_meta
+    if audit["parse_error"] is not None:
+        return None, [], audit["parse_error"], xml_meta
     try:
         root = ET.fromstring(source_text)
     except ET.ParseError as exc:
@@ -1846,6 +2018,16 @@ def evaluate_unified_selector(
             total_xml_mixed_text_count += int(xml_meta.get("mixed_text_count", 0))
             total_xml_dropped_count += int(xml_meta.get("dropped_count", 0))
             total_xml_redacted_attr_count += int(xml_meta.get("redacted_attribute_count", 0))
+            if xml_meta.get("dropped_count", 0) > 0:
+                reasons.append("xml_constructs_dropped_lossy")
+                for dc in xml_meta.get("dropped_constructs", []):
+                    caveats.append(
+                        f"xml_dropped:{did}:{dc.get('kind')}@{dc.get('line')}:{dc.get('col')}"
+                    )
+            if xml_meta.get("redacted_construct_count", 0) > 0:
+                refusals.append("secret_shape_detected_refused")
+                for sck in sorted(set(xml_meta.get("secret_construct_kinds", []))):
+                    contradictions.append(f"secret_shape:xml_construct:{did}:{sck}")
             if xml_meta.get("redacted_attribute_count", 0) > 0:
                 refusals.append("secret_shape_detected_refused")
                 for san in sorted(set(xml_meta.get("secret_attr_names", []))):
@@ -1894,7 +2076,12 @@ def evaluate_unified_selector(
                 "xml_attribute_count": int(xml_meta.get("attribute_count", 0)),
                 "xml_mixed_text_count": int(xml_meta.get("mixed_text_count", 0)),
                 "xml_dropped_count": int(xml_meta.get("dropped_count", 0)),
+                "xml_dropped_constructs": list(xml_meta.get("dropped_constructs", [])),
+                "xml_constructs_present": int(xml_meta.get("constructs_present", 0)),
+                "xml_constructs_represented": int(xml_meta.get("constructs_represented", 0)),
+                "xml_constructs_reconciled": bool(xml_meta.get("constructs_reconciled", True)),
                 "xml_redacted_attribute_count": int(xml_meta.get("redacted_attribute_count", 0)),
+                "xml_redacted_construct_count": int(xml_meta.get("redacted_construct_count", 0)),
                 "absence_claimable": False,
             }
         )
@@ -2057,7 +2244,7 @@ def evaluate_unified_selector(
         verdict = "unknown_polarity"
     elif has_stale:
         verdict = "unknown_stale_digest"
-    elif has_parse_fail or has_non_match or has_dup_or_ambig:
+    elif has_parse_fail or has_non_match or has_dup_or_ambig or total_xml_dropped_count > 0:
         verdict = "partial_selector_buckets"
     else:
         # Gate selector_complete_verified through shared record-binding guard!

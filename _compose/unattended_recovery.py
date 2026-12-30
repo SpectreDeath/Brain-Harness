@@ -1580,6 +1580,7 @@ def evaluate_unattended_recovery(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        descriptive_fields=frozenset({"reason"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

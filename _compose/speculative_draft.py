@@ -1492,6 +1492,8 @@ def evaluate_draft_verify(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        allow_domain_words=frozenset({"draft"}),
+        allowed_enum_values={"cost_status": frozenset(COST_STATUSES)},
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

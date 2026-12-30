@@ -196,6 +196,9 @@ class RecordShapeSpec:
     active_when: tuple[str, frozenset[str]] | None = None
     check_label_iri_binding: bool = True
     label_anchor_fields: tuple[str, ...] = ()
+    closed_fields: bool = False
+    allowed_extra_fields: frozenset[str] = field(default_factory=frozenset)
+    descriptive_fields: frozenset[str] = field(default_factory=frozenset)
 
 
 @dataclass(frozen=True)
@@ -766,6 +769,19 @@ def verify_record_bindings(
                         sev, rsn = l_err
                         axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
                         findings.append(RecordBindingFinding(axis, sev, spec.collection, rid, idf, rsn))
+                elif " " in val.strip() and idf not in (spec.label_field, spec.definition_field, "label", "span_text", "term", "title"):
+                    other_toks: set[str] = set()
+                    for ok_k, ok_v in rec.items():
+                        if ok_k == idf or type(ok_k) is not str or type(ok_v) is not str or not ok_v.strip():
+                            continue
+                        other_toks.update(_raw_identity_tokens(ok_v))
+                    val_toks = _raw_identity_tokens(val)
+                    if val_toks and not (val_toks & other_toks):
+                        pol = analyze_closed_polarity(val, role="generic", strict_affirmed=True, allow_question_mark=False)
+                        if pol.polarity != "affirmed":
+                            findings.append(
+                                RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identity_field_unbound")
+                            )
 
             for idf in spec.optional_identity_fields:
                 val = rec.get(idf)
@@ -808,6 +824,19 @@ def verify_record_bindings(
                         sev, rsn = l_err
                         axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
                         findings.append(RecordBindingFinding(axis, sev, spec.collection, rid, idf, rsn))
+                elif " " in val.strip() and idf not in (spec.label_field, spec.definition_field, "label", "span_text", "term", "title"):
+                    other_toks: set[str] = set()
+                    for ok_k, ok_v in rec.items():
+                        if ok_k == idf or type(ok_k) is not str or type(ok_v) is not str or not ok_v.strip():
+                            continue
+                        other_toks.update(_raw_identity_tokens(ok_v))
+                    val_toks = _raw_identity_tokens(val)
+                    if val_toks and not (val_toks & other_toks):
+                        pol = analyze_closed_polarity(val, role="generic", strict_affirmed=True, allow_question_mark=False)
+                        if pol.polarity != "affirmed":
+                            findings.append(
+                                RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identity_field_unbound")
+                            )
 
             # Axis 1b: Label <-> IRI/ID/definition structural binding (catches substituted
             # unrelated entities such as "Quantum Banana" without any word list).
@@ -1138,6 +1167,30 @@ def verify_record_bindings(
                     findings.append(
                         RecordBindingFinding("state", "block", spec.collection, rid, rto.self_ts, "record_after_referenced_timestamp")
                     )
+
+            # Axis 6: Closed-set field enforcement for declared record shapes.
+            if spec.closed_fields:
+                declared_keys: set[str] = {spec.id_field}
+                declared_keys.update(spec.identity_fields)
+                declared_keys.update(spec.optional_identity_fields)
+                for fk in (spec.label_field, spec.iri_field, spec.definition_field):
+                    if fk:
+                        declared_keys.add(fk)
+                declared_keys.update(r.field for r in spec.ref_fields)
+                declared_keys.update(m.self_field for m in spec.identity_matches)
+                declared_keys.update(t.field for t in spec.text_fields)
+                declared_keys.update(s.field for s in spec.state_enums)
+                declared_keys.update(spec.timestamp_fields)
+                declared_keys.update(spec.label_anchor_fields)
+                declared_keys.update(spec.allowed_extra_fields)
+                declared_keys.update(spec.descriptive_fields)
+                for rk in rec:
+                    if type(rk) is not str:
+                        continue
+                    if rk not in declared_keys:
+                        findings.append(
+                            RecordBindingFinding("contract", "unknown", spec.collection, rid, rk, "undeclared_field")
+                        )
 
     has_block = any(f.severity == "block" for f in findings)
     has_unknown = any(f.severity == "unknown" for f in findings)
@@ -2456,9 +2509,48 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
                 id_field="provenance_id",
                 identity_fields=("downstream_surface", "source_digest", "declared_format", "determination", "format_binding_seal"),
                 ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                state_enums=(
+                    StateEnumSpec("downstream_surface", frozenset({"portal_hub", "model_gateway", "policy_compile"}), required=True),
+                ),
                 timestamp_fields=("recorded_at_utc",),
                 expected_inventory_field="expected_downstream_provenance_ids",
                 check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="sniff_evidence",
+                id_field="sniff_id",
+                identity_fields=("sniffed_format", "evidence_summary"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_sniff_evidence_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset({"schema", "binding_run_id", "sniff_seal", "expected_present"}),
+            ),
+            RecordShapeSpec(
+                collection="shape_checks",
+                id_field="shape_check_id",
+                identity_fields=("declared_format", "status"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                text_fields=(
+                    TextFieldSpec(
+                        "detail",
+                        mode="strict_affirmed",
+                        extra_allowed_terms=(
+                            "shape", "checked", "check", "declared", "format", "formats",
+                            "under", "clean", "verified", "parsed", "consistent", "document",
+                            "json", "toml", "csv", "xml", "ini", "explicit", "explicitly",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec("status", frozenset({"clean", "contradictory", "unknown"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_shape_check_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset({"schema", "binding_run_id", "shape_check_seal", "expected_present"}),
             ),
         ),
     ),
@@ -2644,6 +2736,14 @@ _GENERIC_PROSE_KEYS: frozenset[str] = frozenset(
         "claim_text", "review_note", "audit_note", "decision_note",
     }
 )
+# Data-content fields whose raw text comes from audited external/fixture payloads
+# (still secret-scanned, never treated as record-identity claims).
+_GENERIC_DATA_PAYLOAD_KEYS: frozenset[str] = frozenset(
+    {
+        "compressed_text", "request_text", "skill_text", "instruction",
+        "step_summary", "upgrade_trigger", "text", "detail", "action",
+    }
+)
 _GENERIC_SKIP_TEXT_KEYS: frozenset[str] = frozenset(
     {
         "source_text", "raw_text", "content", "payload", "body", "excerpt",
@@ -2668,6 +2768,128 @@ def is_favourable_verdict(verdict: Any) -> bool:
     return bool(_FAVOURABLE_CLASS_RE.search(v))
 
 
+_HEX_DIGEST_RE = re.compile(r"^(?:sha256:)?[0-9a-f]{64}$", re.IGNORECASE)
+_STRICT_PLACEHOLDER_RE = re.compile(
+    r"^(?:todo|tbd|wip|fixme|placeholder|n/?a|xxx+|asdf+|lorem\s+ipsum\b.*|quantum\s+banana\b.*)$",
+    re.IGNORECASE,
+)
+
+
+def _is_strict_placeholder(val: str) -> bool:
+    s = val.strip()
+    if not s:
+        return True
+    if _STRICT_PLACEHOLDER_RE.match(s):
+        return True
+    sl = s.lower()
+    if "lorem ipsum" in sl or "asdfasdf" in sl:
+        return True
+    return False
+
+
+_HEDGE_WORDS_STRICT: frozenset[str] = frozenset(
+    {
+        "maybe", "perhaps", "possibly", "probably", "likely", "unlikely", "roughly",
+        "approximately", "supposedly", "allegedly", "ostensibly", "arguably",
+        "tentatively", "provisionally", "conditionally", "partially", "barely",
+        "marginally", "mostly", "nearly", "almost", "apparently", "seemingly",
+        "reportedly", "rumored", "unverified", "unconfirmed", "unapproved",
+        "unauthorized", "untrusted", "untested", "unreviewed", "unchecked",
+        "ungrounded", "unbounded", "unqualified", "unsubstantiated", "unfounded",
+        "orphaned", "stranded", "severed", "vetoed", "cancelled", "rescinded",
+        "abrogated", "annulled", "decoupled", "unmoored", "fabricated", "bogus",
+        "spoofed", "fake", "dummy",
+    }
+)
+
+
+def _is_safe_hex_or_digest(val: str) -> bool:
+    return bool(_HEX_DIGEST_RE.match(val.strip()))
+
+
+def _scan_arbitrary_string_value(
+    val: str,
+    *,
+    k: str,
+    kl: str,
+    node: Mapping[str, Any],
+    collection: str,
+    rec_id: str,
+    allow_domain_words: frozenset[str],
+    findings: list[RecordBindingFinding],
+) -> None:
+    """Field-name-independent guard for any non-skip string field on a record."""
+    s = val.strip()
+    if not s:
+        return
+    # Exact SHA-256 hex digests (with or without sha256: prefix) are never secrets/prose.
+    if _is_safe_hex_or_digest(s):
+        return
+    # Opaque structured identifier/hash/path/address keys: still reject secrets,
+    # explicit placeholders, and whitespace-containing prose (e.g. custodian_id="Quantum Banana").
+    if kl.endswith(("_digest", "_hash", "_sha256", "_seal", "_signature", "_id", "_uri", "_url", "_iri", "_path", "_file", "_schema", "_version", "_address")):
+        if scan_secret_shapes(s):
+            findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_field"))
+        elif _is_strict_placeholder(s):
+            findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "degenerate_field_value"))
+        elif " " in s:
+            if _PLAIN_NEG_RE.search(normalize_surface(s)):
+                findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
+            else:
+                findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "malformed_or_unbound_id_field"))
+        elif any(tok in _HEDGE_WORDS_STRICT for tok in re.findall(r"[a-z]+", s.lower()) if tok not in allow_domain_words):
+            findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "field_modifier:hedge_or_privative_token"))
+        return
+
+    if scan_secret_shapes(s):
+        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_field"))
+        return
+    if _is_strict_placeholder(s):
+        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "degenerate_field_value"))
+        return
+    # Check plain negation on whitespace/multi-word phrases (never single-token enum codes like "not_found" or "should_trigger").
+    if " " in s:
+        if _check_identity_obfuscation(s):
+            findings.append(RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_field_value"))
+            return
+        if _PLAIN_NEG_RE.search(normalize_surface(s)):
+            findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
+            return
+        mod = has_hedge_or_privative_modifier(s, allow_words=allow_domain_words, allow_question_mark=False)
+        if mod is not None:
+            findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"field_modifier:{mod}"))
+            return
+        self_toks = _raw_identity_tokens(s)
+        other_toks: set[str] = set()
+        for ok_k, ok_v in node.items():
+            if ok_k == k or type(ok_k) is not str or type(ok_v) is not str or not ok_v.strip():
+                continue
+            okl = ok_k.lower()
+            if okl in _GENERIC_SKIP_TEXT_KEYS or okl in _GENERIC_PROSE_KEYS:
+                continue
+            other_toks.update(_raw_identity_tokens(ok_v))
+        pol = analyze_closed_polarity(
+            s,
+            role="generic",
+            extra_allowed_terms=tuple(allow_domain_words),
+            strict_affirmed=True,
+            allow_question_mark=False,
+        )
+        if pol.polarity == "negated":
+            findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
+        elif self_toks and not (self_toks & other_toks) and pol.polarity != "affirmed":
+            findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "field_unbound_to_record_identity"))
+        return
+
+    # Single-token values (incl. hyphen/underscore slugs like "maybe-alice", "verified-ish", "unverified"):
+    # reject any strict hedge/privative/fake token or "-ish" hedge suffix without breaking normal schema enums.
+    sl_toks = [t for t in re.findall(r"[a-z]+", s.lower()) if t not in allow_domain_words]
+    if any(t in _HEDGE_WORDS_STRICT for t in sl_toks if len(t) > 3) or bool(re.search(r"(?:^|[_\-])[a-z]{3,}-ish(?:$|[_\-])", s.lower())):
+        findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "field_modifier:hedge_or_privative_token"))
+    elif re.match(r"^(?:not|never|no)[_\-][a-z]+", s.lower()) and s.lower() not in ("not_found", "not_applicable", "no_match", "no_op", "no_change", "no_data", "no_error", "no_consent_needed"):
+        findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
+
+
 def _scan_generic_record_node(
     node: Any,
     *,
@@ -2679,6 +2901,10 @@ def _scan_generic_record_node(
     depth: int = 0,
     check_text_polarity: bool = True,
     allowed_declared_labels: frozenset[str] = frozenset(),
+    allowed_enum_values: Mapping[str, frozenset[str]] | None = None,
+    allow_domain_words: frozenset[str] = frozenset(),
+    declared_fields: Mapping[str, frozenset[str]] | None = None,
+    descriptive_fields: frozenset[str] = frozenset(),
 ) -> None:
     if counter[0] >= _GENERIC_MAX_WALK or depth > 12:
         return
@@ -2691,6 +2917,13 @@ def _scan_generic_record_node(
             if type(iv) is str and iv.strip():
                 rec_id = iv.strip()
                 break
+        if declared_fields is not None and collection in declared_fields:
+            allowed_ks = declared_fields[collection]
+            for rk in node:
+                if type(rk) is str and rk not in allowed_ks:
+                    findings.append(
+                        RecordBindingFinding("contract", "unknown", collection, rec_id, rk, "undeclared_field")
+                    )
         # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
         sibling_tokens: set[str] = set()
         for sk, sv in node.items():
@@ -2718,7 +2951,18 @@ def _scan_generic_record_node(
                             RecordBindingFinding("state", "unknown", collection, rec_id, k, "timestamp_after_as_of")
                         )
                 continue
-            if kl in _GENERIC_DESCRIPTOR_SKIP_LABELS:
+            if kl in _GENERIC_DESCRIPTOR_SKIP_LABELS or kl in descriptive_fields:
+                continue
+            if (
+                allowed_enum_values
+                and kl in allowed_enum_values
+                and type(v) is str
+                and v.strip() in allowed_enum_values[kl]
+            ):
+                if scan_secret_shapes(v):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_identity")
+                    )
                 continue
             if (kl == "owner_label" or _is_actor_id_field(kl)) and type(v) is str and v.strip():
                 a_err = _check_actor_id_strict(v, allow_service_prefix=(kl == "owner_label"))
@@ -2756,7 +3000,11 @@ def _scan_generic_record_node(
                         RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_label")
                     )
                 else:
-                    mod = has_hedge_or_privative_modifier(v.replace("_", " ").replace("-", " "), allow_question_mark=False)
+                    mod = has_hedge_or_privative_modifier(
+                        v.replace("_", " ").replace("-", " "),
+                        allow_words=allow_domain_words,
+                        allow_question_mark=False,
+                    )
                     if mod is not None:
                         findings.append(
                             RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"label_modifier:{mod}")
@@ -2768,11 +3016,13 @@ def _scan_generic_record_node(
                                 RecordBindingFinding("identity", "block", collection, rec_id, k, "label_unbound_to_record_identity")
                             )
                 continue
-            if check_text_polarity and kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
+            if kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
                 if scan_secret_shapes(v):
                     findings.append(
                         RecordBindingFinding("text_binding", "block", collection, rec_id, k, "secret_shape_in_text")
                     )
+                    continue
+                if not check_text_polarity:
                     continue
                 if is_degenerate_text(v):
                     findings.append(
@@ -2791,12 +3041,30 @@ def _scan_generic_record_node(
                             RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_text_field")
                         )
                         break
-                    mod = has_hedge_or_privative_modifier(cand, allow_question_mark=False)
+                    mod = has_hedge_or_privative_modifier(
+                        cand, allow_words=allow_domain_words, allow_question_mark=False
+                    )
                     if mod is not None:
                         findings.append(
                             RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"text_modifier:{mod}")
                         )
                         break
+                continue
+            if type(v) is str and v.strip():
+                if kl in _GENERIC_DATA_PAYLOAD_KEYS:
+                    if scan_secret_shapes(v):
+                        findings.append(RecordBindingFinding("identity", "block", collection, rec_id, k, "secret_shape_in_field"))
+                    continue
+                _scan_arbitrary_string_value(
+                    v,
+                    k=k,
+                    kl=kl,
+                    node=node,
+                    collection=collection,
+                    rec_id=rec_id,
+                    allow_domain_words=allow_domain_words,
+                    findings=findings,
+                )
                 continue
             if isinstance(v, (Mapping, list, tuple)):
                 _scan_generic_record_node(
@@ -2809,6 +3077,10 @@ def _scan_generic_record_node(
                     depth=depth + 1,
                     check_text_polarity=check_text_polarity,
                     allowed_declared_labels=allowed_declared_labels,
+                    allowed_enum_values=allowed_enum_values,
+                    allow_domain_words=allow_domain_words,
+                    declared_fields=declared_fields,
+                    descriptive_fields=descriptive_fields,
                 )
     elif isinstance(node, (list, tuple)):
         for idx, elem in enumerate(node):
@@ -2823,6 +3095,10 @@ def _scan_generic_record_node(
                     depth=depth + 1,
                     check_text_polarity=check_text_polarity,
                     allowed_declared_labels=allowed_declared_labels,
+                    allowed_enum_values=allowed_enum_values,
+                    allow_domain_words=allow_domain_words,
+                    declared_fields=declared_fields,
+                    descriptive_fields=descriptive_fields,
                 )
 
 
@@ -2835,6 +3111,10 @@ def verify_generic_favourable_records(
     require_non_empty: bool = True,
     check_text_polarity: bool = True,
     allowed_declared_labels: frozenset[str] = frozenset(),
+    allowed_enum_values: Mapping[str, frozenset[str]] | None = None,
+    allow_domain_words: frozenset[str] = frozenset(),
+    declared_fields: Mapping[str, frozenset[str]] | None = None,
+    descriptive_fields: frozenset[str] = frozenset(),
 ) -> RecordBindingResult:
     """Universal whole-record binding check for registered non-onto favourable-verdict surfaces."""
     findings: list[RecordBindingFinding] = []
@@ -2903,6 +3183,10 @@ def verify_generic_favourable_records(
         counter=counter,
         check_text_polarity=check_text_polarity,
         allowed_declared_labels=allowed_declared_labels,
+        allowed_enum_values=allowed_enum_values,
+        allow_domain_words=allow_domain_words,
+        declared_fields=declared_fields,
+        descriptive_fields=descriptive_fields,
     )
 
     has_block = any(f.severity == "block" for f in findings)
@@ -2934,6 +3218,10 @@ def guard_favourable_verdict(
     require_non_empty: bool = True,
     check_text_polarity: bool = True,
     allowed_declared_labels: frozenset[str] = frozenset(),
+    allowed_enum_values: Mapping[str, frozenset[str]] | None = None,
+    allow_domain_words: frozenset[str] = frozenset(),
+    declared_fields: Mapping[str, frozenset[str]] | None = None,
+    descriptive_fields: frozenset[str] = frozenset(),
 ) -> tuple[str, list[RecordBindingFinding], str | None, bool]:
     """Universal fail-closed gate for EVERY favourable-verdict spelling.
 
@@ -2971,6 +3259,10 @@ def guard_favourable_verdict(
         require_non_empty=require_non_empty,
         check_text_polarity=check_text_polarity,
         allowed_declared_labels=allowed_declared_labels,
+        allowed_enum_values=allowed_enum_values,
+        allow_domain_words=allow_domain_words,
+        declared_fields=declared_fields,
+        descriptive_fields=descriptive_fields,
     )
     if lbl_redacted and not any(f.field == "declared_label" for f in res.findings):
         all_f = res.findings + (

@@ -114,7 +114,7 @@ _POSITIVE_PREFIX_WORDS: frozenset[str] = frozenset(
         "individual", "individuals", "independent", "independently", "independence",
         "initial", "initially", "input", "inputs", "instance", "instances",
         "interface", "interfaces", "internal", "interpret", "intact", "integrity",
-        "include", "includes", "included", "including", "incoming", "increase",
+        "include", "includes", "included", "including", "inclusive", "incoming", "increase",
         "increases", "increased", "inferred", "inference", "info", "inform",
         "information", "inline", "inner", "insert", "inserted", "inspect",
         "inspected", "install", "installed", "instead", "instrument", "intend",

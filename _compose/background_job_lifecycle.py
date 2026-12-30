@@ -1729,6 +1729,7 @@ def evaluate_background_job_lifecycle(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        descriptive_fields=frozenset({"detail_note"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

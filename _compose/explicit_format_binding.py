@@ -83,6 +83,7 @@ from .unified_selector import (
     STDLIB_FORMATS,
     _parse_document,
     _strict_type_name,
+    audit_xml_constructs,
     compute_text_digest,
 )
 
@@ -1315,6 +1316,10 @@ def evaluate_explicit_format_binding(
     missing_prov_docs: set[str] = set()
     ambiguous_polarity_count = 0
     doc_fav_claimed = False
+    total_xml_constructs_present = 0
+    total_xml_constructs_represented = 0
+    total_xml_dropped_count = 0
+    total_xml_redacted_construct_count = 0
     doc_audits: list[dict[str, Any]] = []
 
     for did in sorted(doc_map):
@@ -1422,12 +1427,45 @@ def evaluate_explicit_format_binding(
         sniffed_fmt, sniff_note = _sniff_content_shape(src_text)
         shape_status = "unknown"
         parsed_data: Any = None
+        xml_meta_doc: dict[str, Any] = {
+            "constructs_present": 0,
+            "constructs_represented": 0,
+            "dropped_count": 0,
+            "dropped_constructs": [],
+            "redacted_construct_count": 0,
+            "reconciled": True,
+        }
         if dec_fmt == "yaml" and sniffed_fmt == "json":
             doc_issues.append("declared_yaml_contains_json_subset")
             contradictions.append(f"label_vs_shape:{did}:declared_yaml_valid_json_subset")
             shape_status = "contradictory"
         elif dec_fmt in STDLIB_FORMATS:
-            parsed_data, dup_keys, parse_err, _ = _parse_document(dec_fmt, src_text)
+            parsed_data, dup_keys, parse_err, p_meta = _parse_document(dec_fmt, src_text)
+            if dec_fmt == "xml":
+                xml_audit = audit_xml_constructs(src_text)
+                xml_meta_doc = {
+                    "constructs_present": int(xml_audit["constructs_present"]),
+                    "constructs_represented": int(xml_audit["constructs_represented"]),
+                    "dropped_count": int(xml_audit["dropped_count"]),
+                    "dropped_constructs": list(xml_audit["dropped_constructs"]),
+                    "redacted_construct_count": int(xml_audit["redacted_construct_count"]),
+                    "reconciled": bool(xml_audit["reconciled"]),
+                }
+                total_xml_constructs_present += xml_meta_doc["constructs_present"]
+                total_xml_constructs_represented += xml_meta_doc["constructs_represented"]
+                total_xml_dropped_count += xml_meta_doc["dropped_count"]
+                total_xml_redacted_construct_count += xml_meta_doc["redacted_construct_count"]
+                if xml_meta_doc["dropped_count"] > 0:
+                    reasons.append("xml_constructs_dropped_lossy")
+                    for dc in xml_meta_doc["dropped_constructs"]:
+                        caveats.append(f"xml_dropped:{did}:{dc.get('kind')}@{dc.get('line')}:{dc.get('col')}")
+                if xml_meta_doc["redacted_construct_count"] > 0:
+                    refusals.append("secret_shape_detected_refused")
+                    for sck in sorted(set(xml_audit.get("secret_construct_kinds", []))):
+                        contradictions.append(f"secret_shape:xml_construct:{did}:{sck}")
+            elif isinstance(p_meta, Mapping) and int(p_meta.get("dropped_count", 0)) > 0:
+                total_xml_dropped_count += int(p_meta["dropped_count"])
+                reasons.append("xml_constructs_dropped_lossy")
             if parse_err is not None:
                 doc_issues.append(f"parse_failed:{parse_err}")
                 contradictions.append(f"label_vs_shape:{did}:parse_failed_under_{dec_fmt}")
@@ -1482,10 +1520,31 @@ def evaluate_explicit_format_binding(
             if sr["sniffed_format"] != sniffed_fmt:
                 refusals.append("sniff_record_mismatch_refused")
                 contradictions.append(f"sniff_record_mismatch:{did}")
+            if sr["evidence_summary"] != sniff_note:
+                refusals.append("sniff_evidence_summary_mismatch_refused")
+                contradictions.append(f"sniff_evidence_summary_mismatch:{did}")
         for shr in shp_by_doc.get(did, []):
             if shr["status"] == "clean" and shape_status != "clean":
                 refusals.append("shape_check_label_contradiction_refused")
                 contradictions.append(f"shape_check_claimed_clean:{did}")
+            _scan_text(shr["detail"], f"shape_checks[{shr['shape_check_id']}].detail")
+            if _pg_is_degenerate_text(shr["detail"]):
+                refusals.append("degenerate_shape_check_detail_refused")
+                contradictions.append(f"degenerate_shape_check_detail:{shr['shape_check_id']}")
+            else:
+                sh_pol = analyze_closed_polarity(
+                    shr["detail"],
+                    role="generic",
+                    extra_allowed_terms=_EFB_EXTRA_AFFIRMED_TERMS + ("under",),
+                    strict_affirmed=True,
+                )
+                if sh_pol.polarity == "negated":
+                    refusals.append("negated_shape_check_detail_refused")
+                    contradictions.append(f"negated_shape_check_detail:{shr['shape_check_id']}")
+                elif sh_pol.polarity != "affirmed":
+                    ambiguous_polarity_count += 1
+                    reasons.append("ambiguous_shape_check_detail_polarity")
+                    caveats.append(f"shape_detail_polarity:{shr['shape_check_id']}:{sh_pol.shape}")
 
         # Downstream format provenance check
         binding_seal = compute_format_binding_seal(
@@ -1525,6 +1584,12 @@ def evaluate_explicit_format_binding(
                 "expected_digest": expected_dig,
                 "format_binding_seal": binding_seal,
                 "parsed_node_count": len(_enumerate_parsed_paths(parsed_data)) if parsed_data is not None else 0,
+                "xml_constructs_present": xml_meta_doc["constructs_present"],
+                "xml_constructs_represented": xml_meta_doc["constructs_represented"],
+                "xml_dropped_count": xml_meta_doc["dropped_count"],
+                "xml_dropped_constructs": xml_meta_doc["dropped_constructs"],
+                "xml_constructs_reconciled": xml_meta_doc["reconciled"],
+                "xml_redacted_construct_count": xml_meta_doc["redacted_construct_count"],
                 "issues": sorted(set(doc_issues)),
                 "absence_claimable": False,
             }
@@ -1602,6 +1667,7 @@ def evaluate_explicit_format_binding(
         or label_only_inv
         or not partition_reconciled
         or ambiguous_polarity_count
+        or total_xml_dropped_count > 0
     )
     global_fav = _is_favourable_claim(lbl_str) or doc_fav_claimed
     if global_fav and has_non_clean:
@@ -1630,7 +1696,7 @@ def evaluate_explicit_format_binding(
         verdict = "unknown_ambient_default"
     elif missing_prov_docs and not (unknown_docs or extension_docs or sniffed_docs or ambient_docs):
         verdict = "unknown_missing_provenance"
-    elif unknown_docs or ambient_docs or extension_docs or sniffed_docs or missing_prov_docs or active_config_defaults:
+    elif unknown_docs or ambient_docs or extension_docs or sniffed_docs or missing_prov_docs or active_config_defaults or total_xml_dropped_count > 0:
         verdict = "partial_format_binding"
     else:
         verdict = "format_binding_complete_verified"
@@ -1664,6 +1730,8 @@ def evaluate_explicit_format_binding(
             "declared_formats": list(fmt_map.values()),
             "determinations": list(det_map.values()),
             "downstream_provenance": list(dpv_map.values()),
+            "sniff_evidence": list(snf_map.values()),
+            "shape_checks": list(shp_map.values()),
         }
         rb_res = (
             _rbg_verify(contract, guard_records, inventory=inv_map, as_of_utc=as_of_utc)
@@ -1706,6 +1774,11 @@ def evaluate_explicit_format_binding(
         "stale_binding_count": len(stale_docs),
         "duplicate_record_count": duplicate_record_count,
         "missing_inventory_count": missing_inv_count,
+        "xml_constructs_present": total_xml_constructs_present,
+        "xml_constructs_represented": total_xml_constructs_represented,
+        "xml_dropped_count": total_xml_dropped_count,
+        "xml_redacted_construct_count": total_xml_redacted_construct_count,
+        "xml_constructs_reconciled": (total_xml_constructs_present == total_xml_constructs_represented + total_xml_dropped_count),
     }
 
     report: dict[str, Any] = {

@@ -2062,6 +2062,7 @@ def evaluate_doc_roundtrip_fidelity(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        allowed_enum_values={"part_kind": KNOWN_PART_KINDS | {"unknown"}},
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

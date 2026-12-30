@@ -2289,6 +2289,7 @@ def evaluate_known_catch_doctor(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        descriptive_fields=frozenset({"note", "full_bundle_text", "check_name", "symptom_summary"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

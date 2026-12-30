@@ -2277,6 +2277,12 @@ def evaluate_metric_caveat_semantics(
         declared_label=declared_label,
         unknown_verdict="unknown_incomplete",
         polarity_unknown_verdict="unknown_incomplete",
+        allowed_enum_values={
+            "nulling_rule_label": VALID_NULLING_RULE_LABELS,
+            "regime_rule_label": VALID_REGIME_RULE_LABELS,
+            "caveat_kind": VALID_CAVEAT_KINDS,
+        },
+        descriptive_fields=frozenset({"caveat_text", "formula_spec"}),
     )
     if _rbg_lbl_red and type(declared_label) is str:
         declared_label = _rbg_safe_lbl

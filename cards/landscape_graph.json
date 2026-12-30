@@ -2467,7 +2467,8 @@
         "relation-provenance-entity",
         "conversion-loss-ledger",
         "unified-selector",
-        "selector-edit-plan"
+        "selector-edit-plan",
+        "explicit-format-binding"
       ],
       "domain_tags": [
         "portal",
@@ -9343,6 +9344,17 @@
         "harness-knowledge-graph",
         "harness-knowledge-graph",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "explicit_format_binding_kg_chain",
+      "path": "recipes/explicit_format_binding_kg_chain.json",
+      "description": "Evaluate offline Dasel #4 explicit format binding (no ambient default, label vs shape, XML/CSV/JSON-YAML-subset checks, alias/non-stdlib unknown, downstream provenance, 13-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16661,5 +16673,5 @@
       }
     }
   ],
-  "landscape_sha256": "ef0ecbfc01c9c884f48af926fccab22477d49af5324026210580988947b17002"
+  "landscape_sha256": "91a61baff2268c8362539067f22b10b937ed5e804df28230c53600e4ae97f201"
 }
