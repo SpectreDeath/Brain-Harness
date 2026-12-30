@@ -2476,7 +2476,8 @@
         "role-coverage-audit",
         "hot-reload-tx",
         "object-contract-parity",
-        "durable-turn-ledger"
+        "durable-turn-ledger",
+        "place-inheritance"
       ],
       "domain_tags": [
         "portal",
@@ -9745,6 +9746,17 @@
       ]
     },
     {
+      "recipe_id": "place_inheritance_kg_chain",
+      "path": "recipes/place_inheritance_kg_chain.json",
+      "description": "Evaluate offline PiRoam #5 effective place-inheritance provenance (global->workspace->session override, disable, private boundary, and prompt assembly denominators, closed-set polarity, verdict-shape cross-check) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "plan_bound_consent_kg_chain",
       "path": "recipes/plan_bound_consent_kg_chain.json",
       "description": "Evaluate plan-bound consent for irreversible and account-touching actions (approved bound, reversible no-consent-needed, blocked target swap, unknown missing plan, blocked USB target, blocked standing/blanket consent, blocked expired consent, blocked subset-as-whole) across approval_store, preflight_plan, and policy_compile surfaces and fuse source-rederived verdicts and named refusals into the Knowledge Graph.",
@@ -16769,5 +16781,5 @@
       }
     }
   ],
-  "landscape_sha256": "819e535ce1e6b52eeae09d55d067cbc0990480961e3d56c80fba8dab9c40bc4e"
+  "landscape_sha256": "9fce7be2c2349113c50157bf18ab6d8090a104400e09e54c6069d5f5c31f525a"
 }

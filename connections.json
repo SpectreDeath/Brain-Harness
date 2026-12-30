@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 132,
+  "connection_count": 133,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1410,6 +1410,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #4 write-ahead durable turn ledger (persist-before-show).",
       "expected_sha256": "27f280fd3fae8a67c23942c47e9e5e747b05aacc10ca90e798956a1814790099",
       "bound_at_utc": "2026-12-30T19:30:00Z"
+    },
+    {
+      "name": "portal-hub-place-inheritance-manifest-json",
+      "ref": "conn:portal-hub-place-inheritance-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/place_inheritance_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #5 effective place-inheritance provenance (override/disable/private).",
+      "expected_sha256": "9eab23718584cef6dd099889fecdacb8afe517c1f6a029f6a8a62ee297fc2657",
+      "bound_at_utc": "2026-12-30T19:40:00Z"
     }
   ]
 }

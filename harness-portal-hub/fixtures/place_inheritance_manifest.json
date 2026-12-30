@@ -1,0 +1,762 @@
+{
+  "schema": "portal_core.pip_manifest/1",
+  "case_id": "piroam-5-place-inheritance-demo",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "local",
+  "notes": "Offline generic synthetic fixture for PiRoam #5 effective place-inheritance provenance (override/disable/private).",
+  "cases": [
+    {
+      "inheritance_run_id": "case-a-complete-verified",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.pip_inventory/1",
+        "inventory_id": "inv-a",
+        "declared_place_count": 3,
+        "declared_place_ids": [
+          "place-g-a",
+          "place-ws-a",
+          "place-s-a"
+        ],
+        "declared_item_count": 5,
+        "declared_item_ids": [
+          "it-g-alpha",
+          "it-ws-alpha",
+          "it-g-beta",
+          "it-g-gamma-skill",
+          "it-s-gamma-tool"
+        ],
+        "declared_override_count": 1,
+        "declared_override_ids": [
+          "ov-a-1"
+        ],
+        "declared_disable_count": 1,
+        "declared_disable_ids": [
+          "dis-a-1"
+        ],
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses-a"
+        ],
+        "declared_scope": "bounded_case",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": "reconciled",
+        "inventory_seal": "pipinv:eab93a2c87c26b7c51c6bcd3d41d662566315153d913a8df5d4d3c264d88833f"
+      },
+      "places": [
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-g-a",
+          "place_kind": "global",
+          "parent_place_id": null,
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "complete_verified",
+          "place_seal": "pipplc:1e4954f0028cd88e836aae9cda7b0519c6af49d8c2a91ed2e5c16ada1df239f1"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-ws-a",
+          "place_kind": "workspace",
+          "parent_place_id": "place-g-a",
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:d7bdcdcba653faefc5ca6361faf533dadac13f9ba720471e04d20e16e3deca4b"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-s-a",
+          "place_kind": "session",
+          "parent_place_id": "place-ws-a",
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:f583dcadc4da1a0cfe2f1cb7ddf29d8df4a707c6a2d8de0124d36c779acca8c3"
+        }
+      ],
+      "items": [
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-g-alpha",
+          "place_id": "place-g-a",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:bb9e3381ad9877d2b3cb19c7afb7440f4e080c03ef3bf7da56b4534c29a3868a",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": "overridden",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:3dddacf2937d063756d33900302fe7d7809f4be7ba2c9a5b110b93482c6359f9"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-ws-alpha",
+          "place_id": "place-ws-a",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:6d415d7d1832bb2b17efca8e25d4b57363beb34154854c4b6dfc9f7cddbe4016",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": "effective",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:858b25fbd69161b5eb6ac8c59ac6f8590215ac706eb7c9e25e999bdbceed7cb3"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-g-beta",
+          "place_id": "place-g-a",
+          "item_name": "beta",
+          "item_kind": "tool",
+          "item_digest": "sha256:7d817acea6a4cc62725981a5938520a44c32917912bac6ae9aa83645c16a1646",
+          "declared_order": 2,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": false,
+          "declared_status_claim": "disabled",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:3284fea14690a1a83a19b41402e62c321584fbecc1fb7f40728ad486929d9688"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-g-gamma-skill",
+          "place_id": "place-g-a",
+          "item_name": "gamma",
+          "item_kind": "skill",
+          "item_digest": "sha256:5519d34570dcd57f72d4609ce44e47badcc7d3001e0680ab2a9eb4771f011891",
+          "declared_order": 3,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": "effective",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:40934500d5061cb317b7cb7e593290ead09f907fd75e086acc139b5de139d745"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-s-gamma-tool",
+          "place_id": "place-s-a",
+          "item_name": "gamma",
+          "item_kind": "tool",
+          "item_digest": "sha256:5e56c3e3b18c9294059c5fc98ef5677dcb56fe511d4aa98fb905dca928ca338e",
+          "declared_order": 4,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": "effective",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:7a827f0880d593e64e071da10dd2079350013881881b1a1ee95f27768204d8cc"
+        }
+      ],
+      "overrides": [
+        {
+          "schema": "compose_core.pip_override/1",
+          "override_id": "ov-a-1",
+          "place_id": "place-ws-a",
+          "item_id": "it-ws-alpha",
+          "overrides_item_id": "it-g-alpha",
+          "overrides_from_place_id": "place-g-a",
+          "override_rule": "explicit_override",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "override_reconciled",
+          "override_seal": "pipovr:7679a615e5b387b2dca5feb60ac5e63717cec8a80c8fc70a6ae5b67a3895a048"
+        }
+      ],
+      "disables": [
+        {
+          "schema": "compose_core.pip_disable/1",
+          "disable_id": "dis-a-1",
+          "place_id": "place-ws-a",
+          "target_item_id": "it-g-beta",
+          "target_item_name": "beta",
+          "target_item_kind": "tool",
+          "target_place_id": "place-g-a",
+          "disable_action": "disable",
+          "reenable_rule": null,
+          "lifts_disable_id": null,
+          "still_reachable_on_describe": false,
+          "in_effective_set_claim": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "disable_seal": "pipdis:78c344d4cfdf3e2f9dc8a6f53ed6e4530a52d814590a470503687d0fac294679"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.pip_session/1",
+          "session_id": "ses-a",
+          "place_id": "place-s-a",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "effective_set_claims": [
+            "it-ws-alpha",
+            "it-g-gamma-skill",
+            "it-s-gamma-tool"
+          ],
+          "describe_surface_items": [
+            "it-ws-alpha",
+            "it-g-gamma-skill",
+            "it-s-gamma-tool"
+          ],
+          "prompt_items": [
+            "it-ws-alpha",
+            "it-g-gamma-skill",
+            "it-s-gamma-tool"
+          ],
+          "prompt_order_claimed": [
+            "it-ws-alpha",
+            "it-g-gamma-skill",
+            "it-s-gamma-tool"
+          ],
+          "declared_order_rule": "declared_order_asc",
+          "declared_inherited_from_place_ids": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "session_seal": "pipses:5cd13a468279355f977e5c0e158a40cbe25cd047a2df99520da9daa7dcd313ef"
+        }
+      ],
+      "policy": null,
+      "declared_label": "effective_set_verified",
+      "declared_scope": "bounded_case"
+    },
+    {
+      "inheritance_run_id": "case-b-partial-shadow-prompt",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.pip_inventory/1",
+        "inventory_id": "inv-b",
+        "declared_place_count": 2,
+        "declared_place_ids": [
+          "place-g-b",
+          "place-s-b"
+        ],
+        "declared_item_count": 3,
+        "declared_item_ids": [
+          "it-gb-1",
+          "it-sb-1",
+          "it-sb-2"
+        ],
+        "declared_override_count": 0,
+        "declared_override_ids": [],
+        "declared_disable_count": 0,
+        "declared_disable_ids": [],
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses-b"
+        ],
+        "declared_scope": "bounded_case",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": "reconciled",
+        "inventory_seal": "pipinv:8345e21a4111a76c02f1b51a3b60a1b879bac1d54c7111e5ec30c6fb5f7243de"
+      },
+      "places": [
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-g-b",
+          "place_kind": "global",
+          "parent_place_id": null,
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:37830a0a202f3d27fd3016dcac1762002440641ef61a2cb7b719f3651e614a73"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-s-b",
+          "place_kind": "session",
+          "parent_place_id": "place-g-b",
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:34dca000b16ff064ff9d8348f65cc1ebfd570f3ed03bd499245a2d19956ef395"
+        }
+      ],
+      "items": [
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-gb-1",
+          "place_id": "place-g-b",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:592c49386da255654ba9d53576aae968d6b18c4331e93e02c0461a9dd4e41fb0",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:b17cdc62c7a146834f0a16b8e1047dc41deafb9719466b5950e3c5f44d0304bb"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-sb-1",
+          "place_id": "place-s-b",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:4f9d80f6d6acfe205f7ffb347d2dc56a11ac8f5a8a8a40b097883a178c071d20",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:3a6fcd0ff065ce86f737a017b3ba8ec044d2553db5d5b29cb79ca86ba712d44c"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-sb-2",
+          "place_id": "place-s-b",
+          "item_name": "beta",
+          "item_kind": "tool",
+          "item_digest": "sha256:19c9280c9bf58ce1447ccaebf27eee5b55ce077e97e6ee3cf1e7f0cd3e7ced96",
+          "declared_order": 2,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:a4997c4b4bfb0e32582a491d5eec3dd37e29551224f2873798b19fe8f2e23abe"
+        }
+      ],
+      "overrides": [],
+      "disables": [],
+      "sessions": [
+        {
+          "schema": "compose_core.pip_session/1",
+          "session_id": "ses-b",
+          "place_id": "place-s-b",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "effective_set_claims": [
+            "it-sb-1",
+            "it-sb-2"
+          ],
+          "describe_surface_items": [
+            "it-sb-1",
+            "it-sb-2"
+          ],
+          "prompt_items": [
+            "it-sb-1"
+          ],
+          "prompt_order_claimed": null,
+          "declared_order_rule": "declared_order_asc",
+          "declared_inherited_from_place_ids": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "session_seal": "pipses:ad1b8a552f224827741f3c9b6e0a52b88fb3af0c889e1188f4735463f1249a12"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_case"
+    },
+    {
+      "inheritance_run_id": "case-c-unknown-broken-override",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.pip_inventory/1",
+        "inventory_id": "inv-c",
+        "declared_place_count": 3,
+        "declared_place_ids": [
+          "place-g-c",
+          "place-ws-c",
+          "place-s-c"
+        ],
+        "declared_item_count": 3,
+        "declared_item_ids": [
+          "it-gc-1",
+          "it-wsc-1",
+          "it-sc-1"
+        ],
+        "declared_override_count": 1,
+        "declared_override_ids": [
+          "ov-c-skip"
+        ],
+        "declared_disable_count": 0,
+        "declared_disable_ids": [],
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses-c"
+        ],
+        "declared_scope": "bounded_case",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": "reconciled",
+        "inventory_seal": "pipinv:efdad5d688e6b365b1afdc00ed7984468944400f43e55309dcd1499c5ac8584b"
+      },
+      "places": [
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-g-c",
+          "place_kind": "global",
+          "parent_place_id": null,
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:a1ce921af74fd5140f6c6b9f370d9a312b4b1e1acf4123021dbb0ad4dc9c2eea"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-ws-c",
+          "place_kind": "workspace",
+          "parent_place_id": "place-g-c",
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:90c463ba4dc5e6e1f9c031d9e55c69e94eecd5340075a2194d8ecc0ea9e196fa"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-s-c",
+          "place_kind": "session",
+          "parent_place_id": "place-ws-c",
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:c520294d3eefba90c230e6d3215689e36a1da81e5fa7dccdbc5cdc5904d93e54"
+        }
+      ],
+      "items": [
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-gc-1",
+          "place_id": "place-g-c",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:be3e4fd138b272bc2cacad6959526a7daaf7822a261c403be10b152465b457b7",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:603df8edb84dec349cca588d245d1233fbaff7a251fca20b3e1b4f1de539367f"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-wsc-1",
+          "place_id": "place-ws-c",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:0bd31fbd4984ac66c9a52327092e5e4315a923cfd5b2be2b81ccb045233c8194",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:96bb042ec2d1ec26745e9eec3802168ad15f6ff54e44bc85cc8d068d53e1ab2e"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-sc-1",
+          "place_id": "place-s-c",
+          "item_name": "alpha",
+          "item_kind": "instruction",
+          "item_digest": "sha256:07cbc63a8d601f3bf9fe286197b0130db827803b3d4b8c9e31dd200b338ee3b5",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:ac8600441069ad49ed05f541ba576ce9f907d31f2b2441184d61ad595c3c05c2"
+        }
+      ],
+      "overrides": [
+        {
+          "schema": "compose_core.pip_override/1",
+          "override_id": "ov-c-skip",
+          "place_id": "place-s-c",
+          "item_id": "it-sc-1",
+          "overrides_item_id": "it-gc-1",
+          "overrides_from_place_id": "place-g-c",
+          "override_rule": "explicit_override",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "override_reconciled",
+          "override_seal": "pipovr:32b53ad9b2cada250829c26fca9ff5e1717cdee7f5ec7beebfd57d4e6fc26f38"
+        }
+      ],
+      "disables": [],
+      "sessions": [
+        {
+          "schema": "compose_core.pip_session/1",
+          "session_id": "ses-c",
+          "place_id": "place-s-c",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "effective_set_claims": null,
+          "describe_surface_items": null,
+          "prompt_items": [
+            "it-sc-1"
+          ],
+          "prompt_order_claimed": null,
+          "declared_order_rule": "declared_order_asc",
+          "declared_inherited_from_place_ids": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "session_seal": "pipses:7ea0dc7e864eeebb87bbc4d4613ec507c9612308d560bd9945a5f4af620529a4"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_case"
+    },
+    {
+      "inheritance_run_id": "case-d-blocked-private-disable",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.pip_inventory/1",
+        "inventory_id": "inv-d",
+        "declared_place_count": 2,
+        "declared_place_ids": [
+          "place-g-d",
+          "place-s-d"
+        ],
+        "declared_item_count": 2,
+        "declared_item_ids": [
+          "it-gd-1",
+          "it-sd-1"
+        ],
+        "declared_override_count": 0,
+        "declared_override_ids": [],
+        "declared_disable_count": 1,
+        "declared_disable_ids": [
+          "dis-d-1"
+        ],
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses-d"
+        ],
+        "declared_scope": "bounded_case",
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "declared_label": "reconciled",
+        "inventory_seal": "pipinv:df8842618bd83201f10f46ac9c6a0bca67aea78cff2994681ba21e32cf74bae5"
+      },
+      "places": [
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-g-d",
+          "place_kind": "global",
+          "parent_place_id": null,
+          "visibility": "shared",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:9fc293ecdb1bc0757f689e54f9174b51016e4ea1bee8be691b291f131fa7ec60"
+        },
+        {
+          "schema": "compose_core.pip_place/1",
+          "place_id": "place-s-d",
+          "place_kind": "session",
+          "parent_place_id": "place-g-d",
+          "visibility": "private",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "place_seal": "pipplc:0db0da28ecdf08e13d583cae722205c44b8a171e0fd7577ec656d34bf1a022af"
+        }
+      ],
+      "items": [
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-gd-1",
+          "place_id": "place-g-d",
+          "item_name": "tool-x",
+          "item_kind": "tool",
+          "item_digest": "sha256:21e82bc54185aff9dcd5f0bd1062c57a59600be98a90a42f35165a2a97d7fce9",
+          "declared_order": 1,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": false,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:9f6d17e72a9e8c57c42bc25ce2f05eeedc8bbfa1d561e1bf02b8f2fe5545c1cc"
+        },
+        {
+          "schema": "compose_core.pip_item/1",
+          "item_id": "it-sd-1",
+          "place_id": "place-s-d",
+          "item_name": "local-ctx",
+          "item_kind": "instruction",
+          "item_digest": "sha256:e81638a0fd057dc4fbbcdc2c96a4bb61585c2a28f1f249512d356f7b543d02f8",
+          "declared_order": 2,
+          "flows_in_from_ancestor": false,
+          "flows_out_to_ancestor": true,
+          "exposed_to_place_id": null,
+          "reachable_on_describe": true,
+          "declared_status_claim": null,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "item_seal": "pipitm:f020247649d0a1f336431d085d5759d9c828e3d4b91df3204bef850bb14256d8"
+        }
+      ],
+      "overrides": [],
+      "disables": [
+        {
+          "schema": "compose_core.pip_disable/1",
+          "disable_id": "dis-d-1",
+          "place_id": "place-s-d",
+          "target_item_id": "it-gd-1",
+          "target_item_name": "tool-x",
+          "target_item_kind": "tool",
+          "target_place_id": "place-g-d",
+          "disable_action": "disable",
+          "reenable_rule": null,
+          "lifts_disable_id": null,
+          "still_reachable_on_describe": true,
+          "in_effective_set_claim": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "disable_seal": "pipdis:adc968811c7ac5c8510ddc02529473951fff723011c817ae96d9a54f3d896df5"
+        }
+      ],
+      "sessions": [
+        {
+          "schema": "compose_core.pip_session/1",
+          "session_id": "ses-d",
+          "place_id": "place-s-d",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "effective_set_claims": [
+            "it-gd-1",
+            "it-sd-1"
+          ],
+          "describe_surface_items": [
+            "it-gd-1",
+            "it-sd-1"
+          ],
+          "prompt_items": [
+            "it-sd-1"
+          ],
+          "prompt_order_claimed": null,
+          "declared_order_rule": "declared_order_asc",
+          "declared_inherited_from_place_ids": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": "verified",
+          "session_seal": "pipses:d2abc4f055c31f5427335002e75679850a03b57a5f3f9390d7b8c5139a91c08b"
+        }
+      ],
+      "policy": null,
+      "declared_label": "complete_verified",
+      "declared_scope": "bounded_case"
+    }
+  ]
+}
