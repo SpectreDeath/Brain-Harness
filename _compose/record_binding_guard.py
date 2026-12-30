@@ -2772,6 +2772,95 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
             ),
         ),
     ),
+    "merge_spread_conflict": SurfaceBindingContract(
+        surface="merge_spread_conflict",
+        complete_verdicts=frozenset({"merge_complete_verified", "merge_complete_with_conflicts_resolved"}),
+        inventory_key="inventory",
+        require_inventory=True,
+        require_non_empty_collections=("sources", "output_keys", "provenance_entries", "precedence_levels"),
+        collections=(
+            RecordShapeSpec(
+                collection="sources",
+                id_field="source_id",
+                identity_fields=("label",),
+                label_field="label",
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("source_id", "label"),
+                        extra_allowed_terms=(
+                            "merge", "merged", "source", "sources", "verified", "clean", "checked",
+                            "spread", "complete", "resolved", "conflict", "conflicts", "provenance",
+                            "precedence", "policy", "defaults", "regime", "override", "declared",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec(
+                        "source_kind",
+                        frozenset({"defaults", "policy", "regime", "recipe_fragment", "hub_source", "var_file", "inline_override"}),
+                        required=True,
+                    ),
+                    StateEnumSpec("declared_format", frozenset({"json", "toml", "csv", "xml", "ini"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_source_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {
+                        "schema", "merge_run_id", "content_digest", "precedence", "spread_order",
+                        "is_subset_scope", "duplicate_keys_detected", "bound_key_specs",
+                        "raw_json_text", "entries", "claimed_label", "source_seal",
+                    }
+                ),
+            ),
+            RecordShapeSpec(
+                collection="output_keys",
+                id_field="output_key_id",
+                identity_fields=("canonical_path", "winning_source_id", "winning_path"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_output_key_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {"schema", "merge_run_id", "value", "value_digest", "bound_kind", "claimed_label", "output_key_seal"}
+                ),
+            ),
+            RecordShapeSpec(
+                collection="provenance_entries",
+                id_field="provenance_id",
+                identity_fields=("canonical_path", "winning_source_id", "winning_path"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_provenance_entry_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {"schema", "merge_run_id", "losing_source_ids", "is_ghost", "provenance_seal"}
+                ),
+            ),
+            RecordShapeSpec(
+                collection="precedence_levels",
+                id_field="precedence_level_id",
+                identity_fields=("source_id", "resolution_rule"),
+                state_enums=(
+                    StateEnumSpec(
+                        "resolution_rule",
+                        frozenset({"highest_precedence_wins", "block_on_conflict", "declared_policy_floor"}),
+                        required=True,
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_precedence_level_ids",
+                check_label_iri_binding=False,
+                closed_fields=True,
+                allowed_extra_fields=frozenset(
+                    {"schema", "merge_run_id", "precedence", "spread_order", "precedence_level_seal"}
+                ),
+            ),
+        ),
+    ),
 }
 
 # Universal alias so callers are not restricted to ontology surfaces.
