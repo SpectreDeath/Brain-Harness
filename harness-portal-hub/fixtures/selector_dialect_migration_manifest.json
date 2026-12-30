@@ -1,0 +1,1936 @@
+{
+  "schema": "portal_core.sdm_manifest/1",
+  "case_id": "Case-SelectorDialectMigration-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline generic synthetic fixture for Dasel #8 selector dialect / version migration honesty.",
+  "cases": [
+    {
+      "migration_run_id": "sdm-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-a-complete",
+        "migration_run_id": "sdm-a-complete",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": true,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": true,
+        "zero_traps_expected": true,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-a1",
+          "sel-a2"
+        ],
+        "declared_selector_count": 2,
+        "expected_construct_ids": [
+          "c-a1",
+          "c-a2"
+        ],
+        "declared_construct_count": 2,
+        "expected_translated_ids": [
+          "tr-a1",
+          "tr-a2"
+        ],
+        "declared_translated_count": 2,
+        "expected_partial_ids": [],
+        "declared_partial_count": 0,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [],
+        "declared_trap_count": 0,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [],
+        "declared_difference_count": 0,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:5a36cfbc249b2439130fc6a9d391063faf8a6b44f29dfc86d618d60b15affc24"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-a1",
+          "migration_run_id": "sdm-a-complete",
+          "raw_text": ".user.name",
+          "canonical_text": ".user.name",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "user.name",
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "translated",
+          "construct_ids": [
+            "c-a1"
+          ],
+          "rationale_text": "Selector migration verified.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:374e6b7d00d248b43d93f15a8b77043e7df40080124821f3aaabb15b749b79b6"
+        },
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-a2",
+          "migration_run_id": "sdm-a-complete",
+          "raw_text": "items[0:2]",
+          "canonical_text": "items[0:2]",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "items[0:1]",
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "translated",
+          "construct_ids": [
+            "c-a2"
+          ],
+          "rationale_text": "Selector slice adjusted verified.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:7fe1524b9b9bbefaefb6142185b5fddeefe27ff77f6da3e0003441ee59634140"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-a1",
+          "migration_run_id": "sdm-a-complete",
+          "selector_id": "sel-a1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "leading_dot_root",
+          "translatable": true,
+          "target_equivalent_kind": "field_access",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:0c935d237e83a0afe3a9a08bc989350aad640bf1a6a2c07374d8b78f93004e0b"
+        },
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-a2",
+          "migration_run_id": "sdm-a-complete",
+          "selector_id": "sel-a2",
+          "dialect_id": "d-dasel",
+          "construct_kind": "array_slice",
+          "translatable": true,
+          "target_equivalent_kind": "array_slice",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:006ae82e8b50e1c7b16df37314538396ac1658316da6cb3e1edc29b9dba307ca"
+        }
+      ],
+      "translated_selectors": [
+        {
+          "schema": "compose_core.sdm_translated/1",
+          "translated_id": "tr-a1",
+          "migration_run_id": "sdm-a-complete",
+          "selector_id": "sel-a1",
+          "source_text": ".user.name",
+          "target_text": "user.name",
+          "equivalence_status": "equivalent_in_fixtures",
+          "fixture_doc_ids": [
+            "fd-1"
+          ],
+          "rationale_text": "Translation equivalent verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "translated_seal": "sdmt:0049855ac5c1b84125c9741b71eaa244e1d809290ad203328bf259b043daa16d"
+        },
+        {
+          "schema": "compose_core.sdm_translated/1",
+          "translated_id": "tr-a2",
+          "migration_run_id": "sdm-a-complete",
+          "selector_id": "sel-a2",
+          "source_text": "items[0:2]",
+          "target_text": "items[0:1]",
+          "equivalence_status": "equivalent_in_fixtures",
+          "fixture_doc_ids": [
+            "fd-1"
+          ],
+          "rationale_text": "Translation equivalent verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "translated_seal": "sdmt:8cdc330822e6119e8eeb7f7ef35ae8d44e5f3667fe931d704007afcc12d39a8f"
+        }
+      ],
+      "partial_selectors": [],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-a-complete",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:189e7c55186f926be7c68c75658998f19e045fb2ef6eb73c926cc34f15d1a127"
+        }
+      ],
+      "semantic_differences": [],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-b-complete-single-dialect",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-b-complete-single-dialect",
+        "migration_run_id": "sdm-b-complete-single-dialect",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": true,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": true,
+        "zero_traps_expected": true,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-b1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [
+          "c-b1"
+        ],
+        "declared_construct_count": 1,
+        "expected_translated_ids": [
+          "tr-b1"
+        ],
+        "declared_translated_count": 1,
+        "expected_partial_ids": [],
+        "declared_partial_count": 0,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [],
+        "declared_trap_count": 0,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [],
+        "declared_difference_count": 0,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:218c739370304d8a433e691c5af00c433916b1e3e3af7b2275ddf075fd2ef776"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-b1",
+          "migration_run_id": "sdm-b-complete-single-dialect",
+          "raw_text": "user.name",
+          "canonical_text": "user.name",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-3",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "user.name",
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "translated",
+          "construct_ids": [
+            "c-b1"
+          ],
+          "rationale_text": "Selector migration verified.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:a70876cbf1494f12a9d08e6de4ae444155c1117abbc63999e74f96fb2f31d99a"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-b1",
+          "migration_run_id": "sdm-b-complete-single-dialect",
+          "selector_id": "sel-b1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "field_access",
+          "translatable": true,
+          "target_equivalent_kind": "field_access",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:04d5ba9d9e4d32f5de220c99772e157b68cfc21deeb1774f7aa3bce8127e811b"
+        }
+      ],
+      "translated_selectors": [
+        {
+          "schema": "compose_core.sdm_translated/1",
+          "translated_id": "tr-b1",
+          "migration_run_id": "sdm-b-complete-single-dialect",
+          "selector_id": "sel-b1",
+          "source_text": "user.name",
+          "target_text": "user.name",
+          "equivalence_status": "equivalent_in_fixtures",
+          "fixture_doc_ids": [
+            "fd-1"
+          ],
+          "rationale_text": "Translation equivalent verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "translated_seal": "sdmt:0ae8b6dd927591fab4c6fd9ca610fb1d5b936fc8911112b5aabacc9db7c07d50"
+        }
+      ],
+      "partial_selectors": [],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-b-complete-single-dialect",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:74506d18558a813a2955d97b3da162240f8906abd5e7c7fd735f5fe02982f920"
+        }
+      ],
+      "semantic_differences": [],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-c-partial-slice-trap",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-c-partial-slice-trap",
+        "migration_run_id": "sdm-c-partial-slice-trap",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": false,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": false,
+        "zero_traps_expected": false,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-c1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [
+          "c-c1"
+        ],
+        "declared_construct_count": 1,
+        "expected_translated_ids": [],
+        "declared_translated_count": 0,
+        "expected_partial_ids": [
+          "pt-c1"
+        ],
+        "declared_partial_count": 1,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [
+          "tp-c1"
+        ],
+        "declared_trap_count": 1,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [
+          "df-c1"
+        ],
+        "declared_difference_count": 1,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:2ad383e58fd959b84ef0f3bbbfd2182a77703d3daf447573af8f82a8a99af56b"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-c1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "raw_text": "items[0:2]",
+          "canonical_text": "items[0:2]",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "items[0:2]",
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "partial",
+          "construct_ids": [
+            "c-c1"
+          ],
+          "rationale_text": "Slice boundary differs across versions.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:5f00fd36cce6e0ac3446a7da31e30beda781d5dd129cb06a67dcee0309ba13a8"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-c1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "selector_id": "sel-c1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "array_slice",
+          "translatable": true,
+          "target_equivalent_kind": "array_slice",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:f3672eb66113dab425ab6cc4889eab2749bead2f6edd792befbd05d49b4fbc2b"
+        }
+      ],
+      "translated_selectors": [],
+      "partial_selectors": [
+        {
+          "schema": "compose_core.sdm_partial/1",
+          "partial_id": "pt-c1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "selector_id": "sel-c1",
+          "source_text": "items[0:2]",
+          "target_text": "items[0:2]",
+          "reason_code": "slice_inclusivity_difference",
+          "difference_ids": [
+            "df-c1"
+          ],
+          "rationale_text": "Partial translation recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "partial_seal": "sdmp:bda1e3821182dee877e09ee2f5849709b5b481e71baa05a4821d4c366ace8e4d"
+        }
+      ],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [
+        {
+          "schema": "compose_core.sdm_trap/1",
+          "trap_id": "tp-c1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "selector_id": "sel-c1",
+          "trap_kind": "slice_inclusivity_flip",
+          "selector_text": "items[0:2]",
+          "source_meaning": "End-exclusive slice selects indices 0 and 1.",
+          "target_meaning": "End-inclusive slice selects indices 0, 1, and 2.",
+          "fixture_doc_id": "fd-1",
+          "rationale_text": "Semantic trap recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "trap_seal": "sdmtr:2c116c873bba294103d6c3720800c339f46ac4682ff03293853a69c40650ec11"
+        }
+      ],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:b78d3f72c8145dfc8fbd469e875427b3659a1c7c5c3ec89e4866c72bd7dd6d39"
+        }
+      ],
+      "semantic_differences": [
+        {
+          "schema": "compose_core.sdm_semantic_diff/1",
+          "difference_id": "df-c1",
+          "migration_run_id": "sdm-c-partial-slice-trap",
+          "selector_id": "sel-c1",
+          "fixture_doc_id": "fd-1",
+          "difference_kind": "slice_inclusivity_difference",
+          "source_result": {
+            "kind": "value",
+            "value": [
+              "a",
+              "b"
+            ],
+            "type": "list"
+          },
+          "target_result": {
+            "kind": "value",
+            "value": [
+              "a",
+              "b",
+              "c"
+            ],
+            "type": "list"
+          },
+          "source_meaning": "End-exclusive slice selects indices 0 and 1.",
+          "target_meaning": "End-inclusive slice selects indices 0, 1, and 2.",
+          "rationale_text": "Semantic difference recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "difference_seal": "sdmsd:b065a712ac65f122dcc891e84c76a1bfb14afc5bbb657acc1dd49c59c6c7d41e"
+        }
+      ],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-d-partial-missing-null",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-d-partial-missing-null",
+        "migration_run_id": "sdm-d-partial-missing-null",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": false,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": false,
+        "zero_traps_expected": false,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-d1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [
+          "c-d1"
+        ],
+        "declared_construct_count": 1,
+        "expected_translated_ids": [],
+        "declared_translated_count": 0,
+        "expected_partial_ids": [
+          "pt-d1"
+        ],
+        "declared_partial_count": 1,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [
+          "tp-d1"
+        ],
+        "declared_trap_count": 1,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [
+          "df-d1"
+        ],
+        "declared_difference_count": 1,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:f7b49500ed0ffb7f1d1124ed0d049514ad4f83d1c9cf57e9614b85291206ac8a"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-d1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "raw_text": "user.absent_key",
+          "canonical_text": "user.absent_key",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dot",
+          "target_version_id": "v-dot-1",
+          "target_text": "user.absent_key",
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "partial",
+          "construct_ids": [
+            "c-d1"
+          ],
+          "rationale_text": "Missing key differs from null.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:341e345edfdd71fb32fc1a954cb6a347cc912718f456e5f35ba4cecb841184c4"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-d1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "selector_id": "sel-d1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "field_access",
+          "translatable": true,
+          "target_equivalent_kind": "field_access",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:26635140f5dea9019fbd5c614cb545f49882e374c4009847f6742d92f19f2cac"
+        }
+      ],
+      "translated_selectors": [],
+      "partial_selectors": [
+        {
+          "schema": "compose_core.sdm_partial/1",
+          "partial_id": "pt-d1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "selector_id": "sel-d1",
+          "source_text": "user.absent_key",
+          "target_text": "user.absent_key",
+          "reason_code": "missing_vs_null_difference",
+          "difference_ids": [
+            "df-d1"
+          ],
+          "rationale_text": "Partial translation recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "partial_seal": "sdmp:dd812142649c2106d285b8be474518670ade2d862e126dcd4d5bfd0877456810"
+        }
+      ],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [
+        {
+          "schema": "compose_core.sdm_trap/1",
+          "trap_id": "tp-d1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "selector_id": "sel-d1",
+          "trap_kind": "missing_vs_null_conflation",
+          "selector_text": "user.absent_key",
+          "source_meaning": "Missing key emits missing sentinel distinct from null.",
+          "target_meaning": "Missing key conflated to null.",
+          "fixture_doc_id": "fd-1",
+          "rationale_text": "Semantic trap recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "trap_seal": "sdmtr:8d7e5cab84971e1c0e3bbceb990f3fb7685da1a36b7e664b806023bdf259704e"
+        }
+      ],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:b6609c7d9103afdec26d277d167451acc9ac5799f0180d8351d6f58e5e91c32f"
+        }
+      ],
+      "semantic_differences": [
+        {
+          "schema": "compose_core.sdm_semantic_diff/1",
+          "difference_id": "df-d1",
+          "migration_run_id": "sdm-d-partial-missing-null",
+          "selector_id": "sel-d1",
+          "fixture_doc_id": "fd-1",
+          "difference_kind": "missing_vs_null_difference",
+          "source_result": {
+            "kind": "missing",
+            "value": null,
+            "type": "missing"
+          },
+          "target_result": {
+            "kind": "null",
+            "value": null,
+            "type": "null"
+          },
+          "source_meaning": "Missing key emits missing sentinel.",
+          "target_meaning": "Missing key emits null.",
+          "rationale_text": "Semantic difference recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "difference_seal": "sdmsd:7982aec3ead90ed6beaedc7dd4e5addeed69c133657c6bb11ead864d9a0eb72d"
+        }
+      ],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-e-unknown-unversioned",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-e-unknown-unversioned",
+        "migration_run_id": "sdm-e-unknown-unversioned",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": true,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": true,
+        "zero_traps_expected": true,
+        "zero_unknown_dialects_expected": false,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-e1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [],
+        "declared_construct_count": 0,
+        "expected_translated_ids": [],
+        "declared_translated_count": 0,
+        "expected_partial_ids": [],
+        "declared_partial_count": 0,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [],
+        "declared_trap_count": 0,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [],
+        "declared_difference_count": 0,
+        "expected_unknown_dialect_ids": [
+          "uk-e1"
+        ],
+        "declared_unknown_dialect_count": 1,
+        "inventory_seal": "sdmi:55db42e25cfa938722b72843224fd094ee39b15b028808963728438db3893f42"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-e1",
+          "migration_run_id": "sdm-e-unknown-unversioned",
+          "raw_text": "user.name",
+          "canonical_text": "user.name",
+          "source_dialect_id": null,
+          "source_version_id": null,
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "user.name",
+          "version_origin": "missing",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "unknown_dialect",
+          "construct_ids": [],
+          "rationale_text": "Unversioned selector marked unknown.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:0404ce7d705252d135ed588d38096f31a9da505595458306934af35593418c03"
+        }
+      ],
+      "constructs": [],
+      "translated_selectors": [],
+      "partial_selectors": [],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-e-unknown-unversioned",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:e192da8f8433b658302d287172be28e9f1820ed245404061eb02d4c703b7a65e"
+        }
+      ],
+      "semantic_differences": [],
+      "unknown_dialects": [
+        {
+          "schema": "compose_core.sdm_unknown_dialect/1",
+          "unknown_dialect_id": "uk-e1",
+          "migration_run_id": "sdm-e-unknown-unversioned",
+          "selector_id": "sel-e1",
+          "raw_dialect_label": null,
+          "raw_version_label": null,
+          "reason_code": "missing_source_dialect_version",
+          "rationale_text": "Unknown dialect recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "unknown_dialect_seal": "sdmuk:4df44665135ab90f5a3227bf296b841192325d95eb9848e5ecc68112d4b26811"
+        }
+      ],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-f-unknown-inferred",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-f-unknown-inferred",
+        "migration_run_id": "sdm-f-unknown-inferred",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": true,
+        "zero_differences_expected": true,
+        "zero_blocked_expected": true,
+        "zero_partial_expected": true,
+        "zero_traps_expected": true,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-f1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [
+          "c-f1"
+        ],
+        "declared_construct_count": 1,
+        "expected_translated_ids": [
+          "tr-f1"
+        ],
+        "declared_translated_count": 1,
+        "expected_partial_ids": [],
+        "declared_partial_count": 0,
+        "expected_blocked_ids": [],
+        "declared_blocked_count": 0,
+        "expected_untranslatable_ids": [],
+        "declared_untranslatable_count": 0,
+        "expected_trap_ids": [],
+        "declared_trap_count": 0,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [],
+        "declared_difference_count": 0,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:0a6735e9937d7af752c41f8ee76a232c07d674a0bba2fdde27c64065e89410b6"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-f1",
+          "migration_run_id": "sdm-f-unknown-inferred",
+          "raw_text": ".user.name",
+          "canonical_text": ".user.name",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": "user.name",
+          "version_origin": "inferred",
+          "inferred_confidence": 0.65,
+          "inferred_certain": false,
+          "migration_verdict": "translated",
+          "construct_ids": [
+            "c-f1"
+          ],
+          "rationale_text": "Dialect inferred from shape with confidence.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:92340ae93bb8a91c8bc5a533517503eb20f58b458cedfc1106dd5cdad956056b"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-f1",
+          "migration_run_id": "sdm-f-unknown-inferred",
+          "selector_id": "sel-f1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "leading_dot_root",
+          "translatable": true,
+          "target_equivalent_kind": "field_access",
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:c8e29c77d46efc347fdd727fb8a2d9884300d40e323826bbe33459faca0cd8aa"
+        }
+      ],
+      "translated_selectors": [
+        {
+          "schema": "compose_core.sdm_translated/1",
+          "translated_id": "tr-f1",
+          "migration_run_id": "sdm-f-unknown-inferred",
+          "selector_id": "sel-f1",
+          "source_text": ".user.name",
+          "target_text": "user.name",
+          "equivalence_status": "equivalent_in_fixtures",
+          "fixture_doc_ids": [
+            "fd-1"
+          ],
+          "rationale_text": "Translation equivalent verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "translated_seal": "sdmt:f90aed06c169ec8c4a920b3a309118241567c743691419749758fcadb8cf65e2"
+        }
+      ],
+      "partial_selectors": [],
+      "blocked_selectors": [],
+      "untranslatable_constructs": [],
+      "traps": [],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-f-unknown-inferred",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:00d6131393b4962f6b2cd23813579cd1ef75c717c6215957e2c60c894123663c"
+        }
+      ],
+      "semantic_differences": [],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    },
+    {
+      "migration_run_id": "sdm-g-blocked-untranslatable",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sdm_inventory/1",
+        "inventory_id": "inv-sdm-g-blocked-untranslatable",
+        "migration_run_id": "sdm-g-blocked-untranslatable",
+        "inventory_label": "Migration complete verified",
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_untranslatable_expected": false,
+        "zero_differences_expected": true,
+        "zero_blocked_expected": false,
+        "zero_partial_expected": true,
+        "zero_traps_expected": true,
+        "zero_unknown_dialects_expected": true,
+        "expected_dialect_ids": [
+          "d-dasel",
+          "d-dot"
+        ],
+        "declared_dialect_count": 2,
+        "expected_version_ids": [
+          "v-dasel-2",
+          "v-dasel-3",
+          "v-dot-1"
+        ],
+        "declared_version_count": 3,
+        "expected_selector_ids": [
+          "sel-g1"
+        ],
+        "declared_selector_count": 1,
+        "expected_construct_ids": [
+          "c-g1"
+        ],
+        "declared_construct_count": 1,
+        "expected_translated_ids": [],
+        "declared_translated_count": 0,
+        "expected_partial_ids": [],
+        "declared_partial_count": 0,
+        "expected_blocked_ids": [
+          "bk-g1"
+        ],
+        "declared_blocked_count": 1,
+        "expected_untranslatable_ids": [
+          "un-g1"
+        ],
+        "declared_untranslatable_count": 1,
+        "expected_trap_ids": [],
+        "declared_trap_count": 0,
+        "expected_fixture_doc_ids": [
+          "fd-1"
+        ],
+        "declared_fixture_doc_count": 1,
+        "expected_difference_ids": [],
+        "declared_difference_count": 0,
+        "expected_unknown_dialect_ids": [],
+        "declared_unknown_dialect_count": 0,
+        "inventory_seal": "sdmi:0fce9fcf0fdac13f5d5c3750ff793289b119bb549dd97174e5af63b49af1088b"
+      },
+      "dialects": [
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dasel",
+          "dialect_name": "dasel_selector",
+          "dialect_kind": "dasel_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:1632d1710aba079318877dcff57321369b91e61a13bc84e17439129a6c471219"
+        },
+        {
+          "schema": "compose_core.sdm_dialect/1",
+          "dialect_id": "d-dot",
+          "dialect_name": "dot_path_selector",
+          "dialect_kind": "dot_path_selector",
+          "is_stdlib": true,
+          "supported_grammar_constructs": [
+            "array_index",
+            "array_slice",
+            "field_access",
+            "leading_dot_root",
+            "missing_check",
+            "quoted_key"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "dialect_seal": "sdmd:cc814259d9854fff9e9d7650ff5e2193c656c817947e237a77c98946d8f6e00e"
+        }
+      ],
+      "versions": [
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-2",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 2,
+            "minor": 0,
+            "label": "v2"
+          },
+          "label_aliases": [
+            "V2",
+            "v2.0",
+            "2"
+          ],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "single_or_double_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:adc066ada0385dd847ea00971607fa9b4989cfe2a198e5f37d5a6d274546cf5f"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dasel-3",
+          "dialect_id": "d-dasel",
+          "structured_version": {
+            "major": 3,
+            "minor": 0,
+            "label": "v3"
+          },
+          "label_aliases": [
+            "V3",
+            "v3.0",
+            "3"
+          ],
+          "slice_inclusive": true,
+          "negative_index_allowed": false,
+          "leading_dot_allowed": false,
+          "missing_vs_null_strict": true,
+          "quoting_mode": "double_only_literal",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:4ac7bfaa96c6c2e08151e08e4a8ef2b57676c3db76a796751da84a9fcf405383"
+        },
+        {
+          "schema": "compose_core.sdm_version/1",
+          "version_id": "v-dot-1",
+          "dialect_id": "d-dot",
+          "structured_version": {
+            "major": 1,
+            "minor": 0,
+            "label": "v1"
+          },
+          "label_aliases": [],
+          "slice_inclusive": false,
+          "negative_index_allowed": true,
+          "leading_dot_allowed": true,
+          "missing_vs_null_strict": false,
+          "quoting_mode": "strict_key_vs_index",
+          "is_ghost": false,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "version_seal": "sdmv:0c2059daf94f64ad3bb1843079170e1a8552aa90151382848a15ca1e9fb54435"
+        }
+      ],
+      "selectors": [
+        {
+          "schema": "compose_core.sdm_selector/1",
+          "selector_id": "sel-g1",
+          "migration_run_id": "sdm-g-blocked-untranslatable",
+          "raw_text": "put -t string user.name",
+          "canonical_text": "put -t string user.name",
+          "source_dialect_id": "d-dasel",
+          "source_version_id": "v-dasel-2",
+          "target_dialect_id": "d-dasel",
+          "target_version_id": "v-dasel-3",
+          "target_text": null,
+          "version_origin": "declared",
+          "inferred_confidence": null,
+          "inferred_certain": false,
+          "migration_verdict": "blocked",
+          "construct_ids": [
+            "c-g1"
+          ],
+          "rationale_text": "Untranslatable put subcommand blocked.",
+          "declared_scope": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "selector_seal": "sdms:52edb58d75b2c642b6cf930907e1eca7acf6c7eef443de6b115eeb20ff868b75"
+        }
+      ],
+      "constructs": [
+        {
+          "schema": "compose_core.sdm_construct/1",
+          "construct_id": "c-g1",
+          "migration_run_id": "sdm-g-blocked-untranslatable",
+          "selector_id": "sel-g1",
+          "dialect_id": "d-dasel",
+          "construct_kind": "put_subcommand",
+          "translatable": false,
+          "target_equivalent_kind": null,
+          "rationale_text": "Construct mapped verified.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "construct_seal": "sdmc:e0d8e39fb577049cf6ae57cdc944d674f40bd1fcdbaac4bf0bdfbfb53c59c4cf"
+        }
+      ],
+      "translated_selectors": [],
+      "partial_selectors": [],
+      "blocked_selectors": [
+        {
+          "schema": "compose_core.sdm_blocked/1",
+          "blocked_id": "bk-g1",
+          "migration_run_id": "sdm-g-blocked-untranslatable",
+          "selector_id": "sel-g1",
+          "source_text": "put -t string user.name",
+          "target_text": null,
+          "reason_code": "untranslatable_construct:put_subcommand",
+          "untranslatable_construct_ids": [
+            "un-g1"
+          ],
+          "trap_ids": [],
+          "rationale_text": "Blocked migration recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "blocked_seal": "sdmb:867592ef9bcd22169565fb4dd0328dd3e2e219f05f73e767563beb3e9da1d393"
+        }
+      ],
+      "untranslatable_constructs": [
+        {
+          "schema": "compose_core.sdm_untranslatable/1",
+          "untranslatable_id": "un-g1",
+          "migration_run_id": "sdm-g-blocked-untranslatable",
+          "construct_id": "c-g1",
+          "selector_id": "sel-g1",
+          "construct_kind": "put_subcommand",
+          "reason_code": "no_target_equivalent_in_v3",
+          "rationale_text": "Untranslatable construct recorded.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "untranslatable_seal": "sdmu:9c494b56bd2e43d4d245be9c386e7f5454e7bf364d17b847a7f3a342852fa7f2"
+        }
+      ],
+      "traps": [],
+      "fixture_documents": [
+        {
+          "schema": "compose_core.sdm_fixture_doc/1",
+          "fixture_doc_id": "fd-1",
+          "migration_run_id": "sdm-g-blocked-untranslatable",
+          "document_label": "Migration complete verified",
+          "declared_format": "json",
+          "document": {
+            "user": {
+              "name": "alpha",
+              "note": null
+            },
+            "items": [
+              "a",
+              "b",
+              "c",
+              "d"
+            ]
+          },
+          "content_digest": "sha256:8e5b27369a94eca5a00be8dc21e9872b800df388f8d059b69948ddce2d787ad5",
+          "exercises_constructs": [
+            "field_access",
+            "array_slice",
+            "negative_index",
+            "missing_check"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "fixture_doc_seal": "sdmf:63a744cdd29e1428b781dc254ebce573469c8fddb4fc8dd034f5c6ec81844505"
+        }
+      ],
+      "semantic_differences": [],
+      "unknown_dialects": [],
+      "policy": null,
+      "declared_label": "Migration complete verified"
+    }
+  ]
+}

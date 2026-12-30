@@ -1,0 +1,153 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "selector_dialect_migration_kg_chain",
+  "description": "Evaluate offline Dasel #8 selector dialect / version migration honesty (12 reconciled inventories, pinned v2 vs v3 boundary semantics, same-text-different-meaning traps, untranslatable construct blocking, unversioned unknown_dialect honesty, uncertain inference confidence, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every stored selector carries an explicit dialect and structured version, AST translations are semantically compared on fixture documents with boundary semantics pinned (leading dot, slice inclusivity, negative index, missing-vs-null, quoting), untranslatable constructs and traps fail closed, and verdicts/counts fuse verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "selector-dialect-migration",
+      "dasel",
+      "dialect-versioning",
+      "semantic-equivalence",
+      "boundary-semantics",
+      "trap-detection",
+      "untranslatable-constructs",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T16:00:00Z",
+    "last_receipt_id": "compb:a411593ee57cc2e4ff12ee6f5ff6e0b80733faca4a983aaa8b4b4c8dc68a2793",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "selector_dialect_migration",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "selector-dialect-migration",
+        "conn:portal-hub-sdm-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "selector_dialect_migration_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "selector-dialect-migration",
+        "conn:portal-hub-sdm-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #8 selector dialect / version migration honesty verdicts, trap/diff/untranslatable counts, version counts, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.selector_dialect_migration.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "sdm_triples": {
+          "from": "selector_dialect_migration.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #8 selector dialect / version migration honesty verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

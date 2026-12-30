@@ -3,8 +3,8 @@
   "subject": "spawned-harnesses:landscape",
   "harness_count": 29,
   "capability_count": 242,
-  "declared_capability_count": 202,
-  "unique_declared_capability_count": 201,
+  "declared_capability_count": 203,
+  "unique_declared_capability_count": 202,
   "ontology_capability_count": 242,
   "snap_edge_count": 65,
   "delegation_count": 62,
@@ -2360,7 +2360,8 @@
         "subprocess_env_scrubbing",
         "external_mcp_gateway_port",
         "typed_api_surface_discovery",
-        "quota_aware_model_gateway"
+        "quota_aware_model_gateway",
+        "selector-dialect-migration"
       ],
       "requires_ports": [
         "action_proposal/1",
@@ -9922,6 +9923,17 @@
       ]
     },
     {
+      "recipe_id": "selector_dialect_migration_kg_chain",
+      "path": "recipes/selector_dialect_migration_kg_chain.json",
+      "description": "Evaluate offline Dasel #8 selector dialect / version migration honesty (12 reconciled inventories, pinned v2 vs v3 boundary semantics, same-text-different-meaning traps, untranslatable construct blocking, unversioned unknown_dialect honesty, uncertain inference confidence, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "selector_edit_plan_kg_chain",
       "path": "recipes/selector_edit_plan_kg_chain.json",
       "description": "Evaluate offline Dasel #3 selector-bound edit plan (preview diff, no write without plan-bound consent, diff/remainder digest honesty, type preservation, conflicting/stale edit blocking, YAML/HCL/KDL unknown, 15-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16709,5 +16721,5 @@
       }
     }
   ],
-  "landscape_sha256": "0b74605412841dcb1e9ab9a6d9f477acf796063337c3b0709bda37401ed4c03a"
+  "landscape_sha256": "7ec182f5be4fb5538a64758a0be388c610e14851e5f7f7300baa6092f3b55742"
 }
