@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 131,
+  "connection_count": 132,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1399,6 +1399,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #3 versioned object-contract parity across transports.",
       "expected_sha256": "e33c4272de9781f474a587fa3757c634db80fd2ca0f284cf5892d98f38d84f6a",
       "bound_at_utc": "2026-12-30T19:00:00Z"
+    },
+    {
+      "name": "portal-hub-durable-turn-ledger-manifest-json",
+      "ref": "conn:portal-hub-durable-turn-ledger-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/durable_turn_ledger_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #4 write-ahead durable turn ledger (persist-before-show).",
+      "expected_sha256": "27f280fd3fae8a67c23942c47e9e5e747b05aacc10ca90e798956a1814790099",
+      "bound_at_utc": "2026-12-30T19:30:00Z"
     }
   ]
 }

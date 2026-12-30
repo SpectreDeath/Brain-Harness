@@ -2475,7 +2475,8 @@
         "selector-dialect-migration",
         "role-coverage-audit",
         "hot-reload-tx",
-        "object-contract-parity"
+        "object-contract-parity",
+        "durable-turn-ledger"
       ],
       "domain_tags": [
         "portal",
@@ -9311,6 +9312,17 @@
       "recipe_id": "doc_roundtrip_fidelity_kg_chain",
       "path": "recipes/doc_roundtrip_fidelity_kg_chain.json",
       "description": "Audit offline document round-trip fidelity transforms, part preservation denominators, formula recalc vs spot-check values, structural vs rendered visual inspection, validator repairs, and tracked-change/comment preservation across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "durable_turn_ledger_kg_chain",
+      "path": "recipes/durable_turn_ledger_kg_chain.json",
+      "description": "Evaluate offline PiRoam #4 write-ahead durable turn ledger (persist-before-show/execute, ordering & crash/replay denominators, crash-window honesty, idempotency digest binding, storage failure, closed-set polarity, verdict-shape cross-check) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16757,5 +16769,5 @@
       }
     }
   ],
-  "landscape_sha256": "4c32e35be86ed37087592e7a41f34d48942c4d390ad6e4da703a90564e6e2473"
+  "landscape_sha256": "819e535ce1e6b52eeae09d55d067cbc0990480961e3d56c80fba8dab9c40bc4e"
 }

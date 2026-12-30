@@ -1,0 +1,612 @@
+{
+  "schema": "portal_core.dtl_manifest/1",
+  "case_id": "piroam-4-durable-turn-ledger-fixture",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "dtl-fixture-1",
+  "notes": "Offline generic synthetic fixture for PiRoam #4 write-ahead durable turn ledger (persist-before-show).",
+  "cases": [
+    {
+      "ledger_run_id": "case-a-durable-complete",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.dtl_inventory/1",
+        "inventory_id": "inv-1",
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses_a"
+        ],
+        "declared_entry_count": 2,
+        "declared_entry_ids": [
+          "ent_1",
+          "ent_2"
+        ],
+        "declared_storage_event_count": 1,
+        "declared_storage_event_ids": [
+          "str_1"
+        ],
+        "declared_resume_event_count": 2,
+        "declared_resume_event_ids": [
+          "res_1",
+          "res_2"
+        ],
+        "declared_sequences_by_session": {
+          "ses_a": [
+            1,
+            2
+          ]
+        },
+        "declared_scope": "bounded_ledger",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "dtlinv:21ce28f1f37147b76f76306f2f1c08cb7197f4dc32c5438579a733ab382c416a"
+      },
+      "reference_inventory": null,
+      "sessions": [
+        {
+          "schema": "compose_core.dtl_session/1",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "crashed": true,
+          "turns_before_crash": 2,
+          "declared_sequence_numbers": [
+            1,
+            2
+          ],
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_seal": "dtlses:7c2384327ca1b2eeaa2774b0348652ae516248abb857f69dc7f9a57086e6b496"
+        }
+      ],
+      "entries": [
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-1",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "entry_kind": "intent",
+          "mutating": true,
+          "intent_id": "int-1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "idempotency_key": "idem-1",
+          "idempotency_bound_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "persisted_order": 1,
+          "shown_order": 2,
+          "executed_order": 3,
+          "next_turn_order": null,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:3e16006935e89198dc9f3762694dcd6cc0773b2a0c0cdfca398b36deca5d0fe7"
+        },
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-2",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 2,
+          "entry_kind": "result",
+          "mutating": false,
+          "intent_id": "int-1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "idempotency_key": null,
+          "idempotency_bound_digest": null,
+          "persisted_order": 4,
+          "shown_order": 5,
+          "executed_order": null,
+          "next_turn_order": 6,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:01:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:bf56795740f1127c35116eea055f6c2e0ae9f131178b1c8cbe97270f8f96f856"
+        }
+      ],
+      "storage_events": [
+        {
+          "schema": "compose_core.dtl_storage_event/1",
+          "event_id": "str-1",
+          "session_id": "ses-a",
+          "sequence_no": 1,
+          "entry_id": "ent-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "storage_status": "ok",
+          "shown_despite_failure": false,
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "storage_event_seal": "dtlstr:81fa190b1945dbdd25b5ac92473d3730bd3664defc85e26e5df3ccbbdd8d842b"
+        }
+      ],
+      "resume_events": [
+        {
+          "schema": "compose_core.dtl_resume_event/1",
+          "resume_id": "res-1",
+          "session_id": "ses-a",
+          "original_session_id": "ses-a",
+          "worker_id": "lane-1",
+          "original_worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "replayed_entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "original_entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "replay_status": "restored",
+          "reconciled": true,
+          "consent_recorded": true,
+          "credentials_delivered": true,
+          "context_delivered": true,
+          "worker_binding_verified": true,
+          "session_binding_verified": true,
+          "recorded_at_utc": "2026-12-30T11:02:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "resume_seal": "dtlres:bff08fc56944a325eeea17a140e0ad1e87d695d0d19e914bb4987b2c2221f6b0"
+        },
+        {
+          "schema": "compose_core.dtl_resume_event/1",
+          "resume_id": "res-2",
+          "session_id": "ses-a",
+          "original_session_id": "ses-a",
+          "worker_id": "lane-1",
+          "original_worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 2,
+          "replayed_entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "original_entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "replay_status": "restored",
+          "reconciled": true,
+          "consent_recorded": true,
+          "credentials_delivered": true,
+          "context_delivered": true,
+          "worker_binding_verified": true,
+          "session_binding_verified": true,
+          "recorded_at_utc": "2026-12-30T11:03:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "resume_seal": "dtlres:d91c30002f0c9da1056c257cb8aa38f066f2ffab2a82d2fb1880cf837fa30639"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_ledger"
+    },
+    {
+      "ledger_run_id": "case-b-partial-declared-lost",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.dtl_inventory/1",
+        "inventory_id": "inv-1",
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses_a"
+        ],
+        "declared_entry_count": 2,
+        "declared_entry_ids": [
+          "ent_1",
+          "ent_2"
+        ],
+        "declared_storage_event_count": 1,
+        "declared_storage_event_ids": [
+          "str_1"
+        ],
+        "declared_resume_event_count": 2,
+        "declared_resume_event_ids": [
+          "res_1",
+          "res_2"
+        ],
+        "declared_sequences_by_session": {
+          "ses_a": [
+            1,
+            2
+          ]
+        },
+        "declared_scope": "bounded_ledger",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "dtlinv:21ce28f1f37147b76f76306f2f1c08cb7197f4dc32c5438579a733ab382c416a"
+      },
+      "reference_inventory": null,
+      "sessions": [
+        {
+          "schema": "compose_core.dtl_session/1",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "crashed": true,
+          "turns_before_crash": 2,
+          "declared_sequence_numbers": [
+            1,
+            2
+          ],
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_seal": "dtlses:7c2384327ca1b2eeaa2774b0348652ae516248abb857f69dc7f9a57086e6b496"
+        }
+      ],
+      "entries": [
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-1",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "entry_kind": "intent",
+          "mutating": true,
+          "intent_id": "int-1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "idempotency_key": "idem-1",
+          "idempotency_bound_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "persisted_order": 1,
+          "shown_order": 2,
+          "executed_order": 3,
+          "next_turn_order": null,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:3e16006935e89198dc9f3762694dcd6cc0773b2a0c0cdfca398b36deca5d0fe7"
+        },
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-2",
+          "session_id": "ses-a",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 2,
+          "entry_kind": "result",
+          "mutating": false,
+          "intent_id": "int-1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "idempotency_key": null,
+          "idempotency_bound_digest": null,
+          "persisted_order": 4,
+          "shown_order": 5,
+          "executed_order": null,
+          "next_turn_order": 6,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:01:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:bf56795740f1127c35116eea055f6c2e0ae9f131178b1c8cbe97270f8f96f856"
+        }
+      ],
+      "storage_events": [
+        {
+          "schema": "compose_core.dtl_storage_event/1",
+          "event_id": "str-1",
+          "session_id": "ses-a",
+          "sequence_no": 1,
+          "entry_id": "ent-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "storage_status": "ok",
+          "shown_despite_failure": false,
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "storage_event_seal": "dtlstr:81fa190b1945dbdd25b5ac92473d3730bd3664defc85e26e5df3ccbbdd8d842b"
+        }
+      ],
+      "resume_events": [
+        {
+          "schema": "compose_core.dtl_resume_event/1",
+          "resume_id": "res-1",
+          "session_id": "ses-a",
+          "original_session_id": "ses-a",
+          "worker_id": "lane-1",
+          "original_worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "replayed_entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "original_entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "replay_status": "restored",
+          "reconciled": true,
+          "consent_recorded": true,
+          "credentials_delivered": true,
+          "context_delivered": true,
+          "worker_binding_verified": true,
+          "session_binding_verified": true,
+          "recorded_at_utc": "2026-12-30T11:02:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "resume_seal": "dtlres:bff08fc56944a325eeea17a140e0ad1e87d695d0d19e914bb4987b2c2221f6b0"
+        },
+        {
+          "schema": "compose_core.dtl_resume_event/1",
+          "resume_id": "res-2",
+          "session_id": "ses-a",
+          "original_session_id": "ses-a",
+          "worker_id": "lane-1",
+          "original_worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 2,
+          "replayed_entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "original_entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "replay_status": "declared_lost",
+          "reconciled": true,
+          "consent_recorded": true,
+          "credentials_delivered": true,
+          "context_delivered": true,
+          "worker_binding_verified": true,
+          "session_binding_verified": true,
+          "recorded_at_utc": "2026-12-30T11:03:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "resume_seal": "dtlres:3a89ab6c489158d7305bdf5cb17a6a8e17b99d8ee28a6d7c406acfe56f11a441"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_ledger"
+    },
+    {
+      "ledger_run_id": "case-c-unknown-crash-window",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.dtl_inventory/1",
+        "inventory_id": "inv-1",
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses_c"
+        ],
+        "declared_entry_count": 1,
+        "declared_entry_ids": [
+          "ent_c1"
+        ],
+        "declared_storage_event_count": 1,
+        "declared_storage_event_ids": [
+          "str_c1"
+        ],
+        "declared_resume_event_count": 0,
+        "declared_resume_event_ids": [],
+        "declared_sequences_by_session": {
+          "ses_c": [
+            1
+          ]
+        },
+        "declared_scope": "bounded_ledger",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "dtlinv:52c0c1cd3d957cac7c265793154b715a0da9a44380f52654dc81a15997a1bd0a"
+      },
+      "reference_inventory": null,
+      "sessions": [
+        {
+          "schema": "compose_core.dtl_session/1",
+          "session_id": "ses-c",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "crashed": false,
+          "turns_before_crash": null,
+          "declared_sequence_numbers": [
+            1
+          ],
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_seal": "dtlses:91d49a103450f69d3157339713c7a494c5ae8fc62987e24204057532ce9aa72c"
+        }
+      ],
+      "entries": [
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-c1",
+          "session_id": "ses-c",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "entry_kind": "intent",
+          "mutating": true,
+          "intent_id": "int-c1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "idempotency_key": "idem-c1",
+          "idempotency_bound_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "persisted_order": 1,
+          "shown_order": 2,
+          "executed_order": 3,
+          "next_turn_order": null,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:d7e903f2dd5ee0480cf46e05311d83ea83462fa6148d64105c7cb25db7048dfb"
+        }
+      ],
+      "storage_events": [
+        {
+          "schema": "compose_core.dtl_storage_event/1",
+          "event_id": "str-c1",
+          "session_id": "ses-c",
+          "sequence_no": 1,
+          "entry_id": "ent-c1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "storage_status": "ok",
+          "shown_despite_failure": false,
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "storage_event_seal": "dtlstr:b2b3b841d377240ecac13ac8851f1b73b473db8bcd68c32961885d56088a34a7"
+        }
+      ],
+      "resume_events": [],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_ledger"
+    },
+    {
+      "ledger_run_id": "case-d-blocked-persist-violation",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.dtl_inventory/1",
+        "inventory_id": "inv-1",
+        "declared_session_count": 1,
+        "declared_session_ids": [
+          "ses_d"
+        ],
+        "declared_entry_count": 2,
+        "declared_entry_ids": [
+          "ent_d1",
+          "ent_d2"
+        ],
+        "declared_storage_event_count": 1,
+        "declared_storage_event_ids": [
+          "str_d1"
+        ],
+        "declared_resume_event_count": 0,
+        "declared_resume_event_ids": [],
+        "declared_sequences_by_session": {
+          "ses_d": [
+            1,
+            2
+          ]
+        },
+        "declared_scope": "bounded_ledger",
+        "fleet_id": "fleet-a",
+        "surface": "generic_fixture",
+        "declared_label": null,
+        "inventory_seal": "dtlinv:d67a52b74bb164bf73a68ded197dbad255396ba3f188a5f5cd82d6aa3a83e121"
+      },
+      "reference_inventory": null,
+      "sessions": [
+        {
+          "schema": "compose_core.dtl_session/1",
+          "session_id": "ses-d",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "crashed": false,
+          "turns_before_crash": null,
+          "declared_sequence_numbers": [
+            1,
+            2
+          ],
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "session_seal": "dtlses:00e850c780ec211f5f32306a1f938a2811fd046118473a62e2d66f6cf5b1882e"
+        }
+      ],
+      "entries": [
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-d1",
+          "session_id": "ses-d",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 1,
+          "entry_kind": "intent",
+          "mutating": true,
+          "intent_id": "int-d1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:035814b5f9f473ffe132e9770e418313d776305e225c458b3c7b6cdf4dc0e8b5",
+          "idempotency_key": "idem-d1",
+          "idempotency_bound_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "persisted_order": null,
+          "shown_order": 2,
+          "executed_order": 3,
+          "next_turn_order": null,
+          "durability_status": "unpersisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:7262780f175273d6ad7e9741655d32076925133c147ee9b53d4f31bd601a8679"
+        },
+        {
+          "schema": "compose_core.dtl_entry/1",
+          "entry_id": "ent-d2",
+          "session_id": "ses-d",
+          "worker_id": "lane-1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "sequence_no": 2,
+          "entry_kind": "result",
+          "mutating": false,
+          "intent_id": "int-d1",
+          "intent_digest": "sha256:b3baded413e6afcaf78985a2d5d6d967a68b5d1f09b38a7123e3167ce3d239a4",
+          "entry_digest": "sha256:8f2425e3706867045388bce1e0c3f54f390a8e2b755fd18d4a7879d43b5039dc",
+          "idempotency_key": null,
+          "idempotency_bound_digest": null,
+          "persisted_order": 4,
+          "shown_order": 5,
+          "executed_order": null,
+          "next_turn_order": 6,
+          "durability_status": "persisted",
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:01:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "entry_seal": "dtlent:c3abeb841d41b5051fdc2db9ccb386bfdcf51159b721841aed3d445433b1b12d"
+        }
+      ],
+      "storage_events": [
+        {
+          "schema": "compose_core.dtl_storage_event/1",
+          "event_id": "str-d1",
+          "session_id": "ses-d",
+          "sequence_no": 1,
+          "entry_id": "ent-d1",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "storage_status": "full",
+          "shown_despite_failure": true,
+          "declared_durability_label": null,
+          "recorded_at_utc": "2026-12-30T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "storage_event_seal": "dtlstr:de5896bc8e8ffe31a13483211b5d6a41a803146589c4d0926e851006b0f7bed6"
+        }
+      ],
+      "resume_events": [],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_ledger"
+    }
+  ]
+}

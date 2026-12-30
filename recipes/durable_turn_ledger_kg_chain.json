@@ -1,0 +1,154 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "durable_turn_ledger_kg_chain",
+  "description": "Evaluate offline PiRoam #4 write-ahead durable turn ledger (persist-before-show/execute, ordering & crash/replay denominators, crash-window honesty, idempotency digest binding, storage failure, closed-set polarity, verdict-shape cross-check) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify write-ahead durable turn ledger invariants (persist-before-show/execute, ordering & crash/replay denominators, crash-window honesty, idempotency key digest binding, storage failure honesty, replay binding/dedupe) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "durable-turn-ledger",
+      "piroam",
+      "write-ahead-ledger",
+      "persist-before-show",
+      "ordering-denominator",
+      "crash-replay-denominator",
+      "crash-window",
+      "idempotency",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T19:30:00Z",
+    "last_receipt_id": "compb:0d1747e556ab87a3854aa50825cf016ba21d3577245d74bbd6dd772b2f0bb4fa",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "durable_turn_ledger",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "durable-turn-ledger",
+        "conn:portal-hub-durable-turn-ledger-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "durable_turn_ledger_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "durable-turn-ledger",
+        "conn:portal-hub-durable-turn-ledger-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of PiRoam #4 write-ahead durable turn ledger verdicts, ordering and crash/replay denominators, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.durable_turn_ledger.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "dtl_triples": {
+          "from": "durable_turn_ledger.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived PiRoam #4 write-ahead durable turn ledger verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
