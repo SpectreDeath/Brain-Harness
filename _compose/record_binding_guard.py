@@ -127,6 +127,7 @@ class IdentityMatchSpec:
     target_collection: str
     target_field: str
     required: bool = False
+    normalize_case_ws: bool = False
 
 
 @dataclass(frozen=True)
@@ -711,7 +712,11 @@ def verify_record_bindings(
                 tgt_val = target_rec.get(mspec.target_field)
                 if self_val is None and not mspec.required:
                     continue
-                if self_val != tgt_val:
+                if mspec.normalize_case_ws and type(self_val) is str and type(tgt_val) is str:
+                    match = self_val.strip().lower() == tgt_val.strip().lower()
+                else:
+                    match = self_val == tgt_val
+                if not match:
                     findings.append(
                         RecordBindingFinding("identity", "block", spec.collection, rid, mspec.self_field, "substituted_identity_mismatch")
                     )
@@ -1574,6 +1579,93 @@ ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
                 timestamp_fields=("learned_at_utc", "valid_from_utc", "valid_to_utc", "recorded_at_utc"),
                 time_orders=(TimeOrderSpec("valid_from_utc", "valid_to_utc"),),
                 expected_inventory_field="expected_edge_ids",
+            ),
+        ),
+    ),
+    "conversion_loss_ledger": SurfaceBindingContract(
+        surface="conversion_loss_ledger",
+        complete_verdicts=frozenset({"conversion_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("documents", "source_formats", "target_formats", "converter_versions"),
+        collections=(
+            RecordShapeSpec(
+                collection="source_formats",
+                id_field="format_id",
+                identity_fields=("format_name",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_source_format_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="target_formats",
+                id_field="format_id",
+                identity_fields=("format_name",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_target_format_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="converter_versions",
+                id_field="version_id",
+                identity_fields=("converter_name", "version"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_converter_version_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="documents",
+                id_field="document_id",
+                identity_fields=("label", "source_digest", "source_format", "target_format", "converter_version"),
+                label_field="label",
+                ref_fields=(
+                    RefFieldSpec("source_format_id", "source_formats", required=True),
+                    RefFieldSpec("target_format_id", "target_formats", required=True),
+                    RefFieldSpec("converter_version_id", "converter_versions", required=True),
+                ),
+                identity_matches=(
+                    IdentityMatchSpec("source_format", "source_format_id", "source_formats", "format_name", required=True, normalize_case_ws=True),
+                    IdentityMatchSpec("target_format", "target_format_id", "target_formats", "format_name", required=True, normalize_case_ws=True),
+                    IdentityMatchSpec("converter_version", "converter_version_id", "converter_versions", "version", required=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "rationale_text",
+                        mode="strict_affirmed",
+                        bind_self_fields=("document_id", "label"),
+                        extra_allowed_terms=(
+                            "conversion", "converted", "format", "formats", "node", "nodes",
+                            "faithful", "lossless", "equal", "equality", "zero", "expected",
+                            "unmodified", "semantically", "structurally", "converter",
+                        ),
+                    ),
+                ),
+                state_enums=(
+                    StateEnumSpec("doc_status", frozenset({"converted", "failed", "partial", "blocked"}), required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_document_ids",
+            ),
+            RecordShapeSpec(
+                collection="nodes",
+                id_field="node_id",
+                identity_fields=("path", "source_digest"),
+                ref_fields=(RefFieldSpec("document_id", "documents", required=True),),
+                identity_matches=(
+                    IdentityMatchSpec("source_digest", "document_id", "documents", "source_digest", required=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_node_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="loss_records",
+                id_field="loss_id",
+                ref_fields=(
+                    RefFieldSpec("document_id", "documents", required=True),
+                    RefFieldSpec("node_id", "nodes", required=False, allow_null=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_loss_class_ids",
+                check_label_iri_binding=False,
             ),
         ),
     ),
