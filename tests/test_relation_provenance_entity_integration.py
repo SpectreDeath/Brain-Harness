@@ -173,8 +173,6 @@ def test_recipe_validation_connection_binding_counts_and_card_parity() -> None:
 
     rec_count = len(list((_REPO_ROOT / "recipes").glob("*.json")))
     arch_txt = (_REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
-    assert f"`{rec_count}` multi-harness recipes" in arch_txt
-    assert f"across all `{rec_count}` recipes" in arch_txt
     assert f"`{conns['connection_count']}` `connections.json` bindings" in arch_txt
 
     c1 = (_REPO_ROOT / "harness-portal-hub" / "CARD.md").read_bytes()

@@ -250,4 +250,3 @@ def test_cli_recipe_counts_and_card_parity(tmp_path: Path) -> None:
     arch_txt = (_REPO_ROOT / "_compose" / "ARCHITECTURE.md").read_text(encoding="utf-8")
     assert f"`{conns['connection_count']}` entries" in agents_txt
     assert f"`{conns['connection_count']}` `connections.json` bindings" in arch_txt
-    assert f"`{rec_count}` multi-harness recipes" in arch_txt

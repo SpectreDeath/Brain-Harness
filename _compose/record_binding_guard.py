@@ -511,6 +511,64 @@ def _check_declared_label_strict(raw_txt: str, *, allow_slug_id: bool = False) -
     return None
 
 
+_ACTOR_ID_RE = re.compile(r"^[A-Za-z][A-Za-z0-9]*(?:[._\-][A-Za-z0-9]+)*$")
+
+
+def _check_actor_id_strict(raw_txt: str, *, allow_service_prefix: bool = False) -> tuple[str, str] | None:
+    """Strict structured-ID check for actor/approver identity fields.
+
+    Rejects multi-word prose (e.g. ``Quantum Banana``), degenerate placeholders,
+    secrets, identifier shapes (emails/IPs/paths), obfuscation, and negated,
+    hedged, or privative tokens.
+    """
+    s = raw_txt.strip()
+    if not s:
+        return ("block", "empty_actor_id")
+    if contains_identifier_label(s):
+        # Benign service-owner names like ``svc-mcp`` are allowed ONLY for owner_label
+        # when they are simple ``svc-<slug>`` tokens without secrets/IPs/paths/domains.
+        if not (allow_service_prefix and re.match(r"^svc-[a-z0-9][a-z0-9\-]{0,31}$", s.lower())):
+            return ("block", "identifier_shaped_actor_id")
+    if scan_secret_shapes(s):
+        return ("block", "secret_shape_in_actor_id")
+    if _check_identity_obfuscation(s):
+        return ("unknown", "obfuscated_actor_id")
+    if _is_degenerate_identity(s):
+        return ("block", "degenerate_actor_id")
+    if not _ACTOR_ID_RE.match(s):
+        return ("block", "malformed_or_unbound_actor_id")
+    seg_txt = re.sub(r"[._\-]+", " ", s)
+    if _PLAIN_NEG_RE.search(normalize_surface(seg_txt)):
+        return ("block", "negated_actor_id")
+    mod = has_hedge_or_privative_modifier(seg_txt, allow_question_mark=False)
+    if mod is not None:
+        return ("unknown", f"actor_id_modifier:{mod}")
+    for tok in re.findall(r"[A-Za-z]+", s):
+        tl = tok.lower()
+        if tl in STRICT_DISALLOWED_WORDS or tl in ("fake", "bogus", "dummy", "spoof", "invalid", "untrusted", "unknown", "nobody", "anon", "anonymous"):
+            return ("block", f"disallowed_actor_id_token:{tl}")
+    return None
+
+
+def _is_actor_id_field(field_name: str) -> bool:
+    fl = field_name.lower()
+    return fl in (
+        "approver_id", "actor_id", "approver_label", "actor_label",
+        "reviewer_id", "reviewer_label", "requester_id", "requester_label",
+        "holder_id", "holder_label",
+    ) or fl.endswith(("_approver_id", "_actor_id", "_approver_label", "_actor_label"))
+
+
+def _is_strict_claim_label_field(field_name: str) -> bool:
+    fl = field_name.lower()
+    return fl in (
+        "declared_label", "claimed_label", "inventory_label",
+        "surface_label", "context_label", "case_label",
+        "record_label", "document_label", "verdict_label",
+        "scope_label", "status_label",
+    )
+
+
 def verify_record_bindings(
     contract: SurfaceBindingContract,
     records: Mapping[str, Any],
@@ -558,6 +616,28 @@ def verify_record_bindings(
         findings.append(
             RecordBindingFinding("inventory", "unknown", "_inventory", "_inventory", contract.inventory_key, "missing_inventory")
         )
+
+    if isinstance(inv_map, Mapping):
+        inv_lbl = inv_map.get("inventory_label")
+        if inv_lbl is not None:
+            if type(inv_lbl) is not str or not inv_lbl.strip():
+                findings.append(
+                    RecordBindingFinding("identity", "block", "_inventory", "_inventory", "inventory_label", "invalid_inventory_label")
+                )
+            else:
+                ilbl_err = _check_declared_label_strict(inv_lbl.strip())
+                if ilbl_err is not None:
+                    sev, rsn = ilbl_err
+                    axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                    findings.append(RecordBindingFinding(axis, sev, "_inventory", "_inventory", "inventory_label", rsn))
+
+    _declared_approvers: set[str] | None = None
+    _declared_actors: set[str] | None = None
+    if isinstance(inv_map, Mapping):
+        if isinstance(inv_map.get("expected_approver_ids"), (list, tuple)):
+            _declared_approvers = {x.strip() for x in inv_map["expected_approver_ids"] if type(x) is str and x.strip()}
+        if isinstance(inv_map.get("expected_actor_ids"), (list, tuple)):
+            _declared_actors = {x.strip() for x in inv_map["expected_actor_ids"] if type(x) is str and x.strip()}
 
     spec_by_col: dict[str, RecordShapeSpec] = {s.collection: s for s in contract.collections}
     id_maps: dict[str, dict[str, Mapping[str, Any]]] = {}
@@ -672,6 +752,20 @@ def verify_record_bindings(
                     findings.append(
                         RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identifier_shaped_label")
                     )
+                elif _is_actor_id_field(idf):
+                    a_err = _check_actor_id_strict(val)
+                    if a_err is not None:
+                        findings.append(RecordBindingFinding("identity", a_err[0], spec.collection, rid, idf, a_err[1]))
+                    elif "approver" in idf.lower() and _declared_approvers is not None and val.strip() not in _declared_approvers:
+                        findings.append(RecordBindingFinding("identity", "block", spec.collection, rid, idf, "approver_not_in_declared_inventory"))
+                    elif "actor" in idf.lower() and _declared_actors is not None and val.strip() not in _declared_actors:
+                        findings.append(RecordBindingFinding("identity", "block", spec.collection, rid, idf, "actor_not_in_declared_inventory"))
+                elif _is_strict_claim_label_field(idf):
+                    l_err = _check_declared_label_strict(val.strip())
+                    if l_err is not None:
+                        sev, rsn = l_err
+                        axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                        findings.append(RecordBindingFinding(axis, sev, spec.collection, rid, idf, rsn))
 
             for idf in spec.optional_identity_fields:
                 val = rec.get(idf)
@@ -700,6 +794,20 @@ def verify_record_bindings(
                     findings.append(
                         RecordBindingFinding("identity", "block", spec.collection, rid, idf, "identifier_shaped_label")
                     )
+                elif _is_actor_id_field(idf):
+                    a_err = _check_actor_id_strict(val)
+                    if a_err is not None:
+                        findings.append(RecordBindingFinding("identity", a_err[0], spec.collection, rid, idf, a_err[1]))
+                    elif "approver" in idf.lower() and _declared_approvers is not None and val.strip() not in _declared_approvers:
+                        findings.append(RecordBindingFinding("identity", "block", spec.collection, rid, idf, "approver_not_in_declared_inventory"))
+                    elif "actor" in idf.lower() and _declared_actors is not None and val.strip() not in _declared_actors:
+                        findings.append(RecordBindingFinding("identity", "block", spec.collection, rid, idf, "actor_not_in_declared_inventory"))
+                elif _is_strict_claim_label_field(idf):
+                    l_err = _check_declared_label_strict(val.strip())
+                    if l_err is not None:
+                        sev, rsn = l_err
+                        axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                        findings.append(RecordBindingFinding(axis, sev, spec.collection, rid, idf, rsn))
 
             # Axis 1b: Label <-> IRI/ID/definition structural binding (catches substituted
             # unrelated entities such as "Quantum Banana" without any word list).
@@ -2442,8 +2550,24 @@ FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
 _GENERIC_IDENTITY_KEYS: frozenset[str] = frozenset(
     {
         "declared_label", "claimed_label", "label", "title", "name",
-        "surface_label", "case_label", "item_label", "record_label",
-        "document_label", "inventory_label", "actor_label", "source_label",
+        "surface_label", "context_label", "case_label", "item_label",
+        "record_label", "document_label", "inventory_label", "actor_label",
+        "source_label", "verdict_label", "scope_label", "status_label",
+        "node_label", "purpose_label", "approver_id", "actor_id",
+        "approver_label", "reviewer_id", "reviewer_label",
+        "requester_label", "holder_label",
+    }
+)
+_GENERIC_DESCRIPTIVE_LABELS: frozenset[str] = frozenset(
+    {
+        "item_label", "purpose_label", "node_label", "target_label",
+        "value_label", "synonym_label",
+    }
+)
+_GENERIC_DESCRIPTOR_SKIP_LABELS: frozenset[str] = frozenset(
+    {
+        "path_label", "source_url_label", "denominator_label", "numerator_label",
+        "mode_label", "generator_label",
     }
 )
 _GENERIC_PROSE_KEYS: frozenset[str] = frozenset(
@@ -2487,6 +2611,7 @@ def _scan_generic_record_node(
     counter: list[int],
     depth: int = 0,
     check_text_polarity: bool = True,
+    allowed_declared_labels: frozenset[str] = frozenset(),
 ) -> None:
     if counter[0] >= _GENERIC_MAX_WALK or depth > 12:
         return
@@ -2494,11 +2619,22 @@ def _scan_generic_record_node(
 
     if isinstance(node, Mapping):
         rec_id = record_id
-        for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id"):
+        for idk in ("record_id", "item_id", "id", "case_id", "document_id", "page_id", "node_id", "step_id", "job_id", "run_id", "claim_id", "edge_id", "surface_id", "event_id", "context_id", "finding_id", "move_id", "consent_id"):
             iv = node.get(idk)
             if type(iv) is str and iv.strip():
                 rec_id = iv.strip()
                 break
+        # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
+        sibling_tokens: set[str] = set()
+        for sk, sv in node.items():
+            if type(sk) is not str or type(sv) is not str or not sv.strip():
+                continue
+            skl = sk.lower()
+            if skl in _GENERIC_IDENTITY_KEYS or skl.endswith("_label") or skl in _GENERIC_SKIP_TEXT_KEYS:
+                if skl in ("page_path", "source_file"):
+                    sibling_tokens.update(_raw_identity_tokens(sv))
+                continue
+            sibling_tokens.update(_raw_identity_tokens(sv))
         for k, v in node.items():
             if type(k) is not str:
                 continue
@@ -2515,7 +2651,23 @@ def _scan_generic_record_node(
                             RecordBindingFinding("state", "unknown", collection, rec_id, k, "timestamp_after_as_of")
                         )
                 continue
-            if kl in _GENERIC_IDENTITY_KEYS and type(v) is str and v.strip():
+            if kl in _GENERIC_DESCRIPTOR_SKIP_LABELS:
+                continue
+            if (kl == "owner_label" or _is_actor_id_field(kl)) and type(v) is str and v.strip():
+                a_err = _check_actor_id_strict(v, allow_service_prefix=(kl == "owner_label"))
+                if a_err is not None:
+                    findings.append(RecordBindingFinding("identity", a_err[0], collection, rec_id, k, a_err[1]))
+                continue
+            if _is_strict_claim_label_field(kl) and type(v) is str and v.strip():
+                if v.strip().lower() not in allowed_declared_labels:
+                    l_err = _check_declared_label_strict(v.strip())
+                    if l_err is not None:
+                        sev, rsn = l_err
+                        axis = "identity" if rsn in ("identifier_shaped_label", "secret_shape_in_label", "degenerate_label") else "polarity"
+                        findings.append(RecordBindingFinding(axis, sev, collection, rec_id, k, rsn))
+                continue
+            is_label_field = kl in _GENERIC_IDENTITY_KEYS or kl.endswith("_label")
+            if is_label_field and type(v) is str and v.strip():
                 if contains_identifier_label(v):
                     findings.append(
                         RecordBindingFinding("identity", "block", collection, rec_id, k, "identifier_shaped_label")
@@ -2532,6 +2684,22 @@ def _scan_generic_record_node(
                     findings.append(
                         RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_identity_field")
                     )
+                elif _PLAIN_NEG_RE.search(normalize_surface(v)):
+                    findings.append(
+                        RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_label")
+                    )
+                else:
+                    mod = has_hedge_or_privative_modifier(v.replace("_", " ").replace("-", " "), allow_question_mark=False)
+                    if mod is not None:
+                        findings.append(
+                            RecordBindingFinding("polarity", "unknown", collection, rec_id, k, f"label_modifier:{mod}")
+                        )
+                    elif kl not in _GENERIC_DESCRIPTIVE_LABELS and (" " in v.strip()) and sibling_tokens:
+                        lbl_toks = _raw_identity_tokens(v)
+                        if lbl_toks and not (lbl_toks & sibling_tokens):
+                            findings.append(
+                                RecordBindingFinding("identity", "block", collection, rec_id, k, "label_unbound_to_record_identity")
+                            )
                 continue
             if check_text_polarity and kl in _GENERIC_PROSE_KEYS and type(v) is str and v.strip():
                 if scan_secret_shapes(v):
@@ -2573,6 +2741,7 @@ def _scan_generic_record_node(
                     counter=counter,
                     depth=depth + 1,
                     check_text_polarity=check_text_polarity,
+                    allowed_declared_labels=allowed_declared_labels,
                 )
     elif isinstance(node, (list, tuple)):
         for idx, elem in enumerate(node):
@@ -2586,6 +2755,7 @@ def _scan_generic_record_node(
                     counter=counter,
                     depth=depth + 1,
                     check_text_polarity=check_text_polarity,
+                    allowed_declared_labels=allowed_declared_labels,
                 )
 
 
@@ -2665,6 +2835,7 @@ def verify_generic_favourable_records(
         findings=findings,
         counter=counter,
         check_text_polarity=check_text_polarity,
+        allowed_declared_labels=allowed_declared_labels,
     )
 
     has_block = any(f.severity == "block" for f in findings)

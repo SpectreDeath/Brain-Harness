@@ -454,3 +454,128 @@ def test_retrofitted_non_complete_verified_spellings_block_abuse_and_preserve_be
         assert rep["verdict"] != "complete_fidelity_verified", f"doc_roundtrip_fidelity leaked {bad_lbl!r}"
         if "\\" in bad_lbl:
             assert bad_lbl not in str(rep)
+
+
+def test_item0_nested_in_record_labels_and_unnamed_surface_probe() -> None:
+    """Item 0.2: nested surface/context/item labels cannot smuggle substituted/degenerate/hedged/privative text."""
+    from _compose import design_slop_detector as dsd
+
+    dsd_fx = json.loads((FIXTURES / "design_slop_detector_manifest.json").read_text(encoding="utf-8"))
+    dc = copy.deepcopy(dsd_fx["cases"][0])
+    for col, seal_fn, seal_key in (
+        ("contexts", dsd.compute_context_seal, "context_seal"),
+        ("surfaces", dsd.compute_surface_seal, "surface_seal"),
+    ):
+        for bad_lbl in ("Quantum Banana", "TODO", "maybe clean", "orphaned", "not verified", "provisional"):
+            mut = copy.deepcopy(dc)
+            mut[col][0]["declared_label"] = bad_lbl
+            mut[col][0][seal_key] = seal_fn(mut[col][0])
+            rep = dsd.evaluate_design_slop_audit(
+                run_id=mut["run_id"],
+                surface=mut["surface"],
+                node_id=dsd_fx["node_id"],
+                contexts=mut["contexts"],
+                surfaces=mut["surfaces"],
+                findings=mut["findings"],
+                moves=mut["moves"],
+                declared_total_surfaces=mut["declared_total_surfaces"],
+                as_of_utc=dsd_fx["as_of_utc"],
+                policy=mut.get("policy"),
+            )
+            assert rep["verdict"] != "complete_clean_verified", f"nested {col}[0].declared_label leaked {bad_lbl!r}"
+
+    # Benign control: legitimately null nested labels stay null and still complete.
+    assert dsd.evaluate_design_slop_audit(
+        run_id=dc["run_id"],
+        surface=dc["surface"],
+        node_id=dsd_fx["node_id"],
+        contexts=dc["contexts"],
+        surfaces=dc["surfaces"],
+        findings=dc["findings"],
+        moves=dc["moves"],
+        declared_total_surfaces=dc["declared_total_surfaces"],
+        as_of_utc=dsd_fx["as_of_utc"],
+        policy=dc.get("policy"),
+    )["verdict"] == "complete_clean_verified"
+
+    # Unnamed-surface nested custom label field probe through guard_favourable_verdict.
+    for bad_field, bad_val in (
+        ("surface_label", "Quantum Banana"),
+        ("context_label", "Quantum Banana"),
+        ("case_label", "maybe verified"),
+        ("record_label", "orphaned"),
+        ("widget_label", "Quantum Banana"),
+        ("reviewer_id", "Quantum Banana"),
+        ("actor_id", "fake-actor"),
+    ):
+        rec = {
+            "items": [
+                {
+                    "item_id": "alpha-1",
+                    "description": "Primary alpha verification record",
+                    bad_field: bad_val,
+                }
+            ]
+        }
+        v, fs, _, _ = rbg.guard_favourable_verdict(
+            surface="doc_roundtrip_fidelity",
+            candidate_verdict="complete_fidelity_verified",
+            records=rec,
+        )
+        assert v != "complete_fidelity_verified", f"generic guard leaked nested {bad_field}={bad_val!r}"
+        assert fs
+
+
+def test_item0_edit_plan_approver_id_and_inventory_label_bound() -> None:
+    """Item 0.3: consent approver_id and inventory_label bind strictly through the guard."""
+    from _compose import selector_edit_plan as sep
+
+    fx = json.loads((FIXTURES / "selector_edit_plan_manifest.json").read_text(encoding="utf-8"))
+    base = copy.deepcopy(fx["cases"][0])
+    base["as_of_utc"] = fx["as_of_utc"]
+
+    def _eval(c: dict) -> dict:
+        return sep.evaluate_selector_edit_plan(
+            plan_id=c["plan_id"],
+            as_of_utc=c["as_of_utc"],
+            inventory=c["inventory"],
+            formats=c["formats"],
+            ast_nodes=c["ast_nodes"],
+            source_digests=c["source_digests"],
+            documents=c["documents"],
+            edit_ops=c["edit_ops"],
+            target_paths=c["target_paths"],
+            before_values=c["before_values"],
+            after_values=c["after_values"],
+            changed_paths=c["changed_paths"],
+            unchanged_remainders=c["unchanged_remainders"],
+            conflicting_edits=c["conflicting_edits"],
+            applied_records=c["applied_records"],
+            unapplied_records=c["unapplied_records"],
+            consent_records=c["consent_records"],
+            stale_plan_records=c["stale_plan_records"],
+            policy=c.get("policy"),
+        )
+
+    assert _eval(base)["verdict"] == "edit_plan_complete_verified"
+
+    for bad_actor in ("Quantum Banana", "TODO", "maybe reviewer", "fake-reviewer", "unverified-1", "alice@example.com"):
+        mut = copy.deepcopy(base)
+        mut["consent_records"][0]["approver_id"] = bad_actor
+        mut["consent_records"][0]["consent_seal"] = sep.compute_consent_seal(mut["consent_records"][0])
+        assert _eval(mut)["verdict"] != "edit_plan_complete_verified", f"approver_id leaked {bad_actor!r}"
+
+    for bad_ilbl in ("Quantum Banana", "TODO", "maybe complete", "orphaned", "not verified"):
+        mut = copy.deepcopy(base)
+        mut["inventory"]["inventory_label"] = bad_ilbl
+        mut["inventory"]["inventory_seal"] = sep.compute_inventory_seal(mut["inventory"])
+        assert _eval(mut)["verdict"] != "edit_plan_complete_verified", f"inventory_label leaked {bad_ilbl!r}"
+
+    # Expected approver inventory binding rejects unrelated valid-looking actor IDs.
+    inv_res = rbg.verify_record_bindings(
+        rbg.SURFACE_BINDING_CONTRACTS["selector_edit_plan"],
+        base,
+        inventory={**base["inventory"], "expected_approver_ids": ["reviewer-2"]},
+        as_of_utc=base["as_of_utc"],
+    )
+    assert not inv_res.ok and any(f.reason == "approver_not_in_declared_inventory" for f in inv_res.findings)
