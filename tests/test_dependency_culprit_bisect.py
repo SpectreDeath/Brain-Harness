@@ -676,3 +676,158 @@ def test_negative_matrix_types_policy_forgery_and_kg_export() -> None:
         dcb.project_to_model_gateway(forged)
     with pytest.raises(dcb.DependencyCulpritBisectFailure):
         dcb.project_to_policy_compile(forged)
+
+
+def test_item0_baseline_required_bound_and_reconciled() -> None:
+    # 1) Absent baseline_before (even when dropped from declared inventory) -> never complete
+    src_no = _base_single_source()
+    src_no["probes"] = [p for p in src_no["probes"] if p["probe_kind"] != "baseline_before"]
+    _re_inv(src_no)
+    rep_no = dcb.evaluate_dependency_culprit_bisect(**src_no)
+    assert rep_no["verdict"] == dcb.VERDICT_UNKNOWN
+    assert rep_no["oracle_denominator"]["baseline_verified"] is False
+    assert "missing_baseline_before_probe" in rep_no["reasons"]
+
+    # 2) Failing baseline_before -> blocked
+    src_fail = _base_single_source()
+    src_fail["probes"][0] = _mk_probe("prb-base", "baseline_before", [], "fail", 1, probed_at=T_PROBE_1)
+    rep_fail = dcb.evaluate_dependency_culprit_bisect(**src_fail)
+    assert rep_fail["verdict"] == dcb.VERDICT_BLOCKED
+    assert rep_fail["oracle_denominator"]["baseline_verified"] is False
+    assert any("baseline_before_failed" in v for v in rep_fail["oracle_violations"])
+
+    # 3) Unknown-outcome baseline_before -> unknown/blocked, never complete
+    for okind in ("timeout", "install_conflict", "unknown"):
+        src_u = _base_single_source()
+        src_u["probes"][0] = _mk_probe("prb-base", "baseline_before", [], okind, None, probed_at=T_PROBE_1)
+        src_u["declared_label"] = None
+        rep_u = dcb.evaluate_dependency_culprit_bisect(**src_u)
+        assert rep_u["verdict"] != dcb.VERDICT_COMPLETE, okind
+        assert rep_u["oracle_denominator"]["baseline_verified"] is False
+
+    # 4) Baseline pass under different oracle -> blocked
+    src_oracle = _base_single_source()
+    src_oracle["probes"][0] = _mk_probe("prb-base", "baseline_before", [], "pass", 0, oracle_dig=DIG_ORACLE_OTHER, probed_at=T_PROBE_1)
+    rep_oracle = dcb.evaluate_dependency_culprit_bisect(**src_oracle)
+    assert rep_oracle["verdict"] == dcb.VERDICT_BLOCKED
+    assert rep_oracle["oracle_denominator"]["baseline_verified"] is False
+
+    # 5) Baseline for after-snapshot presented as before (wrong digest OR non-empty applied set) -> blocked
+    src_after_dig = _base_single_source()
+    src_after_dig["probes"][0] = _mk_probe("prb-base", "baseline_before", [], "pass", 0, before_dig=DIG_AFTER, probed_at=T_PROBE_1)
+    rep_ad = dcb.evaluate_dependency_culprit_bisect(**src_after_dig)
+    assert rep_ad["verdict"] == dcb.VERDICT_BLOCKED
+    assert rep_ad["oracle_denominator"]["baseline_verified"] is False
+
+    src_after_app = _base_single_source()
+    src_after_app["probes"][0] = _mk_probe("prb-base", "baseline_before", ["pkg-a"], "pass", 0, probed_at=T_PROBE_1)
+    rep_aa = dcb.evaluate_dependency_culprit_bisect(**src_after_app)
+    assert rep_aa["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("baseline_before_nonempty_applied_set" in v for v in rep_aa["binding_violations"])
+
+    # 6) Baseline outcome label contradicting exit code -> blocked
+    src_ec = _base_single_source()
+    src_ec["probes"][0] = _mk_probe("prb-base", "baseline_before", [], "pass", 1, probed_at=T_PROBE_1)
+    assert dcb.evaluate_dependency_culprit_bisect(**src_ec)["verdict"] == dcb.VERDICT_BLOCKED
+
+    # 7) Baseline duplicated identical (same id & different id) -> deduped cleanly, still completes
+    base = _base_single_source()
+    rep_base = dcb.evaluate_dependency_culprit_bisect(**base)
+    src_dup_same = _base_single_source()
+    src_dup_same["probes"].append(copy.deepcopy(src_dup_same["probes"][0]))
+    rep_ds = dcb.evaluate_dependency_culprit_bisect(**src_dup_same)
+    assert rep_ds["verdict"] == dcb.VERDICT_COMPLETE
+    assert rep_ds["oracle_denominator"] == rep_base["oracle_denominator"]
+
+    src_dup_id = _base_single_source()
+    src_dup_id["probes"].append(_mk_probe("prb-base-dup", "baseline_before", [], "pass", 0, probed_at=T_PROBE_1))
+    _re_inv(src_dup_id)
+    rep_di = dcb.evaluate_dependency_culprit_bisect(**src_dup_id)
+    assert rep_di["verdict"] == dcb.VERDICT_COMPLETE
+    assert rep_di["oracle_denominator"] == rep_base["oracle_denominator"]
+
+    # 8) Baseline duplicated contradictory -> blocked
+    src_bcon = _base_single_source()
+    src_bcon["probes"].append(_mk_probe("prb-base-bad", "baseline_before", [], "fail", 1, probed_at=T_PROBE_2))
+    _re_inv(src_bcon)
+    rep_bcon = dcb.evaluate_dependency_culprit_bisect(**src_bcon)
+    assert rep_bcon["verdict"] == dcb.VERDICT_BLOCKED
+    assert rep_bcon["oracle_denominator"]["baseline_verified"] is False
+    assert any("contradictory_probe_outcomes:baseline_before" in c for c in rep_bcon["contradictions"])
+
+    # 9) Resealed forgery claiming complete with baseline_verified=False -> rejected by verdict_shape_guard
+    forged_b = copy.deepcopy(rep_no)
+    forged_b["verdict"] = dcb.VERDICT_COMPLETE
+    forged_b["bisect_phase"] = "reconciled"
+    forged_b["report_seal"] = dcb.compute_report_seal(forged_b)
+    with pytest.raises(dcb.DependencyCulpritBisectFailure):
+        dcb.verify_report_seal_and_rederive(forged_b)
+
+
+def test_item0_symmetric_probe_contradiction_reconciliation() -> None:
+    # Contradiction in culprit_apply (same applied set, opposite outcome) -> blocked, never cherry-picked
+    src_ca = _base_single_source()
+    src_ca["probes"].append(_mk_probe("prb-apply-pass", "culprit_apply", ["pkg-a"], "pass", 0, probed_at=T_PROBE_4))
+    _re_inv(src_ca)
+    rep_ca = dcb.evaluate_dependency_culprit_bisect(**src_ca)
+    assert rep_ca["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_probe_outcomes:culprit_apply" in c for c in rep_ca["contradictions"])
+    assert rep_ca["minimality_denominator"]["sufficient_proven"] is False
+
+    # Contradiction in removal_check -> blocked
+    src_rc = _base_single_source()
+    src_rc["probes"].append(_mk_probe("prb-rem-fail", "removal_check", [], "fail", 1, removed="pkg-a", probed_at=T_PROBE_4))
+    _re_inv(src_rc)
+    rep_rc = dcb.evaluate_dependency_culprit_bisect(**src_rc)
+    assert rep_rc["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_probe_outcomes:removal_check" in c for c in rep_rc["contradictions"])
+
+    # Contradiction in bisect_subset (and applied-set ordering/alias variants) -> blocked
+    src_bs = _base_interacting_source()
+    src_bs["probes"].append(_mk_probe("prb-bis-1", "bisect_subset", ["pkg-a", "pkg-b"], "fail", 1, probed_at=T_PROBE_3))
+    src_bs["probes"].append(_mk_probe("prb-bis-2", "bisect_subset", ["PKG_B", "pkg a"], "pass", 0, probed_at=T_PROBE_4))
+    _re_inv(src_bs)
+    rep_bs = dcb.evaluate_dependency_culprit_bisect(**src_bs)
+    assert rep_bs["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_probe_outcomes" in c for c in rep_bs["contradictions"])
+
+    # Three-way pass/fail/unknown contradiction on same applied set -> blocked
+    src_3w = _base_single_source()
+    src_3w["probes"].append(_mk_probe("prb-apply-pass", "culprit_apply", ["pkg-a"], "pass", 0, probed_at=T_PROBE_3))
+    src_3w["probes"].append(_mk_probe("prb-apply-unk", "culprit_apply", ["pkg-a"], "timeout", None, probed_at=T_PROBE_4))
+    _re_inv(src_3w)
+    rep_3w = dcb.evaluate_dependency_culprit_bisect(**src_3w)
+    assert rep_3w["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_probe_outcomes:culprit_apply" in c for c in rep_3w["contradictions"])
+
+    # Cross-kind culprit_apply vs bisect_subset contradiction -> blocked
+    src_xk = _base_single_source()
+    src_xk["probes"].append(_mk_probe("prb-bis-pass", "bisect_subset", ["pkg-a"], "pass", 0, probed_at=T_PROBE_4))
+    _re_inv(src_xk)
+    rep_xk = dcb.evaluate_dependency_culprit_bisect(**src_xk)
+    assert rep_xk["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_probe_outcomes:apply_vs_bisect" in c for c in rep_xk["contradictions"])
+
+    # Contradictory duplicate probe_id -> blocked
+    src_dup_bad = _base_single_source()
+    src_dup_bad["probes"].append(_mk_probe("prb-apply", "culprit_apply", ["pkg-a"], "pass", 0, probed_at=T_PROBE_4))
+    rep_db = dcb.evaluate_dependency_culprit_bisect(**src_dup_bad)
+    assert rep_db["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("contradictory_duplicate_probe_id:prb-apply" in c for c in rep_db["contradictions"])
+
+    # Contradictory probe dropped from inventory -> still blocked (never silently ignored)
+    src_drop_inv = _base_single_source()
+    src_drop_inv["probes"].append(_mk_probe("prb-apply-pass", "culprit_apply", ["pkg-a"], "pass", 0, probed_at=T_PROBE_4))
+    rep_di = dcb.evaluate_dependency_culprit_bisect(**src_drop_inv)
+    assert rep_di["verdict"] == dcb.VERDICT_BLOCKED
+    assert any("extra_undeclared:probe_ids" in x for x in rep_di["out_of_inventory_items"])
+
+    # Benign consistent duplicate culprit_apply probe -> dedupes cleanly, still completes
+    base = _base_single_source()
+    rep_base = dcb.evaluate_dependency_culprit_bisect(**base)
+    src_dup_ok = _base_single_source()
+    src_dup_ok["probes"].append(_mk_probe("prb-apply-dup", "culprit_apply", ["PKG_A"], "fail", 1, probed_at=T_PROBE_4))
+    _re_inv(src_dup_ok)
+    rep_ok = dcb.evaluate_dependency_culprit_bisect(**src_dup_ok)
+    assert rep_ok["verdict"] == dcb.VERDICT_COMPLETE
+    assert rep_ok["oracle_denominator"] == rep_base["oracle_denominator"]

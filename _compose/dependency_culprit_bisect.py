@@ -1169,16 +1169,17 @@ def _normalize_candidates(
 def _normalize_probes(
     raw_list: Sequence[Mapping[str, Any]] | None,
     redactions: list[dict[str, str]],
-) -> tuple[list[dict[str, Any]], list[str]]:
+) -> tuple[list[dict[str, Any]], list[str], list[str]]:
     if raw_list is None:
-        return [], []
+        return [], [], []
     if isinstance(raw_list, (str, bytes)) or not isinstance(raw_list, Sequence):
         raise DependencyCulpritBisectFailure("type_error", "probes must be sequence or null")
     if len(raw_list) > _HARD_MAX_PROBES:
         raise DependencyCulpritBisectFailure("out_of_bounds", f"probes exceeds {_HARD_MAX_PROBES}")
     out: list[dict[str, Any]] = []
     dups: list[str] = []
-    seen_ids: set[str] = set()
+    contra_dups: list[str] = []
+    seen_sigs_by_id: dict[str, tuple[Any, ...]] = {}
     for idx, raw in enumerate(raw_list):
         if not isinstance(raw, Mapping):
             raise DependencyCulpritBisectFailure("type_error", f"probes[{idx}] must be mapping")
@@ -1242,10 +1243,28 @@ def _normalize_probes(
         current = _require_strict_bool(raw.get("declared_current", True), f"probes[{idx}].declared_current")
         safe_lbl, lbl_red = _sanitize_text_field(raw.get("declared_label"), f"probes[{idx}].declared_label", redactions)
         cprid = _canon_id(prid)
-        if cprid in seen_ids:
-            dups.append(f"duplicate_probe:{prid}")
+        applied_fset = frozenset(_canon_id(x) for x in (applied or []))
+        rem_cid = _canon_id(removed) if removed is not None else None
+        sem_sig = (
+            pkind,
+            tuple(sorted(applied_fset)),
+            rem_cid,
+            okind,
+            claimed_out,
+            exit_code,
+            oc_dig,
+            bs_dig,
+            as_dig,
+            env_shape,
+            fresh,
+            net_att,
+        )
+        if cprid in seen_sigs_by_id:
+            if seen_sigs_by_id[cprid] != sem_sig:
+                contra_dups.append(f"contradictory_duplicate_probe_id:{prid}")
+            # Exact identical duplicate probe IDs dedupe cleanly without inflating counts.
             continue
-        seen_ids.add(cprid)
+        seen_sigs_by_id[cprid] = sem_sig
         out.append(
             {
                 "probe_id": prid,
@@ -1253,9 +1272,9 @@ def _normalize_probes(
                 "probe_kind": pkind,
                 "probe_kind_unknown": pkind_unk or pkind == "unknown",
                 "applied_package_ids": applied or [],
-                "applied_canon_set": frozenset(_canon_id(x) for x in (applied or [])),
+                "applied_canon_set": applied_fset,
                 "removed_package_id": removed,
-                "removed_canon_id": _canon_id(removed) if removed is not None else None,
+                "removed_canon_id": rem_cid,
                 "oracle_outcome_kind": okind,
                 "oracle_outcome_kind_unknown": okind_unk or okind == "unknown",
                 "claimed_outcome": claimed_out,
@@ -1278,7 +1297,7 @@ def _normalize_probes(
                 "declared_label_redacted": lbl_red,
             }
         )
-    return out, dups
+    return out, dups, contra_dups
 
 
 def _normalize_culprits(
@@ -1427,7 +1446,7 @@ def evaluate_dependency_culprit_bisect(
     norm_before = _normalize_snapshot(before_snapshot, "before", redactions)
     norm_after = _normalize_snapshot(after_snapshot, "after", redactions)
     norm_cands, dup_cands = _normalize_candidates(candidates, redactions)
-    norm_probes, dup_probes = _normalize_probes(probes, redactions)
+    norm_probes, dup_probes, contra_dup_probes = _normalize_probes(probes, redactions)
     norm_culprits, dup_culprits = _normalize_culprits(culprits, redactions)
 
     # Validate oracle_spec
@@ -1466,7 +1485,7 @@ def evaluate_dependency_culprit_bisect(
     minimality_violations: list[str] = []
     budget_violations: list[str] = []
     binding_violations: list[str] = []
-    contradictions: list[str] = []
+    contradictions: list[str] = list(contra_dup_probes)
     stale_records: list[str] = []
     out_of_inventory_items: list[str] = []
     duplicate_items: list[str] = list(dup_cands + dup_probes + dup_culprits)
@@ -1666,6 +1685,8 @@ def evaluate_dependency_culprit_bisect(
     if norm_after is not None and norm_after["snapshot_digest"] is not None and eff_after_dig is not None:
         if norm_after["snapshot_digest"] != eff_after_dig:
             binding_violations.append("after_snapshot_digest_mismatch")
+    if eff_before_dig is not None and eff_after_dig is not None and eff_before_dig == eff_after_dig:
+        binding_violations.append("before_and_after_snapshot_digest_identical")
     if inv_dict is not None:
         if inv_dict["before_snapshot_digest"] is not None and norm_before is not None and norm_before["snapshot_digest"] != inv_dict["before_snapshot_digest"]:
             binding_violations.append("inventory_before_snapshot_digest_mismatch")
@@ -1682,8 +1703,6 @@ def evaluate_dependency_culprit_bisect(
         if whole_scope_claimed:
             unknown_reasons.append("whole_scope_without_inventory")
     else:
-        if inv_dict["declared_probes_spent"] is not None and inv_dict["declared_probes_spent"] != len(norm_probes):
-            contradictions.append("declared_probes_spent_mismatch_records")
         id_map_checks = (
             ("snapshot_ids", "declared_snapshot_ids", "declared_snapshot_count", snapshot_ids_present),
             ("diff_pin_ids", "declared_diff_pin_ids", "declared_diff_pin_count", diff_pkg_set),
@@ -1720,19 +1739,11 @@ def evaluate_dependency_culprit_bisect(
                 block_reasons.append("subset_or_mismatch_with_whole_scope_label")
 
     # ------------------------------------------------------------------
-    # 3) Oracle classification & binding (strictly from shape)
+    # 3) Oracle classification, binding, and symmetric outcome reconciliation
     # ------------------------------------------------------------------
-    orc_pass = orc_fail = orc_unk = 0
-    total_wall_seconds = 0
-    probe_records: list[dict[str, Any]] = []
-    valid_probes: list[dict[str, Any]] = []
-    packages_in_valid_nonunk_probes: set[str] = set()
-    packages_in_unknown_probes: set[str] = set()
-    packages_in_fail_probes: set[str] = set()
-
+    raw_evaluated_probes: list[dict[str, Any]] = []
     for p in sorted(norm_probes, key=lambda x: (x["probed_at_utc"], x["canon_id"])):
         pid = p["probe_id"]
-        total_wall_seconds += p["duration_seconds"]
         if as_of_dt is not None and p["probed_at_utc"] > as_of_dt:
             stale_records.append(f"future_probe_timestamp:{pid}")
 
@@ -1772,6 +1783,15 @@ def evaluate_dependency_culprit_bisect(
         if p["network_attempted"]:
             probe_bound = False
             unknown_reasons.append(f"probe_network_attempted:{pid}")
+
+        # baseline_before must describe the unmodified before-snapshot (no applied/removed pins).
+        if p["probe_kind"] == "baseline_before":
+            if p["applied_canon_set"]:
+                probe_bound = False
+                binding_violations.append(f"baseline_before_nonempty_applied_set:{pid}")
+            if p["removed_canon_id"] is not None:
+                probe_bound = False
+                binding_violations.append(f"baseline_before_has_removed_package:{pid}")
 
         # Verify all applied/removed packages exist in snapshot universe
         for pkg_c in sorted(p["applied_canon_set"]):
@@ -1816,48 +1836,152 @@ def evaluate_dependency_culprit_bisect(
             elif p["claimed_outcome"] != derived_out:
                 contradictions.append(f"probe_claimed_{p['claimed_outcome']}_actual_{derived_out}:{pid}")
 
+        raw_evaluated_probes.append({**p, "derived_outcome": derived_out, "bound": probe_bound})
+
+    # Reconcile probe outcomes symmetrically per semantic identity
+    # (exact duplicates dedupe cleanly; contradictory outcomes become unknown + blocked).
+    grouped_probes: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for ep in raw_evaluated_probes:
+        gkey = (
+            ep["probe_kind"],
+            tuple(sorted(ep["applied_canon_set"])),
+            ep["removed_canon_id"],
+            ep["oracle_command_digest"],
+            ep["before_snapshot_digest"],
+            ep["after_snapshot_digest"],
+            ep["environment_shape"],
+        )
+        grouped_probes.setdefault(gkey, []).append(ep)
+
+    valid_probes: list[dict[str, Any]] = []
+    for gkey in sorted(grouped_probes.keys(), key=lambda k: (str(k[0]), k[1], str(k[2] or ""), str(k[3] or ""), str(k[4] or ""), str(k[5] or ""), str(k[6] or ""))):
+        group = grouped_probes[gkey]
+        rep_p = dict(min(group, key=lambda x: (x["probed_at_utc"], x["canon_id"])))
+        outcomes = {x["derived_outcome"] for x in group}
+        if len(outcomes) > 1:
+            applied_sig = ",".join(gkey[1]) if gkey[1] else "empty"
+            contradictions.append(f"contradictory_probe_outcomes:{rep_p['probe_kind']}:{applied_sig}")
+            rep_p["derived_outcome"] = "unknown"
+            rep_p["bound"] = all(x["bound"] for x in group)
+        else:
+            rep_p["derived_outcome"] = next(iter(outcomes))
+            rep_p["bound"] = all(x["bound"] for x in group)
+        valid_probes.append(rep_p)
+
+    # Cross-kind symmetric contradiction check: culprit_apply vs bisect_subset on same applied set
+    apply_like_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for vp in valid_probes:
+        if vp["probe_kind"] in ("culprit_apply", "bisect_subset"):
+            akey = (
+                tuple(sorted(vp["applied_canon_set"])),
+                vp["oracle_command_digest"],
+                vp["before_snapshot_digest"],
+                vp["after_snapshot_digest"],
+                vp["environment_shape"],
+            )
+            apply_like_groups.setdefault(akey, []).append(vp)
+    for akey, agroup in apply_like_groups.items():
+        if len(agroup) > 1 and len({x["derived_outcome"] for x in agroup}) > 1:
+            applied_sig = ",".join(akey[0]) if akey[0] else "empty"
+            contradictions.append(f"contradictory_probe_outcomes:apply_vs_bisect:{applied_sig}")
+            for x in agroup:
+                x["derived_outcome"] = "unknown"
+
+    # Removal cross-check when one removal_check omits removed_package_id
+    rem_like_groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for vp in valid_probes:
+        if vp["probe_kind"] == "removal_check":
+            rkey = (
+                tuple(sorted(vp["applied_canon_set"])),
+                vp["oracle_command_digest"],
+                vp["before_snapshot_digest"],
+                vp["after_snapshot_digest"],
+                vp["environment_shape"],
+            )
+            rem_like_groups.setdefault(rkey, []).append(vp)
+    for rkey, rgroup in rem_like_groups.items():
+        if any(x["removed_canon_id"] is None for x in rgroup) and len({x["derived_outcome"] for x in rgroup}) > 1:
+            applied_sig = ",".join(rkey[0]) if rkey[0] else "empty"
+            contradictions.append(f"contradictory_probe_outcomes:removal_check:{applied_sig}")
+            for x in rgroup:
+                x["derived_outcome"] = "unknown"
+
+    # Build reconciled counts, records, and candidate coverage sets from reconciled probes only.
+    orc_pass = orc_fail = orc_unk = 0
+    total_wall_seconds = 0
+    probe_records: list[dict[str, Any]] = []
+    packages_in_valid_nonunk_probes: set[str] = set()
+    packages_in_unknown_probes: set[str] = set()
+    packages_in_fail_probes: set[str] = set()
+
+    for vp in sorted(valid_probes, key=lambda x: (x["probed_at_utc"], x["canon_id"])):
+        total_wall_seconds += vp["duration_seconds"]
+        derived_out = vp["derived_outcome"]
+        probe_bound = vp["bound"]
         if derived_out == "pass":
             orc_pass += 1
         elif derived_out == "fail":
             orc_fail += 1
         else:
             orc_unk += 1
-            for pkg_c in p["applied_canon_set"]:
+            for pkg_c in vp["applied_canon_set"]:
                 if pkg_c in diff_pins:
                     packages_in_unknown_probes.add(pkg_c)
-            if p["removed_canon_id"] in diff_pins:
-                packages_in_unknown_probes.add(p["removed_canon_id"])
+            if vp["removed_canon_id"] in diff_pins:
+                packages_in_unknown_probes.add(vp["removed_canon_id"])
 
         if derived_out in ("pass", "fail") and probe_bound:
-            for pkg_c in p["applied_canon_set"]:
+            for pkg_c in vp["applied_canon_set"]:
                 if pkg_c in diff_pins:
                     packages_in_valid_nonunk_probes.add(pkg_c)
                     if derived_out == "fail":
                         packages_in_fail_probes.add(pkg_c)
-            if p["removed_canon_id"] in diff_pins:
-                packages_in_valid_nonunk_probes.add(p["removed_canon_id"])
+            if vp["removed_canon_id"] in diff_pins:
+                packages_in_valid_nonunk_probes.add(vp["removed_canon_id"])
 
-        rec_p = {
-            "probe_id": pid,
-            "probe_kind": p["probe_kind"],
-            "applied_package_ids": list(p["applied_package_ids"]),
-            "removed_package_id": p["removed_package_id"],
-            "oracle_outcome_kind": okind,
-            "derived_outcome": derived_out,
-            "exit_code": ec,
-            "duration_seconds": p["duration_seconds"],
-            "bound_to_declared_oracle": probe_bound,
-            "absence_claimable": False,
-        }
-        probe_records.append(rec_p)
-        valid_probes.append({**p, "derived_outcome": derived_out, "bound": probe_bound})
+        probe_records.append(
+            {
+                "probe_id": vp["probe_id"],
+                "probe_kind": vp["probe_kind"],
+                "applied_package_ids": list(vp["applied_package_ids"]),
+                "removed_package_id": vp["removed_package_id"],
+                "oracle_outcome_kind": vp["oracle_outcome_kind"],
+                "derived_outcome": derived_out,
+                "exit_code": vp["exit_code"],
+                "duration_seconds": vp["duration_seconds"],
+                "bound_to_declared_oracle": probe_bound,
+                "absence_claimable": False,
+            }
+        )
 
-    orc_total = len(norm_probes)
+    # Require exactly one reconciled passing bound baseline_before probe.
+    baseline_groups = [vp for vp in valid_probes if vp["probe_kind"] == "baseline_before"]
+    baseline_verified = False
+    if len(baseline_groups) == 0:
+        unknown_reasons.append("missing_baseline_before_probe")
+    elif len(baseline_groups) > 1:
+        contradictions.append("multiple_baseline_before_probes")
+    else:
+        bg = baseline_groups[0]
+        if bg["derived_outcome"] == "fail":
+            oracle_violations.append(f"baseline_before_failed:{bg['probe_id']}")
+        elif not bg["bound"]:
+            binding_violations.append(f"baseline_before_unbound:{bg['probe_id']}")
+        elif bg["derived_outcome"] != "pass":
+            unknown_reasons.append(f"baseline_before_outcome_not_pass:{bg['probe_id']}")
+        else:
+            baseline_verified = True
+
+    orc_total = len(valid_probes)
+    if inv_dict is not None and inv_dict["declared_probes_spent"] is not None and inv_dict["declared_probes_spent"] != orc_total:
+        contradictions.append("declared_probes_spent_mismatch_records")
+
     oracle_denominator = {
         "probes_total": orc_total,
         "pass_count": orc_pass,
         "fail_count": orc_fail,
         "unknown_count": orc_unk,
+        "baseline_verified": baseline_verified,
         "reconciled": (orc_pass + orc_fail + orc_unk) == orc_total,
     }
     if orc_total == 0:
@@ -2081,7 +2205,7 @@ def evaluate_dependency_culprit_bisect(
     # 6) Budget honesty (probes spent strictly from per-probe records)
     # ------------------------------------------------------------------
     budget_limit = eff_policy["max_probes"]
-    probes_spent = len(norm_probes)
+    probes_spent = len(valid_probes)
     probes_within = min(probes_spent, budget_limit)
     probes_remaining = max(0, budget_limit - probes_spent)
     budget_over = max(0, probes_spent - budget_limit)
@@ -2183,6 +2307,7 @@ def evaluate_dependency_culprit_bisect(
         or min_unk > 0
         or not candidate_denominator["reconciled"]
         or not oracle_denominator["reconciled"]
+        or not baseline_verified
         or not minimality_denominator["reconciled"]
         or not budget_denominator["reconciled"]
     )
@@ -2433,6 +2558,8 @@ def verify_report_seal_and_rederive(
 
     min_den = report.get("minimality_denominator")
     suff_ok = bool(isinstance(min_den, Mapping) and min_den.get("sufficient_proven") is True)
+    orc_den = report.get("oracle_denominator")
+    baseline_ok = bool(isinstance(orc_den, Mapping) and orc_den.get("baseline_verified") is True)
     try:
         check_verdict_shape(
             report,
@@ -2488,7 +2615,10 @@ def verify_report_seal_and_rederive(
                     "secret_redactions",
                 }
             ),
-            complete_predicates=(("minimality_sufficient_proven", suff_ok),),
+            complete_predicates=(
+                ("minimality_sufficient_proven", suff_ok),
+                ("baseline_before_verified", baseline_ok),
+            ),
         )
     except VerdictShapeViolation as exc:
         raise DependencyCulpritBisectFailure(exc.code, exc.reason) from exc

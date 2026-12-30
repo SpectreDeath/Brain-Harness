@@ -383,7 +383,7 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 _SHA256_RE = re.compile(r"^sha256:([0-9a-f]{64})$", re.IGNORECASE)
 _ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
 _CONCAT_WHOLE_SCOPE_RE = re.compile(
-    r"^(?:whole|entire|full|total|all|every)(?:tool|tools|namespace|namespaces|ns|plugin|plugins|doc|docs|surface|surfaces|fleet|scope|universe|dataset|tenant|org|workspace|inv|inventory|api|catalog)(?:view|scope|set|list|inv|inventory|saving|savings)?$"
+    r"^(?:whole|entire|full|total|all|every|complete|global)(?:tool|tools|namespace|namespaces|ns|plugin|plugins|doc|docs|surface|surfaces|fleet|scope|universe|dataset|tenant|org|workspace|inv|inventory|api|catalog|saving|savings)?(?:view|scope|set|list|inv|inventory|saving|savings)?$"
 )
 
 DEFAULT_POLICY: dict[str, Any] = {
@@ -800,7 +800,7 @@ def _canon_id(raw: str) -> str:
 def _is_whole_scope_claim(raw_scope: str | None) -> bool:
     if not raw_scope:
         return False
-    if is_fleet_whole_scope(raw_scope):
+    if is_fleet_whole_scope(raw_scope) or is_fleet_whole_scope(re.sub(r"[./:]+", " ", raw_scope)):
         return True
     compact = re.sub(r"[^a-z0-9]", "", raw_scope.lower())
     return bool(_CONCAT_WHOLE_SCOPE_RE.match(compact))
@@ -1639,9 +1639,13 @@ def _normalize_savings(
         sscope_raw, sscope_red = _sanitize_text_field(
             raw.get("saving_scope"), f"savings[{idx}].saving_scope", redactions
         )
-        sscope, sscope_unk, sscope_whole = _normalize_declared_scope(
-            sscope_raw, sscope_red, f"savings[{idx}].saving_scope"
-        )
+        if sscope_raw is None:
+            # Null/absent saving scope is an unknown cell, never whole-by-default.
+            sscope, sscope_unk, sscope_whole = "unknown", True, False
+        else:
+            sscope, sscope_unk, sscope_whole = _normalize_declared_scope(
+                sscope_raw, sscope_red, f"savings[{idx}].saving_scope"
+            )
         base_tok = _require_strict_int(
             raw.get("baseline_full_schema_tokens"),
             f"savings[{idx}].baseline_full_schema_tokens",
@@ -2446,10 +2450,21 @@ def evaluate_lazy_tool_disclosure(
         if sv["presented_as_net"] and sv["claimed_net_saving_tokens"] is None and derived_overhead > 0 and derived_net <= 0:
             saving_violations.append(f"non_positive_net_presented_as_net_saving:{svid}")
 
-        # Subset presented as fleet saving
+        # Reconcile saving scope & fleet claims against the full bound fleet denominator,
+        # regardless of whether tool_id/namespace_id or a subset scope label is set.
         is_subset_saving = (
             sv["tool_canon_id"] is not None
-            or sv["saving_scope"] in ("tool_subset", "namespace_subset", "single_namespace")
+            or sv["saving_scope"]
+            in (
+                "tool_subset",
+                "namespace_subset",
+                "single_namespace",
+                "bounded_case",
+                "bounded_scope",
+                "scoped_view",
+                "filtered_view",
+                "partial_view",
+            )
             or (
                 sv["namespace_canon_id"] is not None
                 and len({t["namespace_canon_id"] for t in norm_tools}) > 1
@@ -2465,8 +2480,31 @@ def evaluate_lazy_tool_disclosure(
                 )
             )
         )
-        if (sv["presented_as_fleet_saving"] or sv["saving_scope_whole"]) and is_subset_saving:
-            saving_violations.append(f"subset_saving_presented_as_fleet:{svid}")
+        full_fleet_bound = (
+            whole_scope_claimed
+            and inv_dict is not None
+            and inv_dict.get("declared_tool_ids") is not None
+            and inv_dict.get("declared_tool_count") is not None
+            and inv_dict.get("declared_namespace_ids") is not None
+            and inv_dict.get("declared_namespace_count") is not None
+            and disclosure_denominator["reconciled"]
+            and tl_total > 0
+            and tl_undisclosed == 0
+            and tl_unk == 0
+            and sv["fleet_id"] is not None
+            and _canon_id(sv["fleet_id"]) == _canon_id(eff_fleet)
+            and sv["tool_canon_id"] is None
+            and (sv["namespace_canon_id"] is None or len({t["namespace_canon_id"] for t in norm_tools}) <= 1)
+            and not is_subset_saving
+            and not sv["saving_scope_unknown"]
+        )
+        if sv["presented_as_fleet_saving"] or sv["saving_scope_whole"]:
+            if is_subset_saving:
+                saving_violations.append(f"subset_saving_presented_as_fleet:{svid}")
+            elif sv["saving_scope_unknown"]:
+                saving_violations.append(f"unknown_scope_saving_presented_as_fleet:{svid}")
+            elif not full_fleet_bound:
+                saving_violations.append(f"unbound_saving_presented_as_fleet:{svid}")
 
         if sv["saving_scope_unknown"]:
             derived_cls = "unknown"

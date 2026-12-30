@@ -1090,3 +1090,89 @@ def test_item0_visibility_variants_and_omitted_never_disclosable_by_default() ->
     src_om["tools"][1] = _seal(t_om, ltd.compute_tool_seal, "tool_seal")
     rep_om = ltd.evaluate_lazy_tool_disclosure(**src_om)
     assert rep_om["verdict"] != ltd.VERDICT_COMPLETE
+
+
+@pytest.mark.parametrize(
+    "bad_scope",
+    [
+        "bounded_case",
+        "bounded_scope",
+        "scoped_view",
+        "whole_fleet",
+        "wholefleet",
+        "ENTIRE_FLEET",
+        "Full-Fleet",
+        "all_tools",
+        "alltools",
+        "entire.surface",
+        "globalsaving",
+        "fleetwide",
+        "mystery_scope",
+        None,
+    ],
+)
+def test_item0_unbound_or_bounded_saving_presented_as_fleet_blocked(bad_scope: str | None) -> None:
+    # Run is bounded_case with unbound saving (tool_id=None, namespace_id=None)
+    src = _base_complete_source()
+    sv = dict(src["savings"][0])
+    sv["tool_id"] = None
+    sv["namespace_id"] = None
+    sv["saving_scope"] = bad_scope
+    sv["presented_as_fleet_saving"] = True
+    src["savings"][0] = _seal(sv, ltd.compute_saving_seal, "saving_seal")
+    rep = ltd.evaluate_lazy_tool_disclosure(**src)
+    assert rep["verdict"] == ltd.VERDICT_BLOCKED, bad_scope
+    assert any("presented_as_fleet" in v for v in rep["saving_violations"]), (bad_scope, rep["saving_violations"])
+
+
+def test_item0_fleet_saving_bound_vs_unbound_and_unknown_scope() -> None:
+    # Benign fleet-bound saving (whole_fleet run, complete reconciled inventory, zero undisclosed/unknown, matching fleet_id)
+    src_good = _base_complete_source()
+    src_good["declared_scope"] = "whole_fleet"
+    src_good["inventory"]["declared_scope"] = "whole_fleet"
+    src_good["savings"][0] = _mk_saving(
+        "sav-1",
+        saving_scope="whole_fleet",
+        baseline=1200,
+        stub=150,
+        desc_oh=200,
+        doc_oh=150,
+        claimed_gross=1050,
+        claimed_net=700,
+        presented_as_fleet_saving=True,
+        fleet_id="fleet-a",
+    )
+    _re_inv(src_good)
+    rep_good = ltd.evaluate_lazy_tool_disclosure(**src_good)
+    assert rep_good["verdict"] == ltd.VERDICT_COMPLETE, rep_good["reasons"]
+
+    # Whole-fleet run but saving missing fleet_id -> blocked as unbound
+    src_nof = copy.deepcopy(src_good)
+    src_nof["savings"][0] = _mk_saving(
+        "sav-1",
+        saving_scope="whole_fleet",
+        presented_as_fleet_saving=True,
+        fleet_id=None,
+    )
+    _re_inv(src_nof)
+    assert ltd.evaluate_lazy_tool_disclosure(**src_nof)["verdict"] == ltd.VERDICT_BLOCKED
+
+    # Whole-fleet run but with undisclosed tool -> blocked (not full fleet denominator)
+    src_und = copy.deepcopy(src_good)
+    src_und["describes"] = [src_und["describes"][0]]
+    src_und["uses"] = [src_und["uses"][0]]
+    _re_inv(src_und)
+    assert ltd.evaluate_lazy_tool_disclosure(**src_und)["verdict"] == ltd.VERDICT_BLOCKED
+
+    # Unknown/null saving scope (even when presented_as_fleet_saving=False) -> unknown cell, never complete
+    for unk_sc in (None, "mystery_scope"):
+        src_u = _base_complete_source()
+        src_u["savings"][0] = _mk_saving("sav-1", saving_scope=unk_sc, presented_as_fleet_saving=False)
+        src_u["declared_label"] = None
+        _re_inv(src_u)
+        rep_u = ltd.evaluate_lazy_tool_disclosure(**src_u)
+        assert rep_u["verdict"] != ltd.VERDICT_COMPLETE, unk_sc
+        assert rep_u["saving_denominator"]["unknown"] == 1, unk_sc
+
+    # Bounded saving honestly presented as bounded -> still completes
+    assert ltd.evaluate_lazy_tool_disclosure(**_base_complete_source())["verdict"] == ltd.VERDICT_COMPLETE
