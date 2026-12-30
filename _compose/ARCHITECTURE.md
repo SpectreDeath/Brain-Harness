@@ -1,6 +1,6 @@
 # Architecture — `_compose`
 
-`_compose/` provides a pure-stdlib composition catalog, task router, and isolated DAG recipe runner across all 29 `harness-*` workspaces (`65` typed snap edges in `catalog.json`, `136` `connections.json` bindings, and `117` multi-harness recipes) without merging contexts, skills, or virtualenvs.
+`_compose/` provides a pure-stdlib composition catalog, task router, and isolated DAG recipe runner across all 29 `harness-*` workspaces (`65` typed snap edges in `catalog.json`, `137` `connections.json` bindings, and `118` multi-harness recipes) without merging contexts, skills, or virtualenvs.
 
 ## Components
 

@@ -2480,7 +2480,8 @@
         "place-inheritance",
         "multiplayer-convergence",
         "invite-link-principal",
-        "lazy-tool-disclosure"
+        "lazy-tool-disclosure",
+        "dependency-culprit-bisect"
       ],
       "domain_tags": [
         "portal",
@@ -9275,6 +9276,17 @@
       "harnesses": [
         "harness-runtime-governor",
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "dependency_culprit_bisect_kg_chain",
+      "path": "recipes/dependency_culprit_bisect_kg_chain.json",
+      "description": "Evaluate offline Trend3 #1 dependency culprit-set delta-debugging (candidate, oracle, minimality, and budget denominators, snapshot diff/digest binding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16817,5 +16829,5 @@
       }
     }
   ],
-  "landscape_sha256": "20dde1b9fa384e93fd360a02c7f0f998a953e19717a86cc2cb7bf1df7069ca42"
+  "landscape_sha256": "1c9abf81a4c206afc10edad7a11fc23fea0207e587005123a482b4d7122d18bf"
 }

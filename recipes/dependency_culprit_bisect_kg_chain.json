@@ -1,0 +1,154 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "dependency_culprit_bisect_kg_chain",
+  "description": "Evaluate offline Trend3 #1 dependency culprit-set delta-debugging (candidate, oracle, minimality, and budget denominators, snapshot diff/digest binding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify dependency culprit-set delta-debugging invariants (derived diff, oracle binding, 1-minimality both directions, budget honesty, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "dependency-culprit-bisect",
+      "trend3",
+      "delta-debugging",
+      "candidate-denominator",
+      "oracle-denominator",
+      "minimality-denominator",
+      "budget-honesty",
+      "snapshot-binding",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T21:55:00Z",
+    "last_receipt_id": "compb:d75bc4eb83b2830d5d7426c4b91ddd38408624a01304727216ae28882277252d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "dependency_culprit_bisect",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "dependency-culprit-bisect",
+        "conn:portal-hub-dependency-culprit-bisect-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "dependency_culprit_bisect_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "dependency-culprit-bisect",
+        "conn:portal-hub-dependency-culprit-bisect-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #1 dependency culprit-set delta-debugging verdicts, all four denominators, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.dependency_culprit_bisect.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "dcb_triples": {
+          "from": "dependency_culprit_bisect.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #1 dependency culprit-set delta-debugging verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 136,
+  "connection_count": 137,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1454,6 +1454,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #8 lazy code-mode tool disclosure and doc-before-use drift.",
       "expected_sha256": "833963e833f8abaae3f0781e54d3f3498e9b95bef1e2553d02171070e6a1509a",
       "bound_at_utc": "2026-12-30T21:15:00Z"
+    },
+    {
+      "name": "portal-hub-dependency-culprit-bisect-manifest-json",
+      "ref": "conn:portal-hub-dependency-culprit-bisect-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/dependency_culprit_bisect_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Trend3 #1 dependency culprit-set delta-debugging.",
+      "expected_sha256": "e1d8e786fd3c6272745da204b5e45a7f1c1ab9a7e0293d65698795a2aca79a64",
+      "bound_at_utc": "2026-12-30T21:55:00Z"
     }
   ]
 }

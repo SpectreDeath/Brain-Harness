@@ -1,0 +1,1252 @@
+{
+  "schema": "portal_core.dcb_manifest/1",
+  "case_id": "trend3-1-dcb-fixture",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "dcb-hub-a",
+  "notes": "Synthetic offline fixture (generic Subject/Case labels) for Trend3 #1 dependency culprit-set delta-debugging.",
+  "cases": [
+    {
+      "bisect_run_id": "case-a-complete-single",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "oracle_spec": {
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline"
+      },
+      "before_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-b",
+        "snapshot_role": "before",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "1.0.0",
+            "digest": "sha256:e9621b2ef2268a3baba55abda06bd9b247e56cdeadd18be736c6be299f78cb3e",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:31220fedb5e68b8122a6aeb838eece2b54e7cfd521d8ae8c98c0b89cc45a5fc5"
+      },
+      "after_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-a",
+        "snapshot_role": "after",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "2.0.0",
+            "digest": "sha256:55d6b3432c519434d0b63368f1752b77e90390decb422b90e16fe8f64502ebbb",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:7e688217023707896caeb8ceb3248371b7fbdb415f28892baddb3da8a8346c3f"
+      },
+      "inventory": {
+        "schema": "compose_core.dcb_inventory/1",
+        "declared_scope": "whole_diff",
+        "declared_snapshot_ids": [
+          "snap-b",
+          "snap-a"
+        ],
+        "declared_snapshot_count": 2,
+        "declared_diff_pin_ids": [
+          "pkg-a"
+        ],
+        "declared_diff_pin_count": 1,
+        "declared_candidate_ids": [
+          "cand-a"
+        ],
+        "declared_candidate_count": 1,
+        "declared_probe_ids": [
+          "prb-base",
+          "prb-app",
+          "prb-rem"
+        ],
+        "declared_probe_count": 3,
+        "declared_probes_spent": null,
+        "declared_culprit_ids": [
+          "cul-a"
+        ],
+        "declared_culprit_count": 1,
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline",
+        "inventory_seal": "dcbinv:2a309a381e005e156449a51c693d36bbb4e4eaa085d787459cd4d5431ec53231"
+      },
+      "candidates": [
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-a",
+          "package_id": "pkg-a",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:1d6424bf288d69af43f9ca2c012451dcc2ce81b64c257044fe4de107782f88be"
+        }
+      ],
+      "probes": [
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-base",
+          "probe_kind": "baseline_before",
+          "applied_package_ids": [],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:00:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:9f68268d6f884674a44c5065538f9a808b5083f3cd6a1d96cbc9ac57fba4453f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-app",
+          "probe_kind": "culprit_apply",
+          "applied_package_ids": [
+            "pkg-a"
+          ],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "fail",
+          "claimed_outcome": null,
+          "exit_code": 1,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:05:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:850e15771d4b72d6b82d9e40aa38e28d6d2ab8d49adeee92ec559603a1f0403f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [],
+          "removed_package_id": "pkg-a",
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:10:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:ead1ba312a52962df863efbb35622dd0a1149500f2b1e3541c591d6e0f5a4a8a"
+        }
+      ],
+      "culprits": [
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-a",
+          "package_id": "pkg-a",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "single_culprit",
+          "claimed_sufficient": true,
+          "claimed_minimal": true,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:2b755cc947c947f8f941ba6387193741bb676c132395ad3aa0f5b509bd5aff2c"
+        }
+      ],
+      "declared_scope": "whole_diff",
+      "declared_label": "verified"
+    },
+    {
+      "bisect_run_id": "case-b-complete-interacting",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "oracle_spec": {
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline"
+      },
+      "before_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-b",
+        "snapshot_role": "before",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "1.0.0",
+            "digest": "sha256:e9621b2ef2268a3baba55abda06bd9b247e56cdeadd18be736c6be299f78cb3e",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "1.0.0",
+            "digest": "sha256:6f1d2cca13b281d052d2e5b7afb247611a16bb27684c55073859684bdc9f3c29",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:bddcdb1ce2475047f49e2ef925c26881eb05dabd0bcbb92ef9ad4919232b93a7"
+      },
+      "after_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-a",
+        "snapshot_role": "after",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "2.0.0",
+            "digest": "sha256:55d6b3432c519434d0b63368f1752b77e90390decb422b90e16fe8f64502ebbb",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "2.0.0",
+            "digest": "sha256:8617d063c1522979d018220e0144e265cb36e65c6d86210c9caf1cb94219942f",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:18591e65eef4046a31089f61a075f63221276a89f4ead9f2d72a1d8d1be06d45"
+      },
+      "inventory": {
+        "schema": "compose_core.dcb_inventory/1",
+        "declared_scope": "whole_diff",
+        "declared_snapshot_ids": [
+          "snap-b",
+          "snap-a"
+        ],
+        "declared_snapshot_count": 2,
+        "declared_diff_pin_ids": [
+          "pkg-a",
+          "pkg-b"
+        ],
+        "declared_diff_pin_count": 2,
+        "declared_candidate_ids": [
+          "cand-a",
+          "cand-b"
+        ],
+        "declared_candidate_count": 2,
+        "declared_probe_ids": [
+          "prb-base",
+          "prb-app",
+          "prb-rem-a",
+          "prb-rem-b"
+        ],
+        "declared_probe_count": 4,
+        "declared_probes_spent": null,
+        "declared_culprit_ids": [
+          "cul-a",
+          "cul-b"
+        ],
+        "declared_culprit_count": 2,
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline",
+        "inventory_seal": "dcbinv:0412c80066cc8c214bf32ff463bef2405348d87fef0d3565e5568c743ff3e1c8"
+      },
+      "candidates": [
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-a",
+          "package_id": "pkg-a",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:1d6424bf288d69af43f9ca2c012451dcc2ce81b64c257044fe4de107782f88be"
+        },
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-b",
+          "package_id": "pkg-b",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:b68bc1e04542b629ed585f1b8d90c17a880c41544416ee778f250abeb01a8674"
+        }
+      ],
+      "probes": [
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-base",
+          "probe_kind": "baseline_before",
+          "applied_package_ids": [],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:00:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:9f68268d6f884674a44c5065538f9a808b5083f3cd6a1d96cbc9ac57fba4453f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-app",
+          "probe_kind": "culprit_apply",
+          "applied_package_ids": [
+            "pkg-a",
+            "pkg-b"
+          ],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "fail",
+          "claimed_outcome": null,
+          "exit_code": 1,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:05:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:e0010fce9ef24a2e1818c1168ae95393e1c980a7ba1e0e126f3385f3ff3e8158"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem-a",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [
+            "pkg-b"
+          ],
+          "removed_package_id": "pkg-a",
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:10:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:53d1e6942e416bc66e7fa1cd2f7c010af44c4906eafd61b65bcb91079557ba5e"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem-b",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [
+            "pkg-a"
+          ],
+          "removed_package_id": "pkg-b",
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:15:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:80ccd520fd632485cebfba3270197733d50b2f9ddc605e7b3d5079f052d36a7f"
+        }
+      ],
+      "culprits": [
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-a",
+          "package_id": "pkg-a",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": true,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:14bbb3bfd73a3493c26b41281beec708674ebfdecc8d223cbb986a104b79e7ba"
+        },
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-b",
+          "package_id": "pkg-b",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": true,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:46ae94c9ddc651dacb87e52e4f57a20b88bc5cf9f86b18b9febf6e8dc00a7dee"
+        }
+      ],
+      "declared_scope": "whole_diff",
+      "declared_label": "complete_verified"
+    },
+    {
+      "bisect_run_id": "case-c-partial-budget-exhausted",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "oracle_spec": {
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline"
+      },
+      "before_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-b",
+        "snapshot_role": "before",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "1.0.0",
+            "digest": "sha256:e9621b2ef2268a3baba55abda06bd9b247e56cdeadd18be736c6be299f78cb3e",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "1.0.0",
+            "digest": "sha256:6f1d2cca13b281d052d2e5b7afb247611a16bb27684c55073859684bdc9f3c29",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:bddcdb1ce2475047f49e2ef925c26881eb05dabd0bcbb92ef9ad4919232b93a7"
+      },
+      "after_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-a",
+        "snapshot_role": "after",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "2.0.0",
+            "digest": "sha256:55d6b3432c519434d0b63368f1752b77e90390decb422b90e16fe8f64502ebbb",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "2.0.0",
+            "digest": "sha256:8617d063c1522979d018220e0144e265cb36e65c6d86210c9caf1cb94219942f",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:18591e65eef4046a31089f61a075f63221276a89f4ead9f2d72a1d8d1be06d45"
+      },
+      "inventory": {
+        "schema": "compose_core.dcb_inventory/1",
+        "declared_scope": "whole_diff",
+        "declared_snapshot_ids": [
+          "snap-b",
+          "snap-a"
+        ],
+        "declared_snapshot_count": 2,
+        "declared_diff_pin_ids": [
+          "pkg-a",
+          "pkg-b"
+        ],
+        "declared_diff_pin_count": 2,
+        "declared_candidate_ids": [
+          "cand-a",
+          "cand-b"
+        ],
+        "declared_candidate_count": 2,
+        "declared_probe_ids": [
+          "prb-base",
+          "prb-app",
+          "prb-rem-a"
+        ],
+        "declared_probe_count": 3,
+        "declared_probes_spent": null,
+        "declared_culprit_ids": [
+          "cul-a",
+          "cul-b"
+        ],
+        "declared_culprit_count": 2,
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline",
+        "inventory_seal": "dcbinv:70311333975bd5f1f29722cb69073c852d5befa34ed273b86a213664329bc3d7"
+      },
+      "candidates": [
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-a",
+          "package_id": "pkg-a",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:1d6424bf288d69af43f9ca2c012451dcc2ce81b64c257044fe4de107782f88be"
+        },
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-b",
+          "package_id": "pkg-b",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:b68bc1e04542b629ed585f1b8d90c17a880c41544416ee778f250abeb01a8674"
+        }
+      ],
+      "probes": [
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-base",
+          "probe_kind": "baseline_before",
+          "applied_package_ids": [],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:00:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:9f68268d6f884674a44c5065538f9a808b5083f3cd6a1d96cbc9ac57fba4453f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-app",
+          "probe_kind": "culprit_apply",
+          "applied_package_ids": [
+            "pkg-a",
+            "pkg-b"
+          ],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "fail",
+          "claimed_outcome": null,
+          "exit_code": 1,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:05:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:e0010fce9ef24a2e1818c1168ae95393e1c980a7ba1e0e126f3385f3ff3e8158"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem-a",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [
+            "pkg-b"
+          ],
+          "removed_package_id": "pkg-a",
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:10:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:53d1e6942e416bc66e7fa1cd2f7c010af44c4906eafd61b65bcb91079557ba5e"
+        }
+      ],
+      "culprits": [
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-a",
+          "package_id": "pkg-a",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": false,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:20a0c7c299bba9659190cf66e3500bb9111beba079c96e384f3782fc460cb127"
+        },
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-b",
+          "package_id": "pkg-b",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": false,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:15f783e06c11b7135005fd1da73063ebcd566616a906a4c526e0279e59ef7848"
+        }
+      ],
+      "policy": {
+        "schema": "compose_core.dcb_policy/1",
+        "max_probes": 3,
+        "max_wall_seconds": 600,
+        "require_offline_wheelhouse": true,
+        "require_fresh_env": true,
+        "require_both_directions": true,
+        "allow_unknown_as_blame": false,
+        "allow_subset_as_whole": false
+      },
+      "budget_exhausted_claimed": true,
+      "declared_scope": "whole_diff",
+      "declared_label": null
+    },
+    {
+      "bisect_run_id": "case-d-unknown-install-conflict",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "oracle_spec": {
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline"
+      },
+      "before_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-b",
+        "snapshot_role": "before",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "1.0.0",
+            "digest": "sha256:e9621b2ef2268a3baba55abda06bd9b247e56cdeadd18be736c6be299f78cb3e",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:31220fedb5e68b8122a6aeb838eece2b54e7cfd521d8ae8c98c0b89cc45a5fc5"
+      },
+      "after_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-a",
+        "snapshot_role": "after",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "2.0.0",
+            "digest": "sha256:55d6b3432c519434d0b63368f1752b77e90390decb422b90e16fe8f64502ebbb",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:7e688217023707896caeb8ceb3248371b7fbdb415f28892baddb3da8a8346c3f"
+      },
+      "inventory": {
+        "schema": "compose_core.dcb_inventory/1",
+        "declared_scope": "whole_diff",
+        "declared_snapshot_ids": [
+          "snap-b",
+          "snap-a"
+        ],
+        "declared_snapshot_count": 2,
+        "declared_diff_pin_ids": [
+          "pkg-a"
+        ],
+        "declared_diff_pin_count": 1,
+        "declared_candidate_ids": [
+          "cand-a"
+        ],
+        "declared_candidate_count": 1,
+        "declared_probe_ids": [
+          "prb-base",
+          "prb-app"
+        ],
+        "declared_probe_count": 2,
+        "declared_probes_spent": null,
+        "declared_culprit_ids": [],
+        "declared_culprit_count": 0,
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline",
+        "inventory_seal": "dcbinv:23f030c51ecd2a5adbf2754230d4c28796626f95ad026434832823fe7fc747a9"
+      },
+      "candidates": [
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-a",
+          "package_id": "pkg-a",
+          "claimed_state": "unknown",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:19a1cd8e74c592204f79be24bd179acb2619026f2cbb752fdf07eb4b26ea8f0f"
+        }
+      ],
+      "probes": [
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-base",
+          "probe_kind": "baseline_before",
+          "applied_package_ids": [],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:00:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:9f68268d6f884674a44c5065538f9a808b5083f3cd6a1d96cbc9ac57fba4453f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-app",
+          "probe_kind": "bisect_subset",
+          "applied_package_ids": [
+            "pkg-a"
+          ],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "install_conflict",
+          "claimed_outcome": null,
+          "exit_code": null,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:05:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:c9078887a34715fe8390f97d040ad2850bf31431b562f559ab363f3cb2c90d9e"
+        }
+      ],
+      "culprits": [],
+      "declared_scope": "whole_diff",
+      "declared_label": null
+    },
+    {
+      "bisect_run_id": "case-e-blocked-non-minimal",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "oracle_spec": {
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline"
+      },
+      "before_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-b",
+        "snapshot_role": "before",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "1.0.0",
+            "digest": "sha256:e9621b2ef2268a3baba55abda06bd9b247e56cdeadd18be736c6be299f78cb3e",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "1.0.0",
+            "digest": "sha256:6f1d2cca13b281d052d2e5b7afb247611a16bb27684c55073859684bdc9f3c29",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:bddcdb1ce2475047f49e2ef925c26881eb05dabd0bcbb92ef9ad4919232b93a7"
+      },
+      "after_snapshot": {
+        "schema": "compose_core.dcb_snapshot/1",
+        "snapshot_id": "snap-a",
+        "snapshot_role": "after",
+        "snapshot_kind": "wheelhouse_lock",
+        "snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "wheelhouse_offline": true,
+        "pins": [
+          {
+            "package_id": "pkg-a",
+            "version": "2.0.0",
+            "digest": "sha256:55d6b3432c519434d0b63368f1752b77e90390decb422b90e16fe8f64502ebbb",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-b",
+            "version": "2.0.0",
+            "digest": "sha256:8617d063c1522979d018220e0144e265cb36e65c6d86210c9caf1cb94219942f",
+            "pin_kind": "wheel",
+            "network_required": false
+          },
+          {
+            "package_id": "pkg-c",
+            "version": "1.0.0",
+            "digest": "sha256:cf1c323abc5a8c7361deb536428c6e0609d6623b0b173a3b0c576209dfccca64",
+            "pin_kind": "wheel",
+            "network_required": false
+          }
+        ],
+        "fleet_id": "fleet-a",
+        "surface": "portal_hub",
+        "recorded_at_utc": "2026-12-30T11:55:00Z",
+        "declared_current": true,
+        "declared_label": null,
+        "snapshot_seal": "dcbsnp:18591e65eef4046a31089f61a075f63221276a89f4ead9f2d72a1d8d1be06d45"
+      },
+      "inventory": {
+        "schema": "compose_core.dcb_inventory/1",
+        "declared_scope": "whole_diff",
+        "declared_snapshot_ids": [
+          "snap-b",
+          "snap-a"
+        ],
+        "declared_snapshot_count": 2,
+        "declared_diff_pin_ids": [
+          "pkg-a",
+          "pkg-b"
+        ],
+        "declared_diff_pin_count": 2,
+        "declared_candidate_ids": [
+          "cand-a",
+          "cand-b"
+        ],
+        "declared_candidate_count": 2,
+        "declared_probe_ids": [
+          "prb-base",
+          "prb-app",
+          "prb-rem-a",
+          "prb-rem-b"
+        ],
+        "declared_probe_count": 4,
+        "declared_probes_spent": null,
+        "declared_culprit_ids": [
+          "cul-a",
+          "cul-b"
+        ],
+        "declared_culprit_count": 2,
+        "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+        "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+        "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+        "environment_shape": "fresh_isolated_offline",
+        "inventory_seal": "dcbinv:0412c80066cc8c214bf32ff463bef2405348d87fef0d3565e5568c743ff3e1c8"
+      },
+      "candidates": [
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-a",
+          "package_id": "pkg-a",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:1d6424bf288d69af43f9ca2c012451dcc2ce81b64c257044fe4de107782f88be"
+        },
+        {
+          "schema": "compose_core.dcb_candidate/1",
+          "candidate_id": "cand-b",
+          "package_id": "pkg-b",
+          "claimed_state": "tested",
+          "claimed_in_diff": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "candidate_seal": "dcbcnd:b68bc1e04542b629ed585f1b8d90c17a880c41544416ee778f250abeb01a8674"
+        }
+      ],
+      "probes": [
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-base",
+          "probe_kind": "baseline_before",
+          "applied_package_ids": [],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:00:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:9f68268d6f884674a44c5065538f9a808b5083f3cd6a1d96cbc9ac57fba4453f"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-app",
+          "probe_kind": "culprit_apply",
+          "applied_package_ids": [
+            "pkg-a",
+            "pkg-b"
+          ],
+          "removed_package_id": null,
+          "oracle_outcome_kind": "fail",
+          "claimed_outcome": null,
+          "exit_code": 1,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:05:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:e0010fce9ef24a2e1818c1168ae95393e1c980a7ba1e0e126f3385f3ff3e8158"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem-a",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [
+            "pkg-b"
+          ],
+          "removed_package_id": "pkg-a",
+          "oracle_outcome_kind": "pass",
+          "claimed_outcome": null,
+          "exit_code": 0,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:10:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:53d1e6942e416bc66e7fa1cd2f7c010af44c4906eafd61b65bcb91079557ba5e"
+        },
+        {
+          "schema": "compose_core.dcb_probe/1",
+          "probe_id": "prb-rem-b",
+          "probe_kind": "removal_check",
+          "applied_package_ids": [
+            "pkg-a"
+          ],
+          "removed_package_id": "pkg-b",
+          "oracle_outcome_kind": "fail",
+          "claimed_outcome": null,
+          "exit_code": 1,
+          "duration_seconds": 5,
+          "oracle_command_digest": "sha256:e3817682cf48beb003b77b5e60a3f103d774e6dcbe0e8862cc6e3cf1baf28688",
+          "before_snapshot_digest": "sha256:d5cf4ca18ee1172e66cc282d591e632ff8777593af158834c4686edb7c3ff7de",
+          "after_snapshot_digest": "sha256:0ca3795e3d4e9fd4ca3e6d3e65427447ed23a1b45f34fe7b027d3ace05bd6cf0",
+          "environment_shape": "fresh_isolated_offline",
+          "fresh_environment": true,
+          "network_attempted": false,
+          "probed_at_utc": "2026-12-30T11:15:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "probe_seal": "dcbprb:46843a370309577b660dd3197b45e424bc297b585c69713a5df2ec77467c20fc"
+        }
+      ],
+      "culprits": [
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-a",
+          "package_id": "pkg-a",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": true,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:14bbb3bfd73a3493c26b41281beec708674ebfdecc8d223cbb986a104b79e7ba"
+        },
+        {
+          "schema": "compose_core.dcb_culprit/1",
+          "culprit_id": "cul-b",
+          "package_id": "pkg-b",
+          "culprit_set_id": "cset-1",
+          "culprit_role": "interacting_member",
+          "claimed_sufficient": true,
+          "claimed_minimal": true,
+          "claimed_outcome": "fail",
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "culprit_seal": "dcbcul:46ae94c9ddc651dacb87e52e4f57a20b88bc5cf9f86b18b9febf6e8dc00a7dee"
+        }
+      ],
+      "declared_scope": "whole_diff",
+      "declared_label": "verified"
+    }
+  ]
+}
