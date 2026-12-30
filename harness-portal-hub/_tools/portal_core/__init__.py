@@ -274,6 +274,13 @@ from .unified_selector import (
     evaluate_us_manifest,
     run_us_manifest,
 )
+from .selector_edit_plan import (
+    SEP_FACET_SCHEMA,
+    SEP_MANIFEST_SCHEMA,
+    SEP_REPORT_SCHEMA,
+    evaluate_sep_manifest,
+    run_sep_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -543,6 +550,11 @@ __all__ = [
     "US_REPORT_SCHEMA",
     "evaluate_us_manifest",
     "run_us_manifest",
+    "SEP_FACET_SCHEMA",
+    "SEP_MANIFEST_SCHEMA",
+    "SEP_REPORT_SCHEMA",
+    "evaluate_sep_manifest",
+    "run_sep_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

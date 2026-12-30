@@ -47,6 +47,7 @@ from portal_core.guardrail_checker_placement import run_gcp_manifest  # noqa: E4
 from portal_core.relation_provenance_entity import run_rpe_manifest  # noqa: E402
 from portal_core.conversion_loss_ledger import run_cll_manifest  # noqa: E402
 from portal_core.unified_selector import run_us_manifest  # noqa: E402
+from portal_core.selector_edit_plan import run_sep_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import audit_mcp_server, build_mcp_jsonrpc_frame  # noqa: E402
@@ -283,6 +284,11 @@ def main(argv: list[str] | None = None) -> int:
     p_us.add_argument("--as-of", default=None)
     p_us.add_argument("--detail", default="summary")
 
+    p_sep = sub.add_parser("selector-edit-plan")
+    p_sep.add_argument("manifest")
+    p_sep.add_argument("--as-of", default=None)
+    p_sep.add_argument("--detail", default="summary")
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "run-pipeline":
@@ -384,6 +390,8 @@ def main(argv: list[str] | None = None) -> int:
             out = run_cll_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         elif args.cmd == "unified-selector":
             out = run_us_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
+        elif args.cmd == "selector-edit-plan":
+            out = run_sep_manifest(args.manifest, as_of_utc=args.as_of, detail=args.detail)
         else:
             raw = bounded_read_json(args.bundle)
             out = export_kg_triples(raw.get("bundle", raw))

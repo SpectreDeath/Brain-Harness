@@ -2466,7 +2466,8 @@
         "guardrail-checker-placement",
         "relation-provenance-entity",
         "conversion-loss-ledger",
-        "unified-selector"
+        "unified-selector",
+        "selector-edit-plan"
       ],
       "domain_tags": [
         "portal",
@@ -9873,6 +9874,17 @@
       ]
     },
     {
+      "recipe_id": "selector_edit_plan_kg_chain",
+      "path": "recipes/selector_edit_plan_kg_chain.json",
+      "description": "Evaluate offline Dasel #3 selector-bound edit plan (preview diff, no write without plan-bound consent, diff/remainder digest honesty, type preservation, conflicting/stale edit blocking, YAML/HCL/KDL unknown, 15-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "session_recall_kg_chain",
       "path": "recipes/session_recall_kg_chain.json",
       "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
@@ -16649,5 +16661,5 @@
       }
     }
   ],
-  "landscape_sha256": "95dd960ad63bc27f0fa137cdc99effee0c837f4223179d1fbeffa29fb02ce4fa"
+  "landscape_sha256": "ef0ecbfc01c9c884f48af926fccab22477d49af5324026210580988947b17002"
 }

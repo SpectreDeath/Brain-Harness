@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "selector_edit_plan_kg_chain",
+  "description": "Evaluate offline Dasel #3 selector-bound edit plan (preview diff, no write without plan-bound consent, diff/remainder digest honesty, type preservation, conflicting/stale edit blocking, YAML/HCL/KDL unknown, 15-inventory reconciliation, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify edit plans stay pure non-mutating data until plan-bound consent matches plan_digest, changed paths plus unchanged remainder digests reconcile to whole-document paths, type coercion/conflicts/stale plans fail closed, YAML/HCL/KDL remain unknown without regex parsing, and verdicts/counts fuse verbatim into KG triples.",
+    "tags": [
+      "selector-edit-plan",
+      "dasel",
+      "preview-diff",
+      "plan-bound-consent",
+      "type-preservation",
+      "diff-honesty",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T14:00:00Z",
+    "last_receipt_id": "compb:f44f8a428c49119bbb485f41c480c00cd99cc894f224b9a56b9fe0f52cbb2e6e",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "selector_edit_plan",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "selector-edit-plan",
+        "conn:portal-hub-sep-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "selector_edit_plan_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "selector-edit-plan",
+        "conn:portal-hub-sep-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #3 selector-bound edit plan verdicts, applied/unapplied/conflicting/stale counts, consent binding, non-mutating preview proof, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.selector_edit_plan.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "sep_triples": {
+          "from": "selector_edit_plan.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #3 selector-bound edit plan verdicts, applied/unapplied/conflicting/stale/changed-path counts, consent_bound flags, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

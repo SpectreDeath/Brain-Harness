@@ -1,0 +1,1395 @@
+{
+  "schema": "portal_core.sep_manifest/1",
+  "case_id": "Case-SelectorEditPlan-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline Dasel #3 selector-bound edit plan fixture (stdlib only; YAML/HCL/KDL de-scoped; no write without plan-bound consent; absence_claimable=false).",
+  "cases": [
+    {
+      "plan_id": "sep-a-complete",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-a-complete",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1"
+        ],
+        "declared_edit_op_count": 1,
+        "expected_target_path_ids": [
+          "tp-1"
+        ],
+        "declared_target_path_count": 1,
+        "expected_before_value_ids": [
+          "bef-1"
+        ],
+        "declared_before_value_count": 1,
+        "expected_after_value_ids": [
+          "aft-1"
+        ],
+        "declared_after_value_count": 1,
+        "expected_changed_path_ids": [
+          "chg-1"
+        ],
+        "declared_changed_path_count": 1,
+        "expected_unchanged_remainder_ids": [
+          "rem-1"
+        ],
+        "declared_unchanged_remainder_count": 1,
+        "expected_conflicting_edit_ids": [],
+        "declared_conflicting_edit_count": 0,
+        "expected_applied_ids": [
+          "stp-1"
+        ],
+        "declared_applied_count": 1,
+        "expected_unapplied_ids": [],
+        "declared_unapplied_count": 0,
+        "expected_consent_bound_ids": [
+          "cns-1"
+        ],
+        "declared_consent_bound_count": 1,
+        "expected_stale_plan_ids": [],
+        "declared_stale_plan_count": 0,
+        "inventory_seal": "sepinv:82d0e2cebff739cea68b852d6eef7413ec9020cc3ddd1afe6311955dd922cbb3"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-a-complete",
+          "format_name": "json",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:0cdb8166c8ab2cbd2dc10b2506a837141a80e8a704a4d060ef79fd8240b3a710"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "observed_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:9e9f4fd77f4141f499eeb1a414fcc15995817ee5097dc7fd29e9edce86a57772"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-a-complete",
+          "order": 1,
+          "kind": "dot",
+          "key": "count",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:81836f3a393dea24aad28ec0a68c6866ad2d169ca303ca5b594aaaf8ad5d9647"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-a-complete",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "json",
+          "source_text": "{\"count\": 10, \"label\": \"Subject-1\"}",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "expected_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "declared_after_digest": "sha256:5617400a46deab47ddb5e8f0c4c711da2d5105c779f5a82d062f0e70f32cee78",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:769098853660eab35edba1d14bb389d3d27ad4fc64a48f2f6cfbbc5840b58e6e"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "set",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": "int",
+          "has_new_value": true,
+          "new_value": 11,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:2ebedbc9315cc555db19ff7826429f333f863c863402264b0981b21890364c78"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:87b152ad7555de2aa20fbde1ff81b4b07860b9e581b493978def5ea41021f1d3"
+        }
+      ],
+      "before_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "bef-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "before",
+          "exists": true,
+          "value_type": "int",
+          "value_digest": "sha256:db3edf8c83c2425cc2e342fbcac5aad216096d84652ad6187dd18755db9b5f04",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:9879988ae2ae6eb3f7179871edcf4a1e01210fc148ec3f5ca93f2d2dfaaeead7"
+        }
+      ],
+      "after_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "aft-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "after",
+          "exists": true,
+          "value_type": "int",
+          "value_digest": "sha256:7b919de1b922f2d433b01d7f0b8e41c5112d5b569238e7f7c502809f34ef9376",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:84cfbabb97a418359609719769d10abb8c70388ab147c400734a5bfa3e465126"
+        }
+      ],
+      "changed_paths": [
+        {
+          "schema": "compose_core.sep_changed_path/1",
+          "change_id": "chg-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "path": "$.count",
+          "operation": "set",
+          "before_type": "int",
+          "after_type": "int",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "change_seal": "sepchg:5bf0d5e5b06c46d832080a54b2eef37ef6a380428a7107c178a0e4bf0cf7d59b"
+        }
+      ],
+      "unchanged_remainders": [
+        {
+          "schema": "compose_core.sep_unchanged_remainder/1",
+          "remainder_id": "rem-1",
+          "plan_id": "sep-a-complete",
+          "document_id": "doc-1",
+          "path_count": 1,
+          "remainder_digest": "sha256:b07e977c63106c4015b915fc86bcec10561bb27149fbace042a12b25d4ac8a93",
+          "paths": [
+            "$.label"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "remainder_seal": "seprem:0855f597b6bbca2c34f49b18e51c462bb2661414fa70979642f6fa4f619a219c"
+        }
+      ],
+      "conflicting_edits": [],
+      "applied_records": [
+        {
+          "schema": "compose_core.sep_apply_step/1",
+          "step_id": "stp-1",
+          "plan_id": "sep-a-complete",
+          "edit_id": "ed-1",
+          "status": "applied",
+          "reason_text": "Edit applied in preview.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "step_seal": "sepstp:6b1b30e9fb1b9ee69e417741b36a421630c846049924d5b418b6f3177c27f9d2"
+        }
+      ],
+      "unapplied_records": [],
+      "consent_records": [
+        {
+          "schema": "compose_core.sep_consent/1",
+          "consent_id": "cns-1",
+          "plan_id": "sep-a-complete",
+          "plan_digest": "sha256:2afb0a9d5c1a92e2cc44658aeed8854e0b307c8cec8d98093476d31b1ae40bba",
+          "approver_id": "reviewer-1",
+          "approved": true,
+          "rationale_text": "Consent approved and bound to declared plan digest.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "consent_seal": "sepcns:d6ef87186d2529a01cb7a9158580070ac1e3747c041e96a204da43ef581ef9e4"
+        }
+      ],
+      "stale_plan_records": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    },
+    {
+      "plan_id": "sep-b-partial-multiedit",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-b-partial-multiedit",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1",
+          "ed-2"
+        ],
+        "declared_edit_op_count": 2,
+        "expected_target_path_ids": [
+          "tp-1",
+          "tp-2"
+        ],
+        "declared_target_path_count": 2,
+        "expected_before_value_ids": [
+          "bef-1",
+          "bef-2"
+        ],
+        "declared_before_value_count": 2,
+        "expected_after_value_ids": [
+          "aft-1",
+          "aft-2"
+        ],
+        "declared_after_value_count": 2,
+        "expected_changed_path_ids": [
+          "chg-1"
+        ],
+        "declared_changed_path_count": 1,
+        "expected_unchanged_remainder_ids": [
+          "rem-1"
+        ],
+        "declared_unchanged_remainder_count": 1,
+        "expected_conflicting_edit_ids": [],
+        "declared_conflicting_edit_count": 0,
+        "expected_applied_ids": [
+          "stp-1"
+        ],
+        "declared_applied_count": 1,
+        "expected_unapplied_ids": [
+          "stp-2"
+        ],
+        "declared_unapplied_count": 1,
+        "expected_consent_bound_ids": [
+          "cns-1"
+        ],
+        "declared_consent_bound_count": 1,
+        "expected_stale_plan_ids": [],
+        "declared_stale_plan_count": 0,
+        "inventory_seal": "sepinv:82f164c946ef660f3751d817971556880c2ebcbca93c4745c8ed6b631504c8d3"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-b-partial-multiedit",
+          "format_name": "json",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:98e8b998a2393c33e13e4c346e7bf7a731192750a1206698a6cf669f889af173"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "observed_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:b829dcc1e2aac3b7900c28e2d6be96cbaae8c0da321bf5fa0f8a3f774a97e657"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-b-partial-multiedit",
+          "order": 1,
+          "kind": "dot",
+          "key": "count",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:6e7e2b28c5096ee63cd082467fd4eaa6791d3457ea9defaaf874f890c2d54511"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "json",
+          "source_text": "{\"count\": 10, \"label\": \"Subject-1\"}",
+          "source_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "expected_digest": "sha256:90e40c57cb29f6dd250f8dda5ecf5ec479b393cf377113044a73d3a74e0763e2",
+          "declared_after_digest": "sha256:5617400a46deab47ddb5e8f0c4c711da2d5105c779f5a82d062f0e70f32cee78",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:81119a602e71cfaefd0bcc6114d6cee602ebba1946a398fedbfc60e3096076e2"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "set",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": "int",
+          "has_new_value": true,
+          "new_value": 11,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:4559c72b4ee353d5ce109f0287b27554cb5ebf85dd8ea747c95031b8b7db78d7"
+        },
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-2",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "order": 2,
+          "operation": "delete",
+          "selector_expr": "$.absent_key",
+          "target_path": "$.absent_key",
+          "declared_type": null,
+          "has_new_value": false,
+          "new_value": null,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-2 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:48aa0a935c7617ebd96d0966577aa51af4a9c20e53b865a5152d531fdffa1cc5"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:fda64136977706f8028d9b3b3d787b9125854706b5e54e746c4b3a57526cfc7b"
+        },
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-2",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-2",
+          "target_path": "$.absent_key",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:1cee088b33908bdc18330a48633b82997aa881db8298319e8c155bd8c82ae561"
+        }
+      ],
+      "before_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "bef-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "before",
+          "exists": true,
+          "value_type": "int",
+          "value_digest": "sha256:db3edf8c83c2425cc2e342fbcac5aad216096d84652ad6187dd18755db9b5f04",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:2a2dd5620e3f018f4157178456b1e58d43a4db2b5cf32af4a84a36b3ad7eb66f"
+        },
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "bef-2",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-2",
+          "role": "before",
+          "exists": false,
+          "value_type": "missing",
+          "value_digest": "sha256:7ef47da2d8e7bc0a2cc3952025d628292344dd8482a4845e053ccb53e4d1c412",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:261e79f5fee2db5c5b02683958a226a4141bf7d4de17a5e00a1854fa7c1fabfd"
+        }
+      ],
+      "after_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "aft-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "after",
+          "exists": true,
+          "value_type": "int",
+          "value_digest": "sha256:7b919de1b922f2d433b01d7f0b8e41c5112d5b569238e7f7c502809f34ef9376",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:4f87e1e02ad4ebf14e019bad30412d2f3fca93193c94c8e40b7ce57850fac328"
+        },
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "aft-2",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "edit_id": "ed-2",
+          "role": "after",
+          "exists": false,
+          "value_type": "missing",
+          "value_digest": "sha256:7ef47da2d8e7bc0a2cc3952025d628292344dd8482a4845e053ccb53e4d1c412",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:6a503e9e854684d6a5428ac90a5436917eacc1767d3db13bfae8218c07de4afe"
+        }
+      ],
+      "changed_paths": [
+        {
+          "schema": "compose_core.sep_changed_path/1",
+          "change_id": "chg-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "path": "$.count",
+          "operation": "set",
+          "before_type": "int",
+          "after_type": "int",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "change_seal": "sepchg:db1f4ff21423479ee9775a702614f3189a90dc5c15993f24335034bb6f229f12"
+        }
+      ],
+      "unchanged_remainders": [
+        {
+          "schema": "compose_core.sep_unchanged_remainder/1",
+          "remainder_id": "rem-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "document_id": "doc-1",
+          "path_count": 1,
+          "remainder_digest": "sha256:b07e977c63106c4015b915fc86bcec10561bb27149fbace042a12b25d4ac8a93",
+          "paths": [
+            "$.label"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "remainder_seal": "seprem:371aaa4c54aa30da983ef9dcf429f55d6feac8ddda6d007d3bb36190a820c20b"
+        }
+      ],
+      "conflicting_edits": [],
+      "applied_records": [
+        {
+          "schema": "compose_core.sep_apply_step/1",
+          "step_id": "stp-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "edit_id": "ed-1",
+          "status": "applied",
+          "reason_text": "Edit applied in preview.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "step_seal": "sepstp:31b62e46285fea9ddd29170af8dd50a24ea71ad1db6dc44b5dea545d164311b3"
+        }
+      ],
+      "unapplied_records": [
+        {
+          "schema": "compose_core.sep_apply_step/1",
+          "step_id": "stp-2",
+          "plan_id": "sep-b-partial-multiedit",
+          "edit_id": "ed-2",
+          "status": "no_op",
+          "reason_text": "Delete target missing.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "step_seal": "sepstp:15298766b13593af8d23a103e727134f7a35b23e24bfbd8c86a48baa12b7ea8b"
+        }
+      ],
+      "consent_records": [
+        {
+          "schema": "compose_core.sep_consent/1",
+          "consent_id": "cns-1",
+          "plan_id": "sep-b-partial-multiedit",
+          "plan_digest": "sha256:1f95d09b16d623b67e473a8195a4a046e5ba338fc2ac7d42f93be312cb2c0a97",
+          "approver_id": "reviewer-1",
+          "approved": true,
+          "rationale_text": "Consent approved and bound to declared plan digest.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "consent_seal": "sepcns:ef2b4f6e6577336210e0a9094a1f0992acab9ac8106556afd2e8691f96df9e36"
+        }
+      ],
+      "stale_plan_records": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    },
+    {
+      "plan_id": "sep-c-noop-delete-missing",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-c-noop-delete-missing",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": true,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1"
+        ],
+        "declared_edit_op_count": 1,
+        "expected_target_path_ids": [
+          "tp-1"
+        ],
+        "declared_target_path_count": 1,
+        "expected_before_value_ids": [
+          "bef-1"
+        ],
+        "declared_before_value_count": 1,
+        "expected_after_value_ids": [
+          "aft-1"
+        ],
+        "declared_after_value_count": 1,
+        "expected_changed_path_ids": [],
+        "declared_changed_path_count": 0,
+        "expected_unchanged_remainder_ids": [
+          "rem-1"
+        ],
+        "declared_unchanged_remainder_count": 1,
+        "expected_conflicting_edit_ids": [],
+        "declared_conflicting_edit_count": 0,
+        "expected_applied_ids": [],
+        "declared_applied_count": 0,
+        "expected_unapplied_ids": [
+          "stp-1"
+        ],
+        "declared_unapplied_count": 1,
+        "expected_consent_bound_ids": [],
+        "declared_consent_bound_count": 0,
+        "expected_stale_plan_ids": [],
+        "declared_stale_plan_count": 0,
+        "inventory_seal": "sepinv:ea100d1aca81e4c511ec3734163ef0db4db2ae6da262b85dea8779b0b1ced26d"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-c-noop-delete-missing",
+          "format_name": "json",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:95bcb9fcf6ccb5fe43b10b55512d9840dc1aff73951d321dc6ca052c3cbc7606"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "source_digest": "sha256:72bcdb5444d9315c324b44170e4c4013c3e6de16ec5a4be4202284a171a3e3d7",
+          "observed_digest": "sha256:72bcdb5444d9315c324b44170e4c4013c3e6de16ec5a4be4202284a171a3e3d7",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:6908df2a7b82d02a324b60a8c5fc18f85413fa3d0f98882c18652f8d769a7a56"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-c-noop-delete-missing",
+          "order": 1,
+          "kind": "dot",
+          "key": "missing",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:891bd7aa493ea30d1dd81ccae734f8b43207901650b8b61bacde59d06a7fc0b7"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "json",
+          "source_text": "{\"label\": \"Subject-1\"}",
+          "source_digest": "sha256:72bcdb5444d9315c324b44170e4c4013c3e6de16ec5a4be4202284a171a3e3d7",
+          "expected_digest": "sha256:72bcdb5444d9315c324b44170e4c4013c3e6de16ec5a4be4202284a171a3e3d7",
+          "declared_after_digest": "sha256:3db3fa3a37793ced8970674e112e611bfff6196f9d54f0617909f79fa41bb02b",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:febd684102d153d91445f0cec5cb88fcb2b20735254a13077a0ec9ec891fdcbd"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "delete",
+          "selector_expr": "$.missing",
+          "target_path": "$.missing",
+          "declared_type": null,
+          "has_new_value": false,
+          "new_value": null,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:ce642f2f3b1d55cc1c00f7035e1a84577ef015c0c676ad3bc8e28a68fe666f79"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.missing",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:d586ec65a2d2f0a9bbff184447cced7e02d9ecd29623f5f27b008552e542edc7"
+        }
+      ],
+      "before_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "bef-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "before",
+          "exists": false,
+          "value_type": "missing",
+          "value_digest": "sha256:7ef47da2d8e7bc0a2cc3952025d628292344dd8482a4845e053ccb53e4d1c412",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:82daecaf2c57e22d282b43f35b2a83cc93905bf0d876a32d011799da994c20da"
+        }
+      ],
+      "after_values": [
+        {
+          "schema": "compose_core.sep_value_snapshot/1",
+          "snapshot_id": "aft-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "role": "after",
+          "exists": false,
+          "value_type": "missing",
+          "value_digest": "sha256:7ef47da2d8e7bc0a2cc3952025d628292344dd8482a4845e053ccb53e4d1c412",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "snapshot_seal": "sepval:05482d6876d442fda7dbfbc65f2bb74a5b933a90d61ad7412204389bea989368"
+        }
+      ],
+      "changed_paths": [],
+      "unchanged_remainders": [
+        {
+          "schema": "compose_core.sep_unchanged_remainder/1",
+          "remainder_id": "rem-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "document_id": "doc-1",
+          "path_count": 1,
+          "remainder_digest": "sha256:b07e977c63106c4015b915fc86bcec10561bb27149fbace042a12b25d4ac8a93",
+          "paths": [
+            "$.label"
+          ],
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "remainder_seal": "seprem:8b1b56194617328d9393f1fabb1dcc70b2458f85aac75d81cf66099591d041ea"
+        }
+      ],
+      "conflicting_edits": [],
+      "applied_records": [],
+      "unapplied_records": [
+        {
+          "schema": "compose_core.sep_apply_step/1",
+          "step_id": "stp-1",
+          "plan_id": "sep-c-noop-delete-missing",
+          "edit_id": "ed-1",
+          "status": "no_op",
+          "reason_text": "Delete target missing.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "step_seal": "sepstp:4d85bf78111c904e0566a2e1253069015d6b2d547f61afb3f5e8dcd4827b9501"
+        }
+      ],
+      "consent_records": [],
+      "stale_plan_records": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    },
+    {
+      "plan_id": "sep-d-unknown-yaml",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-d-unknown-yaml",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1"
+        ],
+        "declared_edit_op_count": 1,
+        "expected_target_path_ids": [
+          "tp-1"
+        ],
+        "declared_target_path_count": 1,
+        "expected_before_value_ids": [],
+        "declared_before_value_count": 0,
+        "expected_after_value_ids": [],
+        "declared_after_value_count": 0,
+        "expected_changed_path_ids": [],
+        "declared_changed_path_count": 0,
+        "expected_unchanged_remainder_ids": [],
+        "declared_unchanged_remainder_count": 0,
+        "expected_conflicting_edit_ids": [],
+        "declared_conflicting_edit_count": 0,
+        "expected_applied_ids": [],
+        "declared_applied_count": 0,
+        "expected_unapplied_ids": [],
+        "declared_unapplied_count": 0,
+        "expected_consent_bound_ids": [],
+        "declared_consent_bound_count": 0,
+        "expected_stale_plan_ids": [],
+        "declared_stale_plan_count": 0,
+        "inventory_seal": "sepinv:cf84e1257e347e5ce0b9ec6bbbf484ac629f273d4dc0dbf68791670a8688cb8b"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-d-unknown-yaml",
+          "format_name": "yaml",
+          "parser_kind": "non_stdlib_descoped",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:4d24eb345cedbcbbe2a3250d6850e7c92de9e223b7f0c34216a8e70b4aae0069"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-d-unknown-yaml",
+          "document_id": "doc-1",
+          "source_digest": "sha256:fd7144a454321009573721c44a67b363a1a4fe7cbb1ddba3704355a6db8329a5",
+          "observed_digest": "sha256:fd7144a454321009573721c44a67b363a1a4fe7cbb1ddba3704355a6db8329a5",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:1fcd800dfa3869ccdc2f4a2a0c042a6c06b858f658842584ad3f131cdc9fc2fe"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-d-unknown-yaml",
+          "order": 1,
+          "kind": "dot",
+          "key": "count",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:0d041fd2e0f66fe02fbbbfbe15dd6d50c6f6572e2fe6a8543cb4b1f3bcfd7518"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-d-unknown-yaml",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "yaml",
+          "source_text": "count: 10\n",
+          "source_digest": "sha256:fd7144a454321009573721c44a67b363a1a4fe7cbb1ddba3704355a6db8329a5",
+          "expected_digest": "sha256:fd7144a454321009573721c44a67b363a1a4fe7cbb1ddba3704355a6db8329a5",
+          "declared_after_digest": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:b216eeb08c9d4416a2e5706bf2a85746e34aba7d8ea05c0da6187978f7fba487"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-d-unknown-yaml",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "set",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": "int",
+          "has_new_value": true,
+          "new_value": 11,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:61594a789e662aee6182f9db0f7b67188b5096d05cfc8a636ebf1bb89c37eabf"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-d-unknown-yaml",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:892507ccf8ee6914f2929fe44f9ffbcea016327358d399b33a845263addd054d"
+        }
+      ],
+      "before_values": [],
+      "after_values": [],
+      "changed_paths": [],
+      "unchanged_remainders": [],
+      "conflicting_edits": [],
+      "applied_records": [],
+      "unapplied_records": [],
+      "consent_records": [],
+      "stale_plan_records": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    },
+    {
+      "plan_id": "sep-e-unknown-stale-plan",
+      "surface": "model_gateway",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-e-unknown-stale-plan",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1"
+        ],
+        "declared_edit_op_count": 1,
+        "expected_target_path_ids": [
+          "tp-1"
+        ],
+        "declared_target_path_count": 1,
+        "expected_before_value_ids": [],
+        "declared_before_value_count": 0,
+        "expected_after_value_ids": [],
+        "declared_after_value_count": 0,
+        "expected_changed_path_ids": [],
+        "declared_changed_path_count": 0,
+        "expected_unchanged_remainder_ids": [],
+        "declared_unchanged_remainder_count": 0,
+        "expected_conflicting_edit_ids": [],
+        "declared_conflicting_edit_count": 0,
+        "expected_applied_ids": [],
+        "declared_applied_count": 0,
+        "expected_unapplied_ids": [],
+        "declared_unapplied_count": 0,
+        "expected_consent_bound_ids": [],
+        "declared_consent_bound_count": 0,
+        "expected_stale_plan_ids": [
+          "stl-1"
+        ],
+        "declared_stale_plan_count": 1,
+        "inventory_seal": "sepinv:6dba7a44dfd86d1af8dcad7c12a3390669ea83fa323a31184bdfc1a65f8c85c6"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-e-unknown-stale-plan",
+          "format_name": "json",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:fab929a4ee1e9071244e670af4dc802b89eb0cfc11ea54c9aa040820d34eab5c"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-e-unknown-stale-plan",
+          "document_id": "doc-1",
+          "source_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "observed_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:a1178055fe7a5bef54eb069424fbc68d4ed1bf57a613dad84065aeefe449bec2"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-e-unknown-stale-plan",
+          "order": 1,
+          "kind": "dot",
+          "key": "count",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:52225e02bf4ffff52073f7e5f4030b71bf4ea473f5be9308ea05b21e9ece4d24"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-e-unknown-stale-plan",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "json",
+          "source_text": "{\"count\": 10}",
+          "source_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "expected_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "declared_after_digest": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:f4e8b4a89fdbd6db3d2ec5055e615ace3e9125cd25ec8d6fc1a146f83c1d9167"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-e-unknown-stale-plan",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "set",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": "int",
+          "has_new_value": true,
+          "new_value": 11,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:ee803c991886c8240d8217f3434cfd94e734d1fce126be73287a86d9796fd461"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-e-unknown-stale-plan",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:fa46f33e48ab54bd659499e51b13c62b88ca7c0506d9bcc21b52233ded02fff0"
+        }
+      ],
+      "before_values": [],
+      "after_values": [],
+      "changed_paths": [],
+      "unchanged_remainders": [],
+      "conflicting_edits": [],
+      "applied_records": [],
+      "unapplied_records": [],
+      "consent_records": [],
+      "stale_plan_records": [
+        {
+          "schema": "compose_core.sep_stale_plan/1",
+          "stale_id": "stl-1",
+          "plan_id": "sep-e-unknown-stale-plan",
+          "document_id": "doc-1",
+          "source_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "observed_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+          "reason_text": "Source changed since plan.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "stale_seal": "sepstl:9b3496959334cb27cfb970412495ee6b4f9bc8359901262bc4dda52baed257a3"
+        }
+      ],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    },
+    {
+      "plan_id": "sep-f-blocked-conflict",
+      "surface": "policy_compile",
+      "inventory": {
+        "schema": "compose_core.sep_inventory/1",
+        "inventory_id": "inv-1",
+        "plan_id": "sep-f-blocked-conflict",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:30:00Z",
+        "zero_changes_expected": false,
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "declared_document_count": 1,
+        "expected_format_ids": [
+          "fmt-1"
+        ],
+        "declared_format_count": 1,
+        "expected_source_digest_ids": [
+          "sdg-1"
+        ],
+        "declared_source_digest_count": 1,
+        "expected_ast_node_ids": [
+          "ast-1"
+        ],
+        "declared_ast_node_count": 1,
+        "expected_edit_op_ids": [
+          "ed-1",
+          "ed-2"
+        ],
+        "declared_edit_op_count": 2,
+        "expected_target_path_ids": [
+          "tp-1",
+          "tp-2"
+        ],
+        "declared_target_path_count": 2,
+        "expected_before_value_ids": [],
+        "declared_before_value_count": 0,
+        "expected_after_value_ids": [],
+        "declared_after_value_count": 0,
+        "expected_changed_path_ids": [],
+        "declared_changed_path_count": 0,
+        "expected_unchanged_remainder_ids": [],
+        "declared_unchanged_remainder_count": 0,
+        "expected_conflicting_edit_ids": [
+          "cnf-1"
+        ],
+        "declared_conflicting_edit_count": 1,
+        "expected_applied_ids": [],
+        "declared_applied_count": 0,
+        "expected_unapplied_ids": [],
+        "declared_unapplied_count": 0,
+        "expected_consent_bound_ids": [],
+        "declared_consent_bound_count": 0,
+        "expected_stale_plan_ids": [],
+        "declared_stale_plan_count": 0,
+        "inventory_seal": "sepinv:1f6347b85c42255a1ec0524545a839f8dd002334039b04c584a9d86715b72c36"
+      },
+      "formats": [
+        {
+          "schema": "compose_core.us_format/1",
+          "format_id": "fmt-1",
+          "query_id": "sep-f-blocked-conflict",
+          "format_name": "json",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "format_seal": "usfmt:5c658fdc1fcf3a3787af7ae8b5ae399258558c55499b68eea0e6aafbf5ffc81c"
+        }
+      ],
+      "source_digests": [
+        {
+          "schema": "compose_core.sep_source_digest/1",
+          "digest_id": "sdg-1",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "source_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "observed_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "digest_seal": "sepsdg:8b4398337b2b300e5ae2e60d22cbceef5604ff88bcab0815ee3873f49ae215bf"
+        }
+      ],
+      "ast_nodes": [
+        {
+          "schema": "compose_core.us_ast_node/1",
+          "node_id": "ast-1",
+          "query_id": "sep-f-blocked-conflict",
+          "order": 1,
+          "kind": "dot",
+          "key": "count",
+          "index": null,
+          "slice_start": null,
+          "slice_end": null,
+          "filter_field": null,
+          "filter_op": null,
+          "filter_value": null,
+          "filter_fn": null,
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "node_seal": "usast:dccff5ee2f7efc2824e180a0e7380311e6c8afdf08d46752efcd1ae715ec02b1"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.sep_document/1",
+          "document_id": "doc-1",
+          "plan_id": "sep-f-blocked-conflict",
+          "label": "Document doc-1",
+          "format_id": "fmt-1",
+          "format_name": "json",
+          "source_text": "{\"count\": 10}",
+          "source_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "expected_digest": "sha256:0ab664d5059208caf469ca5dfd438b9f29fc5c8399e91a20a8fdbbef9307685c",
+          "declared_after_digest": null,
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 edit plan preview verified and reconciled.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "document_seal": "sepdoc:6460d4927c95585fc6f716e2e3574ca9ea12b801305b8edc666f176a32fe4154"
+        }
+      ],
+      "edit_ops": [
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-1",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "order": 1,
+          "operation": "set",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": "int",
+          "has_new_value": true,
+          "new_value": 11,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-1 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:92065be456c98cebc9634c00524f08fb40941238a676e75278d26d03351210cb"
+        },
+        {
+          "schema": "compose_core.sep_edit_op/1",
+          "edit_id": "ed-2",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "order": 2,
+          "operation": "delete",
+          "selector_expr": "$.count",
+          "target_path": "$.count",
+          "declared_type": null,
+          "has_new_value": false,
+          "new_value": null,
+          "claimed_status": null,
+          "rationale_text": "Edit ed-2 verified and bound to declared selector path.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "edit_seal": "sepedt:eb356b2d711190f0289fd5adcd7cb2998f3da72effb0e81d2aaf2eeb45a7b83f"
+        }
+      ],
+      "target_paths": [
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-1",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "edit_id": "ed-1",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:239770ff27b7af4d4f140bc195b91ad6e1d3518ca552f218ecd32ce2b54360a2"
+        },
+        {
+          "schema": "compose_core.sep_target_path/1",
+          "path_id": "tp-2",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "edit_id": "ed-2",
+          "target_path": "$.count",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "path_seal": "seppth:c85aa597c1622c58bb99d737516f84c73b4f5b5cd3c78eaf679db3f2d4b6c612"
+        }
+      ],
+      "before_values": [],
+      "after_values": [],
+      "changed_paths": [],
+      "unchanged_remainders": [],
+      "conflicting_edits": [
+        {
+          "schema": "compose_core.sep_conflict/1",
+          "conflict_id": "cnf-1",
+          "plan_id": "sep-f-blocked-conflict",
+          "document_id": "doc-1",
+          "path": "$.count",
+          "edit_ids": [
+            "ed-1",
+            "ed-2"
+          ],
+          "reason_text": "Conflicting edits on $.count.",
+          "recorded_at_utc": "2026-12-29T18:30:00Z",
+          "expected_present": true,
+          "conflict_seal": "sepcnf:7455039972768b4a2494d13ffed3887dbbdaa21da428bada9cfba5ac208e5c51"
+        }
+      ],
+      "applied_records": [],
+      "unapplied_records": [],
+      "consent_records": [],
+      "stale_plan_records": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "absence_claimed": false,
+      "apply_requested": false
+    }
+  ]
+}

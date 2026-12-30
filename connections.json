@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 122,
+  "connection_count": 123,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1300,6 +1300,17 @@
       "description": "Bound fixture harness-portal-hub/fixtures/unified_selector_manifest.json",
       "expected_sha256": "2da14f8a52545d552a110c22a9ca848db487164fad9974ae50153f35afd14d1e",
       "bound_at_utc": "2026-12-30T13:00:00Z"
+    },
+    {
+      "name": "portal-hub-sep-manifest-json",
+      "ref": "conn:portal-hub-sep-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
+      "read_only": true,
+      "description": "Bound fixture harness-portal-hub/fixtures/selector_edit_plan_manifest.json",
+      "expected_sha256": "c7100311711ded1b4f00ce6c83c88559c29ac619ce1b9d5fc3abb8912e0471dc",
+      "bound_at_utc": "2026-12-30T14:00:00Z"
     }
   ]
 }

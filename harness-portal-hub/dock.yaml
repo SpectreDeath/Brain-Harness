@@ -468,3 +468,17 @@ entrypoints:
         unified-selector fixtures/unified_selector_manifest.json --detail summary
       workdir: .
       expected_output: Case-UnifiedSelector-1
+  selector-edit-plan-fixtures:
+    description: Evaluate offline Dasel #3 selector-bound edit plan (preview
+      diff, no write without plan-bound consent, diff/remainder digest honesty,
+      type preservation, conflicting/stale edit blocking, YAML/HCL/KDL unknown
+      without regex parsing, 15-inventory reconciliation, universal shared
+      record-binding guard, closed-set polarity) across portal_hub,
+      model_gateway, and policy_compile surfaces with source-rederived KG
+      export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        selector-edit-plan fixtures/selector_edit_plan_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-SelectorEditPlan-1
