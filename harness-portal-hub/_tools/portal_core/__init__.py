@@ -260,6 +260,13 @@ from .relation_provenance_entity import (
     evaluate_rpe_manifest,
     run_rpe_manifest,
 )
+from .conversion_loss_ledger import (
+    CLL_FACET_SCHEMA,
+    CLL_MANIFEST_SCHEMA,
+    CLL_REPORT_SCHEMA,
+    evaluate_cll_manifest,
+    run_cll_manifest,
+)
 from .io_guard import Budgets, TargetFailure, bounded_read_json, canonical_json, sha256_hex
 from .opinions import Opinion, averaging_fuse, cumulative_fuse, discount, from_evidence, from_point_unknown_depth, gate_opinion, vacuous, vacuous_discount
 from .kinetic_actions import VALID_RISK_TIERS, audit_action_catalog, evaluate_kinetic_action
@@ -519,6 +526,11 @@ __all__ = [
     "RPE_REPORT_SCHEMA",
     "evaluate_rpe_manifest",
     "run_rpe_manifest",
+    "CLL_FACET_SCHEMA",
+    "CLL_MANIFEST_SCHEMA",
+    "CLL_REPORT_SCHEMA",
+    "evaluate_cll_manifest",
+    "run_cll_manifest",
     "TRAFFIC_CONTRACT_MANIFEST_SCHEMA",
     "TRAFFIC_CONTRACT_REPORT_SCHEMA",
     "evaluate_traffic_contract_manifest",

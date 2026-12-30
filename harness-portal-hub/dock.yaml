@@ -441,3 +441,16 @@ entrypoints:
         relation-provenance-entity fixtures/relation_provenance_entity_manifest.json --detail summary
       workdir: .
       expected_output: Case-RelationProvenanceEntity-1
+  conversion-loss-ledger-fixtures:
+    description: Evaluate offline Dasel #1 cross-format conversion loss ledger
+      (11-inventory reconciliation, non-stdlib YAML/HCL/KDL unknown without regex
+      parsing, unrepresentable value blocks, round-trip proof, seamless-label
+      refusal, shared record-binding guard, closed-set polarity) across
+      portal_hub, model_gateway, and policy_compile surfaces with
+      source-rederived KG export.
+    write_path: false
+    steps:
+    - command: python .agents/skills/agora-mcp-workbench-architect/scripts/portal_cli.py
+        conversion-loss-ledger fixtures/conversion_loss_ledger_manifest.json --detail summary
+      workdir: .
+      expected_output: Case-ConversionLossLedger-1

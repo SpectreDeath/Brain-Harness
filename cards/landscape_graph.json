@@ -2464,7 +2464,8 @@
         "term-basket-import",
         "vocab-overlap-mapping",
         "guardrail-checker-placement",
-        "relation-provenance-entity"
+        "relation-provenance-entity",
+        "conversion-loss-ledger"
       ],
       "domain_tags": [
         "portal",
@@ -9218,6 +9219,17 @@
         "harness-ontology-spider",
         "harness-ontology-spider",
         "harness-ontology-spider"
+      ]
+    },
+    {
+      "recipe_id": "conversion_loss_ledger_kg_chain",
+      "path": "recipes/conversion_loss_ledger_kg_chain.json",
+      "description": "Evaluate offline Dasel #1 cross-format conversion loss ledger (11-inventory reconciliation, non-stdlib YAML/HCL/KDL unknown, unrepresentable value blocks, round-trip proof, seamless-label refusal, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
       ]
     },
     {
@@ -16625,5 +16637,5 @@
       }
     }
   ],
-  "landscape_sha256": "934a9f9269a05d69766c49eca9480ed6a655d3ceb84aa51bc4d8bf3e1efad59f"
+  "landscape_sha256": "efadefe0ac7f034300954ef833e6b74d707d9e04900fc3fd0de2beddbf412d9d"
 }

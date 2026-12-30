@@ -1,0 +1,1128 @@
+{
+  "schema": "portal_core.cll_manifest/1",
+  "case_id": "Case-ConversionLossLedger-1",
+  "as_of_utc": "2026-12-30T00:00:00Z",
+  "node_id": "node-portal-hub-1",
+  "notes": "Offline Dasel #1 cross-format conversion loss ledger fixture (stdlib only; YAML/HCL/KDL de-scoped; absence_claimable=false).",
+  "cases": [
+    {
+      "audit_id": "cll-a-faithful",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-a-faithful",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [],
+        "expected_dropped_ids": [],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [],
+        "expected_round_trip_diff_ids": [],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 0,
+        "declared_dropped_count": 0,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 0,
+        "declared_round_trip_diff_count": 0,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": true,
+        "inventory_seal": "cllinv:c435b8c6a386fe7dcba014b62318a69ed04f5db6a785e8d3a6c09bbe2a416929"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-a-faithful",
+          "format_name": "json",
+          "side": "source",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:0c8d566e8e286245d10316e9f3e8d860f7b573294f45f37c9d57c152f75935da"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-a-faithful",
+          "format_name": "xml",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:ab8904770e788010eb2e0190069b7c7f612193653919e76508ea86e55b91c920"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-a-faithful",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:68fa49f5a53fac96edeea0f68cd552e353865a954d33a51ce5e0c8e545ee8567"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-a-faithful",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "json",
+          "target_format": "xml",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "equal",
+          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "target_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "round_trip_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "nodes_in": 2,
+          "nodes_out": 2,
+          "dropped_count": 0,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:f5f662d8d4163a3921b5470e3deda684752f2094fb8c44ab46dbcafc0385e268"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-a-faithful",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:81267e807a1bb8962a4be8e2f3a0e1209947e413047df4a5fd04585362978b3f"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-a-faithful",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:b69d2a686e0aaa0c57d49ae88ebefdc56cd0543f754ee527bb0d527381d60482"
+        }
+      ],
+      "loss_records": [],
+      "dropped_nodes": [],
+      "transformed_nodes": [],
+      "unrepresentable_records": [],
+      "round_trip_diffs": [],
+      "failed_documents": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    },
+    {
+      "audit_id": "cll-b-lossy-declared",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-b-lossy-declared",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [
+          "loss-1"
+        ],
+        "expected_dropped_ids": [
+          "drp-1"
+        ],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [],
+        "expected_round_trip_diff_ids": [
+          "rtd-1"
+        ],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 1,
+        "declared_dropped_count": 1,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 0,
+        "declared_round_trip_diff_count": 1,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": false,
+        "inventory_seal": "cllinv:1de4932d00744c83fe5547adc67995b417cf1832d7fc15f97c9db57474524d0b"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-b-lossy-declared",
+          "format_name": "json",
+          "side": "source",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:7ac99a2d06d194fa7c38667b4a068b2a3cd8c1f3ad7d4ec0e1962d36e26b6e91"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-b-lossy-declared",
+          "format_name": "xml",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:2c6dc05ac58b696c58b88ec1e8a0721e6474ca8caa48e646b86e48c04874a214"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-b-lossy-declared",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:284193d55f859d64ff02be5ae8ffa0dcb94ad38752850aba4b78346f7e59afd4"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-b-lossy-declared",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "json",
+          "target_format": "xml",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "diff_detected",
+          "round_trip_digest": "sha256:94856845bdd9b25d96f75a1e86c27567075920e2703f3828b28fd387bcfbbdd3",
+          "source_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "target_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "round_trip_payload": {
+            "id": "Case-A",
+            "name": "beta"
+          },
+          "nodes_in": 2,
+          "nodes_out": 1,
+          "dropped_count": 1,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:cec74a55f971533ec7dc07cabbabe0179d4c7e65701d2dd756439088eede10da"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-b-lossy-declared",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:e5272ed27ec5b222a069f73ad7869e0723c6af4e7fe836f186166a1b1c3754b6"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-b-lossy-declared",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "dropped",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:f5607c4e90603452fd10e838b92f2bbfd04d6184769fd097a609272bb3fb8c4e"
+        }
+      ],
+      "loss_records": [
+        {
+          "schema": "compose_core.cll_loss_record/1",
+          "loss_id": "loss-1",
+          "audit_id": "cll-b-lossy-declared",
+          "document_id": "doc-1",
+          "node_id": "node-2",
+          "loss_class": "comment",
+          "path": "$.name",
+          "declared_note": "Loss class declared for conversion record.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "loss_seal": "clllos:b55957d619d41874b30feae3a64131f7948490d78e73f6e64e9f494b6ed5e112"
+        }
+      ],
+      "dropped_nodes": [
+        {
+          "schema": "compose_core.cll_dropped_node/1",
+          "dropped_id": "drp-1",
+          "audit_id": "cll-b-lossy-declared",
+          "document_id": "doc-1",
+          "node_id": "node-2",
+          "path": "$.name",
+          "loss_class": "comment",
+          "reason_text": "Comment dropped in XML target export.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "dropped_seal": "clldrp:91c236f508b49c6505b3e29442a4d91253af5e3cc0295e99a91b310596a596b7"
+        }
+      ],
+      "transformed_nodes": [],
+      "unrepresentable_records": [],
+      "round_trip_diffs": [
+        {
+          "schema": "compose_core.cll_round_trip_diff/1",
+          "diff_id": "rtd-1",
+          "audit_id": "cll-b-lossy-declared",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "loss_class": "comment",
+          "before_kind": "str",
+          "after_kind": "str",
+          "reason_text": "Comment metadata absent after round-trip.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "diff_seal": "cllrtd:7d3ab089a9bde403b512fba67f3bfa8461546a49ce516dfbabb6f1b5d03cd611"
+        }
+      ],
+      "failed_documents": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    },
+    {
+      "audit_id": "cll-c-unknown-yaml",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-c-unknown-yaml",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [],
+        "expected_dropped_ids": [],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [],
+        "expected_round_trip_diff_ids": [],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 0,
+        "declared_dropped_count": 0,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 0,
+        "declared_round_trip_diff_count": 0,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": false,
+        "inventory_seal": "cllinv:c571637850b96fb8bdc96b7404c95b24681a029992da4c0928fcba03dab181ea"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-c-unknown-yaml",
+          "format_name": "yaml",
+          "side": "source",
+          "parser_kind": "non_stdlib_descoped",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:3544bc6dc44f4830b302e7825f65fb65ee4601b0c41be2a13dcaeb7d8872d2e1"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-c-unknown-yaml",
+          "format_name": "json",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:7d86b6c8c7d75c28676055048473d5f7962fccc258fe37cd651e6ac655c53df2"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-c-unknown-yaml",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:61e84130bfe7cf910038a9a0b57f6cf5eba6d05ccd65d58cc49c763423b765e7"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-c-unknown-yaml",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "yaml",
+          "target_format": "json",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "equal",
+          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "target_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "round_trip_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "nodes_in": 2,
+          "nodes_out": 2,
+          "dropped_count": 0,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:48fce1b6d6d42ba230d41fdb02999c8e83d5eb1e76b8c97c837313f61c2ce272"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-c-unknown-yaml",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:00f74f504f3fafaf12454a1720780374bad8bbdda993cf1034e156216ff3417a"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-c-unknown-yaml",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:9b58ef86a522926c5f6a995e7ba0431e4ffbf32d211a1b02d9428ea7a2c5c5a3"
+        }
+      ],
+      "loss_records": [],
+      "dropped_nodes": [],
+      "transformed_nodes": [],
+      "unrepresentable_records": [],
+      "round_trip_diffs": [],
+      "failed_documents": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    },
+    {
+      "audit_id": "cll-d-unknown-no-loss",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-d-unknown-no-loss",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [],
+        "expected_dropped_ids": [],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [],
+        "expected_round_trip_diff_ids": [],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 0,
+        "declared_dropped_count": 0,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 0,
+        "declared_round_trip_diff_count": 0,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": false,
+        "inventory_seal": "cllinv:8615876ca83b4f8f961ba98acdd6652bb99bfd700f5ca357109efd57d70bd87c"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-d-unknown-no-loss",
+          "format_name": "json",
+          "side": "source",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:3e7e16e0cd2ec63e9b62d4bb3b793649ebb94b2c8a443945ddd910400c6a1664"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-d-unknown-no-loss",
+          "format_name": "xml",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:d10bcde581d15df3357cbcb7abe0f8fa895331f598fe9cac0d368b617985168e"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-d-unknown-no-loss",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:647534dcfcf2b5a1bd4e952573b41bf1bf3e2f52dc72faf99c9659e582b69316"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-d-unknown-no-loss",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "json",
+          "target_format": "xml",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "equal",
+          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "target_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "round_trip_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "nodes_in": 2,
+          "nodes_out": 2,
+          "dropped_count": 0,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:62862abdc873371398ca255ebb6cf37c5e6eada14c553661f4bb1a9daa2d348e"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-d-unknown-no-loss",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:b4d5a95c9e0f4dfc28766314ac8aa1d30b4389cd7c498aec8c570d7269edc7d3"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-d-unknown-no-loss",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:c5b8815c6e0413893d0683f2de8f496a64af86cbb9bd7fc5091fbb3727f7f4bc"
+        }
+      ],
+      "loss_records": [],
+      "dropped_nodes": [],
+      "transformed_nodes": [],
+      "unrepresentable_records": [],
+      "round_trip_diffs": [],
+      "failed_documents": [],
+      "declared_label": "seamless",
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    },
+    {
+      "audit_id": "cll-e-blocked-unrepresentable",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-e-blocked-unrepresentable",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [],
+        "expected_dropped_ids": [],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [
+          "unr-1"
+        ],
+        "expected_round_trip_diff_ids": [],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 0,
+        "declared_dropped_count": 0,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 1,
+        "declared_round_trip_diff_count": 0,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": false,
+        "inventory_seal": "cllinv:c13f1a3f3dc66c0df2eb669c0987736c805db8c265297afa31d8f0ac6d201755"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "format_name": "json",
+          "side": "source",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:d5a5021957d554f998ec0b54c317a58700d1da5402f35dfe5bee839f3830bf0f"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "format_name": "ini",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:38efde49f90cc07043f34380c9b587aa980cf25faa361b0b63ce0136f02318cd"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:9f20ac1386fe08027750739e5fa53a6315be3ccb26652440a7e47c25b44eca37"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "json",
+          "target_format": "ini",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "equal",
+          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_payload": {
+            "nested": {
+              "key": "value"
+            }
+          },
+          "target_payload": {
+            "nested": {
+              "key": "value"
+            }
+          },
+          "round_trip_payload": {
+            "nested": {
+              "key": "value"
+            }
+          },
+          "nodes_in": 2,
+          "nodes_out": 2,
+          "dropped_count": 0,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": null,
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:505466befbc86f944a7e87b7b6ec6a99443a679dfbf37eb00fbff4b5be91e6ae"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:9291598cf1bfcc18617ba40581555d6539b799f34ce0976f093c79574755f355"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:2b043fbf7b483853bada6caea46af38c9a98117a20f7f9d3d2cc116123b856ab"
+        }
+      ],
+      "loss_records": [],
+      "dropped_nodes": [],
+      "transformed_nodes": [],
+      "unrepresentable_records": [
+        {
+          "schema": "compose_core.cll_unrepresentable/1",
+          "unrepresentable_id": "unr-1",
+          "audit_id": "cll-e-blocked-unrepresentable",
+          "document_id": "doc-1",
+          "node_id": "node-2",
+          "path": "$.nested",
+          "kind": "nested_map_to_ini",
+          "target_format": "ini",
+          "disposition": "blocked",
+          "silent_coercion": false,
+          "reason_text": "Nested map cannot be represented in INI without loss.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "unrepresentable_seal": "cllunr:a8bce1b5030febba3340f26e62710e095aebe1253fbbae9a71f45d4c2225a70a"
+        }
+      ],
+      "round_trip_diffs": [],
+      "failed_documents": [],
+      "declared_label": null,
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    },
+    {
+      "audit_id": "cll-f-blocked-seamless-label",
+      "surface": "portal_hub",
+      "inventory": {
+        "schema": "compose_core.cll_inventory/1",
+        "inventory_id": "inv-1",
+        "audit_id": "cll-f-blocked-seamless-label",
+        "inventory_label": null,
+        "recorded_at_utc": "2026-12-29T18:45:00Z",
+        "expected_document_ids": [
+          "doc-1"
+        ],
+        "expected_source_format_ids": [
+          "fmt-src-1"
+        ],
+        "expected_target_format_ids": [
+          "fmt-tgt-1"
+        ],
+        "expected_converter_version_ids": [
+          "ver-1"
+        ],
+        "expected_node_ids": [
+          "node-1",
+          "node-2"
+        ],
+        "expected_loss_class_ids": [
+          "loss-f-1"
+        ],
+        "expected_dropped_ids": [],
+        "expected_transformed_ids": [],
+        "expected_unrepresentable_ids": [],
+        "expected_round_trip_diff_ids": [],
+        "expected_failed_document_ids": [],
+        "declared_document_count": 1,
+        "declared_source_format_count": 1,
+        "declared_target_format_count": 1,
+        "declared_converter_version_count": 1,
+        "declared_node_count": 2,
+        "declared_loss_count": 1,
+        "declared_dropped_count": 0,
+        "declared_transformed_count": 0,
+        "declared_unrepresentable_count": 0,
+        "declared_round_trip_diff_count": 0,
+        "declared_failed_document_count": 0,
+        "expected_loss_classes_covered": [
+          "anchor",
+          "attribute",
+          "comment",
+          "duplicate-key",
+          "empty-vs-null",
+          "order",
+          "precision",
+          "type"
+        ],
+        "zero_loss_expected": false,
+        "inventory_seal": "cllinv:7da867292372adad595a70c0445c97500709f848eca3481c7bb3e358252390a1"
+      },
+      "source_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-src-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "format_name": "json",
+          "side": "source",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:b5d4d8cb55416bdfb8f3f2c427c23e943dd3aaf3b28215135b2aad9604812f22"
+        }
+      ],
+      "target_formats": [
+        {
+          "schema": "compose_core.cll_format/1",
+          "format_id": "fmt-tgt-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "format_name": "xml",
+          "side": "target",
+          "parser_kind": "stdlib",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "format_seal": "cllfmt:2d8b6a259d5ef8400f1fd25630ab55f811531f5e1a43d4bfc58bc8b863b6090a"
+        }
+      ],
+      "converter_versions": [
+        {
+          "schema": "compose_core.cll_converter_version/1",
+          "version_id": "ver-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "converter_name": "stdlib-bridge",
+          "version": "1.0.0",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "version_seal": "cllver:3bbf7500e060f4eb306abaa2ef931bbc0e1106565dee21e19d6a973d208f9428"
+        }
+      ],
+      "documents": [
+        {
+          "schema": "compose_core.cll_document/1",
+          "document_id": "doc-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "label": "Document doc-1",
+          "source_format_id": "fmt-src-1",
+          "target_format_id": "fmt-tgt-1",
+          "converter_version_id": "ver-1",
+          "source_format": "json",
+          "target_format": "xml",
+          "converter_version": "1.0.0",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "target_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "round_trip_claimed": true,
+          "round_trip_status": "equal",
+          "round_trip_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "source_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "target_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "round_trip_payload": {
+            "id": "Case-A",
+            "name": "alpha"
+          },
+          "nodes_in": 2,
+          "nodes_out": 2,
+          "dropped_count": 0,
+          "transformed_count": 0,
+          "doc_status": "converted",
+          "claimed_label": "lossless",
+          "rationale_text": "Document doc-1 conversion verified and reconciled for declared format.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "document_seal": "clldoc:f30fad4a8e37e4a35e29dd23de1a1291385f9ebf4665be5447529526243dc49c"
+        }
+      ],
+      "nodes": [
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "document_id": "doc-1",
+          "path": "$.id",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:e70466ff3aa7304037009c81b5b0bfe09e20b5222fcd9582495761aa328f9ea2"
+        },
+        {
+          "schema": "compose_core.cll_node/1",
+          "node_id": "node-2",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "document_id": "doc-1",
+          "path": "$.name",
+          "source_digest": "sha256:8692a3f0e54a0fc17d33d9ceb586f002e111caea1a9da6b445bcbd0ab9d81be7",
+          "node_type": "str",
+          "disposition": "preserved",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "node_seal": "cllnod:5abd052036f8bd33debc137c098f36c25ed1d4cf0f54b1401dc603a237c59b2d"
+        }
+      ],
+      "loss_records": [
+        {
+          "schema": "compose_core.cll_loss_record/1",
+          "loss_id": "loss-f-1",
+          "audit_id": "cll-f-blocked-seamless-label",
+          "document_id": "doc-1",
+          "node_id": "node-2",
+          "loss_class": "order",
+          "path": "$.name",
+          "declared_note": "Loss class declared for conversion record.",
+          "recorded_at_utc": "2026-12-29T18:45:00Z",
+          "expected_present": true,
+          "loss_seal": "clllos:ef5427f612da09a7c697752c291d4c1ae2f3a16da7e5804c423cfda0a3f06119"
+        }
+      ],
+      "dropped_nodes": [],
+      "transformed_nodes": [],
+      "unrepresentable_records": [],
+      "round_trip_diffs": [],
+      "failed_documents": [],
+      "declared_label": "seamless",
+      "declared_scope": "bounded_case",
+      "no_loss_claimed": false
+    }
+  ]
+}

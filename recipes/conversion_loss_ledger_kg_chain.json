@@ -1,0 +1,151 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "conversion_loss_ledger_kg_chain",
+  "description": "Evaluate offline Dasel #1 cross-format conversion loss ledger (11-inventory reconciliation, non-stdlib YAML/HCL/KDL unknown, unrepresentable value blocks, round-trip proof, seamless-label refusal, shared record-binding guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify every cross-format conversion accounts for nodes in = out + dropped + transformed across all 8 loss classes, keeps YAML/HCL/KDL explicitly unknown without regex parsing, refuses seamless/lossless labels contradicted by loss, proves round-trip equality instead of assuming it, and fuses verdicts/counts verbatim into KG triples.",
+    "tags": [
+      "conversion-loss-ledger",
+      "dasel",
+      "format-conversion",
+      "loss-accounting",
+      "round-trip",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T12:30:00Z",
+    "last_receipt_id": "compb:4327d1509d07dffec7507807f2dbe035d16239d9b153cff64d79b32b1e85ee57",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "conversion_loss_ledger",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "conversion-loss-ledger",
+        "conn:portal-hub-cll-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "conversion_loss_ledger_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "conversion-loss-ledger",
+        "conn:portal-hub-cll-manifest-json",
+        "--as-of",
+        "2026-12-30T00:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Dasel #1 cross-format conversion loss ledger verdicts, node reconciliation, loss-class counts, unrepresentable/unsupported formats, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.conversion_loss_ledger.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "cll_triples": {
+          "from": "conversion_loss_ledger.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Dasel #1 cross-format conversion loss ledger verdicts, loss-class counts, node accounting, refusals, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
