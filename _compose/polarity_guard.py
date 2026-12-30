@@ -153,8 +153,19 @@ _STRICT_DISALLOWED_WORDS: frozenset[str] = frozenset(
         "assumed", "presumed", "tentatively", "provisionally", "conditionally",
         "partially", "barely", "marginally", "mostly", "nearly", "almost",
         "apparently", "seemingly", "reportedly", "rumored", "caveat", "caveats",
+        # Privative, loss, negative, and non-affirmed status words present in
+        # generic/gap descriptions that must NEVER pass strict_affirmed=True.
+        "blocking", "blocks", "collapse", "defer", "demote", "demoted",
+        "demotion", "diff", "differ", "differing", "differs", "diffs",
+        "drift", "drifted", "drop", "drops", "exceeded", "exceeds",
+        "exhausted", "fork", "forked", "insufficiency", "lacked", "negative",
+        "outside", "overwrite", "overwritten", "paused", "reject", "rejected",
+        "reported", "separated", "silent", "truncated", "truncation",
+        "violation", "violations", "warning", "warnings", "none", "capped", "cap",
     }
 )
+
+STRICT_DISALLOWED_WORDS: frozenset[str] = _STRICT_DISALLOWED_WORDS
 
 
 def has_hedge_or_privative_modifier(
@@ -931,6 +942,114 @@ _ROLE_VOCAB: dict[str, frozenset[str]] = {
             "inferred",
         }
     ),
+    "question": _CORE_FUNCTION_WORDS
+    | frozenset(
+        {
+            "does",
+            "do",
+            "did",
+            "must",
+            "precede",
+            "precedes",
+            "link",
+            "links",
+            "linked",
+            "bound",
+            "bind",
+            "binding",
+            "declared",
+            "model",
+            "models",
+            "record",
+            "records",
+            "primary",
+            "source",
+            "sources",
+            "provenance",
+            "instance",
+            "instances",
+            "validation",
+            "validated",
+            "check",
+            "checks",
+            "checked",
+            "authorized",
+            "authorization",
+            "perform",
+            "performed",
+            "performing",
+            "bounded",
+            "domain",
+            "action",
+            "actions",
+            "duplicate",
+            "duplicates",
+            "identifier",
+            "identifiers",
+            "unique",
+            "entity",
+            "entities",
+            "relation",
+            "relations",
+            "role",
+            "roles",
+            "element",
+            "elements",
+            "constraint",
+            "constraints",
+            "required",
+            "valid",
+            "connecting",
+            "connected",
+            "connect",
+            "represented",
+            "capable",
+            "human",
+            "individual",
+            "agent",
+            "person",
+            "activity",
+            "activities",
+            "event",
+            "events",
+            "temporal",
+            "order",
+            "before",
+            "after",
+            "simultaneous",
+            "scope",
+            "version",
+            "format",
+            "target",
+            "subject",
+            "object",
+            "rule",
+            "rules",
+            "term",
+            "terms",
+            "class",
+            "classes",
+            "type",
+            "types",
+            "value",
+            "values",
+            "state",
+            "states",
+            "status",
+            "present",
+            "intact",
+            "preserved",
+            "verified",
+            "confirmed",
+            "enforced",
+            "satisfied",
+            "covered",
+            "accounted",
+            "matched",
+            "mapped",
+            "reconciled",
+        }
+    ),
 }
 
 # Words allowed specifically inside a plain single-negation clause so e.g.
@@ -1337,6 +1456,7 @@ def _analyze_plain_text(
     role: str,
     extra_tokens: frozenset[str],
     strict_affirmed: bool = False,
+    allow_question_mark: bool = False,
 ) -> PolarityResult:
     if is_degenerate_text(norm):
         return PolarityResult("degenerate", "degenerate_text")
@@ -1352,7 +1472,14 @@ def _analyze_plain_text(
     pols: set[str] = set()
     shapes: list[str] = []
     for cl in clauses:
-        if _HEDGE_PUNCT_RE.search(cl):
+        if allow_question_mark:
+            if re.search(r"[~±]|\?{2,}", cl):
+                return PolarityResult("ambiguous", "hedge_punctuation")
+            # Only a single trailing '?' is permitted on a question clause.
+            q_positions = [idx for idx, ch in enumerate(cl) if ch == "?"]
+            if len(q_positions) > 1 or (q_positions and q_positions[0] != len(cl.rstrip()) - 1):
+                return PolarityResult("ambiguous", "hedge_punctuation")
+        elif _HEDGE_PUNCT_RE.search(cl):
             return PolarityResult("ambiguous", "hedge_punctuation")
         tokens = [t.strip("'-") for t in _WORD_RE.findall(cl) if t.strip("'-")]
         if not tokens:
@@ -1375,7 +1502,9 @@ def _analyze_plain_text(
                     pols.add("ambiguous")
                     shapes.append("standalone_status_tag_clause")
                     continue
-                mod_tag = has_hedge_or_privative_modifier(cl, allow_words=extra_tokens)
+                mod_tag = has_hedge_or_privative_modifier(
+                    cl, allow_words=extra_tokens, allow_question_mark=allow_question_mark
+                )
                 if mod_tag is not None:
                     pols.add("ambiguous")
                     shapes.append(mod_tag)
@@ -1405,6 +1534,7 @@ def analyze_closed_polarity(
     role: str = "generic",
     extra_allowed_terms: Sequence[str] = (),
     strict_affirmed: bool = False,
+    allow_question_mark: bool = False,
 ) -> PolarityResult:
     """Evaluate text polarity under the closed-set affirmed rule."""
     if type(text) is not str:
@@ -1414,19 +1544,27 @@ def analyze_closed_polarity(
         for term in extra_allowed_terms
         if type(term) is str
         for tok in _WORD_RE.findall(normalize_surface(term))
-        if tok
+        if tok and (not strict_affirmed or tok not in _STRICT_DISALLOWED_WORDS)
     )
     decoded_parts, enc_detected, unk_enc = decode_obfuscated_variants(text)
     if unk_enc:
         return PolarityResult("ambiguous", "encoded_or_obfuscated_unknown", encoded_detected=True)
 
     base_res = _analyze_plain_text(
-        normalize_surface(text), role=role, extra_tokens=extra_tokens, strict_affirmed=strict_affirmed
+        normalize_surface(text),
+        role=role,
+        extra_tokens=extra_tokens,
+        strict_affirmed=strict_affirmed,
+        allow_question_mark=allow_question_mark,
     )
     if enc_detected and decoded_parts:
         for dp in decoded_parts:
             dp_res = _analyze_plain_text(
-                normalize_surface(dp), role=role, extra_tokens=extra_tokens, strict_affirmed=strict_affirmed
+                normalize_surface(dp),
+                role=role,
+                extra_tokens=extra_tokens,
+                strict_affirmed=strict_affirmed,
+                allow_question_mark=allow_question_mark,
             )
             if dp_res.polarity == "negated":
                 return PolarityResult("negated", "encoded_negation", encoded_detected=True)

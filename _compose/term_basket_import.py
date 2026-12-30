@@ -57,6 +57,11 @@ from .polarity_guard import (
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
+from .record_binding_guard import (
+    ONTOLOGY_SURFACE_CONTRACTS as _RBG_CONTRACTS,
+    guard_complete_verdict as _rbg_guard_complete,
+    verify_record_bindings as _rbg_verify,
+)
 from .scope_tokens import is_fleet_whole_scope
 from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
 
@@ -3534,7 +3539,33 @@ def evaluate_term_basket_import(
     ):
         verdict = "tbi_partial_conflict"
     else:
-        verdict = "tbi_complete_verified"
+        _rbg_res = _rbg_verify(
+            _RBG_CONTRACTS["term_basket_import"],
+            {
+                "inventory": inventory,
+                "source_vocabularies": source_vocabularies,
+                "basket_terms": basket_terms,
+                "provenance_records": provenance_records,
+            },
+            inventory=inventory if isinstance(inventory, Mapping) else None,
+            as_of_utc=as_of_utc,
+        )
+        verdict, _rbg_findings = _rbg_guard_complete(
+            surface="term_basket_import",
+            candidate_verdict="tbi_complete_verified",
+            complete_verdicts=_RBG_CONTRACTS["term_basket_import"].complete_verdicts,
+            binding_result=_rbg_res,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_polarity",
+            blocked_verdict="blocked_tbi_violation",
+        )
+        for _rf in _rbg_findings:
+            reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+            if _rf.severity == "block":
+                refusals.append(f"record_binding_{_rf.reason}")
+                contradictions.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
+            else:
+                caveats.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
 
     coverage_denominator = {
         "total_terms": total_terms,

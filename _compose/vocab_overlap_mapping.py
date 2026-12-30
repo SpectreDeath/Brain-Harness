@@ -43,6 +43,11 @@ from .polarity_guard import (
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
 )
+from .record_binding_guard import (
+    ONTOLOGY_SURFACE_CONTRACTS as _RBG_CONTRACTS,
+    guard_complete_verdict as _rbg_guard_complete,
+    verify_record_bindings as _rbg_verify,
+)
 from .scope_tokens import is_fleet_whole_scope
 from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
 
@@ -2610,7 +2615,37 @@ def evaluate_vocab_overlap_mapping(
     ):
         verdict = "vom_partial_unmapped"
     else:
-        verdict = "vom_complete_verified"
+        _rbg_res = _rbg_verify(
+            _RBG_CONTRACTS["vocab_overlap_mapping"],
+            {
+                "inventory": inventory,
+                "source_vocabularies": source_vocabularies,
+                "target_vocabularies": target_vocabularies,
+                "source_terms": source_terms,
+                "target_terms": target_terms,
+                "evidence_records": evidence_records,
+                "provenance_records": provenance_records,
+                "mappings": mappings,
+            },
+            inventory=inventory if isinstance(inventory, Mapping) else None,
+            as_of_utc=as_of_utc,
+        )
+        verdict, _rbg_findings = _rbg_guard_complete(
+            surface="vocab_overlap_mapping",
+            candidate_verdict="vom_complete_verified",
+            complete_verdicts=_RBG_CONTRACTS["vocab_overlap_mapping"].complete_verdicts,
+            binding_result=_rbg_res,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_polarity",
+            blocked_verdict="blocked_vom_violation",
+        )
+        for _rf in _rbg_findings:
+            reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+            if _rf.severity == "block":
+                refusals.append(f"record_binding_{_rf.reason}")
+                contradictions.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
+            else:
+                caveats.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
 
     coverage_denominator = {
         "total_source_terms": total_source,

@@ -1,0 +1,1580 @@
+"""Pure-stdlib shared whole-record binding guard for ``*_complete_verified`` verdicts.
+
+Why one shared guard instead of per-surface patches:
+Across onto #1-#8, individual surfaces repeatedly passed local checks while
+leaving one record field unbound (candidate provenance -> model term -> ladder
+term -> question text -> import target -> overlap term -> constraint/fact ->
+CQS privatives). This module centralizes whole-record reconciliation across all
+five axes so every retrofitted surface declares its record shape rather than
+re-implementing ad-hoc checks:
+
+1. **Identity**: non-degenerate, secret-free, obfuscation-free IDs/labels/IRIs/
+   digests/formats; copied identity fields must equal the referenced record;
+   ``label`` and ``iri`` local names must bind to the record's own identity.
+2. **References**: every declared reference (single or list) must resolve
+   inside the declared target inventory; ghost refs fail closed as ``unknown``.
+3. **Text binding & closed-set polarity**: every declared text field is checked
+   for secrets, obfuscation, degeneracy, closed-set polarity (via
+   ``_compose.polarity_guard`` with ``strict_affirmed=True``), and optional
+   entity/subject/object/element token binding.
+4. **State consistency**: strict enum checks, strict ISO-8601 UTC timestamp
+   parsing, intra-record and cross-record timestamp ordering, and ``<= as_of``.
+5. **Inventory denominator**: deduped actual record IDs must equal the declared
+   expected inventory set; duplicates, missing items, or extra undeclared items
+   fail closed so a subset beside a complete label reads ``unknown``.
+
+A surface calling ``guard_complete_verdict`` without a matching, passing
+``RecordBindingResult`` (bound to both ``surface`` and ``input_digest``)
+**cannot** emit a ``*_complete_verified`` verdict — it fails closed.
+
+Zero third-party dependencies. Never executes input data.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+import hashlib
+import json
+import re
+from typing import Any
+
+from .polarity_guard import (
+    STRICT_DISALLOWED_WORDS,
+    _PLAIN_NEG_RE,
+    _WORD_RE,
+    analyze_closed_polarity,
+    decode_obfuscated_variants,
+    has_hedge_or_privative_modifier,
+    is_degenerate_text,
+    normalize_surface,
+)
+from .secret_shape_guard import scan_secret_shapes
+
+GUARD_VERSION = "record_binding_guard/1"
+
+_ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
+_BIND_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "a", "an", "the", "and", "or", "of", "to", "in", "on", "at", "by", "for",
+        "from", "with", "into", "as", "is", "are", "was", "were", "be", "been",
+        "has", "have", "had", "does", "do", "did", "must", "each", "every",
+        "all", "both", "this", "that", "these", "those", "its", "their", "it",
+        "not", "no", "never", "declared", "record", "records", "model", "item",
+        "items", "id", "ref", "src", "tgt", "el", "chk", "pk", "cd", "cn", "sp",
+        "run", "sess", "bsk", "vom", "gcp", "rpe", "conv", "doc", "case", "sub",
+        "subject", "object", "bound", "verified", "primary", "source", "sources",
+        "data", "value", "values", "field", "fields", "status", "state", "kind",
+        "type", "types", "class", "classes", "name", "label", "term", "terms",
+        "https", "http", "example", "org", "com", "net", "onto", "schema", "ns",
+        "vocab", "vocabulary", "local", "domain", "capability", "capable",
+        "performing", "represented", "definition", "description", "text",
+        "rationale", "note", "evidence", "provenance", "activity", "agent",
+    }
+)
+_GENERIC_ID_PREFIXES: frozenset[str] = frozenset(
+    {
+        "el", "q", "a", "g", "u", "b", "c", "s", "t", "p", "r", "v", "m", "e",
+        "id", "src", "tgt", "doc", "run", "sess", "bsk", "vom", "gcp", "rpe",
+        "term", "cand", "pick", "span", "conc", "vocab", "bor", "coin", "ov",
+        "sr", "dr", "rel", "prop", "con", "inst", "prv", "chk", "syn", "ans",
+        "gap", "unk", "bud", "cls", "elem", "map", "ev", "st", "tt", "sv", "tv",
+        "pl", "cc", "cf", "mf", "card", "mc", "bnd", "act", "ag", "vt", "lt",
+        "ed", "ret", "tc", "conv", "loss", "rt", "fd", "node", "fmt", "case",
+        "subj", "obj", "ref", "imp", "rej", "role", "dig", "ver", "conflict",
+        "edge", "audit", "rule", "check", "fact", "place", "cardin", "merge",
+        "boundary", "action", "constraint", "provenance", "activity", "agent",
+    }
+)
+
+# Non-onto *_complete_verified surfaces that are explicitly de-scoped from
+# Item 0's retrofit (documented in CARD both copies; tested that they cannot
+# emit complete unguarded through guard_complete_verdict).
+UNRETROFITTED_DESCOPED_SURFACES: tuple[str, ...] = (
+    "anti_rationalization_ledger",
+    "contradiction_resolver",
+    "export_eligibility_guard",
+    "federated_hub_query",
+    "ingest_scope_gate",
+    "knowledge_lifecycle",
+    "query_gap_honesty",
+    "retraction_derived_copies",
+    "streamhouse_union",
+    "trust_tier_promotion",
+)
+
+
+@dataclass(frozen=True)
+class RefFieldSpec:
+    """Declares a reference field resolving into one or more declared collections."""
+
+    field: str
+    target_collection: str
+    required: bool = False
+    is_list: bool = False
+    allow_null: bool = True
+    alt_target_collections: tuple[str, ...] = ()
+    iri_alias_field: str | None = None
+
+
+@dataclass(frozen=True)
+class IdentityMatchSpec:
+    """Requires ``record[self_field]`` to equal ``target[target_field]`` verbatim."""
+
+    self_field: str
+    ref_field: str
+    target_collection: str
+    target_field: str
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class TextFieldSpec:
+    """Declares polarity and binding policy for a text field."""
+
+    field: str
+    # "strict_affirmed" | "question_strict" | "descriptive_bound"
+    mode: str = "strict_affirmed"
+    bind_ref_fields: tuple[str, ...] = ()
+    bind_self_fields: tuple[str, ...] = ()
+    extra_allowed_terms: tuple[str, ...] = ()
+    allow_empty: bool = False
+    # If set, closed-set polarity check activates only when record[cond_field] in cond_values.
+    active_when: tuple[str, frozenset[str]] | None = None
+    # Optional extra closed tokens allowed only when record[cond_field] in cond_values
+    # (never bypasses STRICT_DISALLOWED_WORDS except explicitly listed structural tokens).
+    allow_question_mark: bool = False
+    skip_when_class_neg: tuple[str, frozenset[str]] | None = None
+
+
+@dataclass(frozen=True)
+class StateEnumSpec:
+    """Declares allowed values for a state/lifecycle/status field."""
+
+    field: str
+    allowed: frozenset[str]
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class TimeOrderSpec:
+    """Requires ``earlier_field <= later_field`` (strict ISO-8601 UTC)."""
+
+    earlier_field: str
+    later_field: str
+    strict: bool = False
+
+
+@dataclass(frozen=True)
+class RefTimeOrderSpec:
+    """Requires ``record[self_ts]`` ordered against ``target[target_ts]``."""
+
+    self_ts: str
+    ref_field: str
+    target_collection: str
+    target_ts: str
+    # "ge" means self_ts >= target_ts; "le" means self_ts <= target_ts
+    op: str = "ge"
+
+
+@dataclass(frozen=True)
+class RecordShapeSpec:
+    """Declarative shape of one record collection inside a surface."""
+
+    collection: str
+    id_field: str
+    identity_fields: tuple[str, ...] = ()
+    optional_identity_fields: tuple[str, ...] = ()
+    label_field: str | None = None
+    iri_field: str | None = None
+    definition_field: str | None = None
+    ref_fields: tuple[RefFieldSpec, ...] = ()
+    identity_matches: tuple[IdentityMatchSpec, ...] = ()
+    text_fields: tuple[TextFieldSpec, ...] = ()
+    state_enums: tuple[StateEnumSpec, ...] = ()
+    timestamp_fields: tuple[str, ...] = ()
+    time_orders: tuple[TimeOrderSpec, ...] = ()
+    ref_time_orders: tuple[RefTimeOrderSpec, ...] = ()
+    expected_inventory_field: str | None = None
+    is_singleton: bool = False
+    # Optional collection-level filter: only enforce strict record checks when matched.
+    active_when: tuple[str, frozenset[str]] | None = None
+    check_label_iri_binding: bool = True
+    label_anchor_fields: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class SurfaceBindingContract:
+    """Declarative whole-record binding contract registered by one surface."""
+
+    surface: str
+    complete_verdicts: frozenset[str]
+    collections: tuple[RecordShapeSpec, ...]
+    inventory_key: str = "inventory"
+    require_inventory: bool = True
+    require_non_empty_collections: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class RecordBindingFinding:
+    axis: str  # identity | reference | text_binding | polarity | state | inventory | contract
+    severity: str  # block | unknown
+    collection: str
+    record_id: str
+    field: str
+    reason: str
+
+    def as_dict(self) -> dict[str, str]:
+        return {
+            "axis": self.axis,
+            "severity": self.severity,
+            "collection": self.collection,
+            "record_id": self.record_id,
+            "field": self.field,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True)
+class RecordBindingResult:
+    surface: str
+    input_digest: str
+    guard_version: str
+    ok: bool
+    has_block: bool
+    has_unknown: bool
+    findings: tuple[RecordBindingFinding, ...] = field(default_factory=tuple)
+    checked_counts: dict[str, int] = field(default_factory=dict)
+    declared_counts: dict[str, int] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "surface": self.surface,
+            "guard_version": self.guard_version,
+            "input_digest": self.input_digest,
+            "ok": self.ok,
+            "has_block": self.has_block,
+            "has_unknown": self.has_unknown,
+            "finding_count": len(self.findings),
+            "findings": [f.as_dict() for f in self.findings],
+            "checked_counts": dict(self.checked_counts),
+            "declared_counts": dict(self.declared_counts),
+        }
+
+
+def canonical_input_digest(payload: Mapping[str, Any]) -> str:
+    """Compute canonical ``sha256:<hex>`` digest binding a guard result to its input."""
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _parse_iso_utc(raw: Any) -> datetime | None:
+    if type(raw) is not str:
+        return None
+    s = raw.strip()
+    if not _ISO_UTC_RE.match(s):
+        return None
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return dt.astimezone(timezone.utc)
+
+
+def _norm_id(raw: Any) -> str:
+    if type(raw) is not str:
+        return ""
+    return raw.strip()
+
+
+_URL_SCHEME_RE = re.compile(r"^(?:https?|urn):", re.IGNORECASE)
+_EXPLICIT_ESC_RE = re.compile(r"(?:%[0-9a-fA-F]{2}|\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}|&#(?:x[0-9a-fA-F]+|\d+);|&[a-zA-Z]{2,8};)")
+
+
+def _check_identity_obfuscation(val: str) -> bool:
+    """Return True if an identity/IRI string contains unknown obfuscation."""
+    if any(ord(ch) > 127 for ch in val):
+        return True
+    if _URL_SCHEME_RE.match(val.strip()) and not _EXPLICIT_ESC_RE.search(val):
+        return False
+    _, _, unk_enc = decode_obfuscated_variants(val)
+    return unk_enc
+
+
+def _target_has_id(id_maps: dict[str, dict[str, Mapping[str, Any]]], rspec: RefFieldSpec, ref_id: str) -> bool:
+    if ref_id in id_maps.get(rspec.target_collection, {}):
+        return True
+    if any(ref_id in id_maps.get(alt, {}) for alt in rspec.alt_target_collections):
+        return True
+    if rspec.iri_alias_field:
+        ref_norm = ref_id.strip().lower()
+        for col in (rspec.target_collection, *rspec.alt_target_collections):
+            for rec in id_maps.get(col, {}).values():
+                av = rec.get(rspec.iri_alias_field)
+                if type(av) is str and av.strip().lower() == ref_norm:
+                    return True
+    return False
+
+
+def _norm_token(tok: str) -> str:
+    t = tok.lower().strip("'-_")
+    if len(t) > 6 and t.endswith("ation"):
+        return t[:-5]
+    if len(t) > 4 and t.endswith("ies"):
+        return t[:-3] + "y"
+    if len(t) > 4 and t.endswith("ing"):
+        return t[:-3]
+    if len(t) > 3 and t.endswith("ed"):
+        return t[:-2]
+    if len(t) > 3 and t.endswith("es"):
+        return t[:-2]
+    if len(t) > 3 and t.endswith("s") and not t.endswith("ss"):
+        return t[:-1]
+    return t
+
+
+def _split_camel_and_words(text: str) -> set[str]:
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    norm = normalize_surface(spaced)
+    raw_toks = re.findall(r"[a-z0-9]+", norm)
+    out: set[str] = set()
+    for t in raw_toks:
+        if len(t) <= 1 or t.isdigit():
+            continue
+        if t in _BIND_STOPWORDS or t in _GENERIC_ID_PREFIXES:
+            continue
+        out.add(_norm_token(t))
+        out.add(t)
+    return out
+
+
+_IRI_NOISE: frozenset[str] = frozenset({"http", "https", "urn", "org", "com", "net", "www", "example", "onto", "schema", "ns"})
+
+
+def _raw_identity_tokens(text: str) -> set[str]:
+    """Tokenize an identity string (label/ID/IRI local name) without dropping domain nouns like 'subject' or 'entity'."""
+    spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", text)
+    spaced = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1 \2", spaced)
+    norm = normalize_surface(spaced)
+    out: set[str] = set()
+    for t in re.findall(r"[a-z0-9]+", norm):
+        if len(t) <= 1 or t.isdigit() or t in _IRI_NOISE:
+            continue
+        out.add(_norm_token(t))
+        out.add(t)
+    return out
+
+
+def _iri_local_name(iri: str) -> str:
+    s = iri.strip().rstrip("/#")
+    if "#" in s:
+        return s.rsplit("#", 1)[-1]
+    if "/" in s:
+        return s.rsplit("/", 1)[-1]
+    if ":" in s:
+        return s.rsplit(":", 1)[-1]
+    return s
+
+
+def _record_identity_tokens(rec: Mapping[str, Any], *, fields: Sequence[str]) -> set[str]:
+    toks: set[str] = set()
+    for fld in fields:
+        val = rec.get(fld)
+        if type(val) is str and val.strip():
+            if "://" in val or val.startswith("urn:"):
+                toks.update(_split_camel_and_words(_iri_local_name(val)))
+            else:
+                toks.update(_split_camel_and_words(val))
+        elif isinstance(val, (list, tuple)):
+            for item in val:
+                if type(item) is str and item.strip():
+                    toks.update(_split_camel_and_words(item))
+    return toks
+
+
+def _extract_collection(records: Mapping[str, Any], spec: RecordShapeSpec) -> tuple[list[Mapping[str, Any]], bool]:
+    raw = records.get(spec.collection)
+    if raw is None:
+        return [], False
+    if spec.is_singleton:
+        if isinstance(raw, Mapping):
+            return [raw], True
+        return [], False
+    if isinstance(raw, (list, tuple)):
+        return [r for r in raw if isinstance(r, Mapping)], True
+    return [], False
+
+
+def _matches_active_when(rec: Mapping[str, Any], cond: tuple[str, frozenset[str]] | None) -> bool:
+    if cond is None:
+        return True
+    fld, vals = cond
+    v = rec.get(fld)
+    if type(v) is not str:
+        return False
+    return v.strip().lower() in vals
+
+
+def _record_all_label_tokens(rec: Mapping[str, Any], spec: RecordShapeSpec | None) -> set[str]:
+    toks: set[str] = set()
+    if spec is None:
+        return toks
+    for fld in (spec.id_field, spec.label_field, spec.iri_field, spec.definition_field):
+        if not fld:
+            continue
+        val = rec.get(fld)
+        if type(val) is str and val.strip():
+            if fld == spec.iri_field:
+                toks.update(_split_camel_and_words(_iri_local_name(val)))
+            else:
+                toks.update(_split_camel_and_words(val))
+    return toks
+
+
+def _record_label_raw_words(rec: Mapping[str, Any], spec: RecordShapeSpec | None) -> list[str]:
+    out: list[str] = []
+    if spec is None:
+        return out
+    for fld in (spec.label_field, spec.id_field):
+        if not fld:
+            continue
+        val = rec.get(fld)
+        if type(val) is str and val.strip():
+            out.append(val)
+    return out
+
+
+def verify_record_bindings(
+    contract: SurfaceBindingContract,
+    records: Mapping[str, Any],
+    *,
+    inventory: Mapping[str, Any] | None = None,
+    as_of_utc: str | None = None,
+) -> RecordBindingResult:
+    """Reconcile all five binding axes across ``contract``'s declared collections."""
+    findings: list[RecordBindingFinding] = []
+    checked_counts: dict[str, int] = {}
+    declared_counts: dict[str, int] = {}
+
+    if not isinstance(records, Mapping):
+        findings.append(
+            RecordBindingFinding("contract", "block", "_root", "_root", "_root", "records_not_mapping")
+        )
+        return RecordBindingResult(
+            surface=contract.surface,
+            input_digest=canonical_input_digest({"invalid": True}),
+            guard_version=GUARD_VERSION,
+            ok=False,
+            has_block=True,
+            has_unknown=False,
+            findings=tuple(findings),
+        )
+
+    inv_map = inventory if isinstance(inventory, Mapping) else (
+        records.get(contract.inventory_key) if isinstance(records.get(contract.inventory_key), Mapping) else None
+    )
+    digest_payload: dict[str, Any] = {
+        "surface": contract.surface,
+        "inventory": inv_map,
+        "as_of_utc": as_of_utc,
+        "collections": {spec.collection: records.get(spec.collection) for spec in contract.collections},
+    }
+    input_digest = canonical_input_digest(digest_payload)
+
+    as_of_dt = _parse_iso_utc(as_of_utc) if as_of_utc is not None else None
+    if as_of_utc is not None and as_of_dt is None:
+        findings.append(
+            RecordBindingFinding("state", "block", "_root", "_root", "as_of_utc", "invalid_as_of_timestamp")
+        )
+
+    if contract.require_inventory and inv_map is None:
+        findings.append(
+            RecordBindingFinding("inventory", "unknown", "_inventory", "_inventory", contract.inventory_key, "missing_inventory")
+        )
+
+    spec_by_col: dict[str, RecordShapeSpec] = {s.collection: s for s in contract.collections}
+    id_maps: dict[str, dict[str, Mapping[str, Any]]] = {}
+    raw_collections: dict[str, list[Mapping[str, Any]]] = {}
+
+    # Pass 1: extract collections, build ID maps, check duplicates & inventory denominators.
+    for spec in contract.collections:
+        items, present = _extract_collection(records, spec)
+        raw_collections[spec.collection] = items
+        if not present and spec.collection in contract.require_non_empty_collections:
+            findings.append(
+                RecordBindingFinding("inventory", "unknown", spec.collection, "_collection", spec.collection, "missing_collection")
+            )
+        col_map: dict[str, Mapping[str, Any]] = {}
+        for idx, rec in enumerate(items):
+            rid = _norm_id(rec.get(spec.id_field))
+            if not rid or is_degenerate_text(rid):
+                findings.append(
+                    RecordBindingFinding("identity", "block", spec.collection, f"idx:{idx}", spec.id_field, "missing_or_degenerate_id")
+                )
+                continue
+            if scan_secret_shapes(rid):
+                findings.append(
+                    RecordBindingFinding("identity", "block", spec.collection, rid, spec.id_field, "secret_shape_in_id")
+                )
+            if rid in col_map:
+                findings.append(
+                    RecordBindingFinding("inventory", "block", spec.collection, rid, spec.id_field, "duplicate_record_id")
+                )
+                continue
+            col_map[rid] = rec
+        id_maps[spec.collection] = col_map
+        checked_counts[spec.collection] = len(col_map)
+        if spec.collection in contract.require_non_empty_collections and len(col_map) == 0:
+            findings.append(
+                RecordBindingFinding("inventory", "unknown", spec.collection, "_collection", spec.collection, "empty_required_collection")
+            )
+        if spec.expected_inventory_field and inv_map is not None:
+            exp_raw = inv_map.get(spec.expected_inventory_field)
+            if spec.is_singleton:
+                if type(exp_raw) is str and exp_raw.strip():
+                    exp_set = {exp_raw.strip()}
+                    declared_counts[spec.collection] = 1
+                    actual_set = set(col_map.keys())
+                    if actual_set != exp_set:
+                        findings.append(
+                            RecordBindingFinding("inventory", "unknown", spec.collection, "_inventory", spec.expected_inventory_field, "singleton_inventory_mismatch")
+                        )
+                elif spec.expected_inventory_field in inv_map:
+                    findings.append(
+                        RecordBindingFinding("inventory", "unknown", spec.collection, "_inventory", spec.expected_inventory_field, "invalid_expected_inventory_field")
+                    )
+            else:
+                if isinstance(exp_raw, (list, tuple)):
+                    clean_exp = [x.strip() for x in exp_raw if type(x) is str and x.strip()]
+                    if len(clean_exp) != len(exp_raw):
+                        findings.append(
+                            RecordBindingFinding("inventory", "unknown", spec.collection, "_inventory", spec.expected_inventory_field, "malformed_expected_inventory_entry")
+                        )
+                    if len(set(clean_exp)) != len(clean_exp):
+                        findings.append(
+                            RecordBindingFinding("inventory", "block", spec.collection, "_inventory", spec.expected_inventory_field, "duplicate_expected_inventory_id")
+                        )
+                    exp_set = set(clean_exp)
+                    declared_counts[spec.collection] = len(exp_set)
+                    actual_set = set(col_map.keys())
+                    if actual_set != exp_set:
+                        reason = "inventory_subset_mismatch" if actual_set < exp_set else "inventory_denominator_mismatch"
+                        findings.append(
+                            RecordBindingFinding("inventory", "unknown", spec.collection, "_inventory", spec.expected_inventory_field, reason)
+                        )
+                elif spec.expected_inventory_field in inv_map and exp_raw is not None:
+                    findings.append(
+                        RecordBindingFinding("inventory", "unknown", spec.collection, "_inventory", spec.expected_inventory_field, "invalid_expected_inventory_type")
+                    )
+
+    # Pass 2: validate all 5 axes per record.
+    for spec in contract.collections:
+        col_map = id_maps[spec.collection]
+        for rid, rec in col_map.items():
+            if not _matches_active_when(rec, spec.active_when):
+                continue
+
+            # Axis 1: Identity fields
+            for idf in spec.identity_fields:
+                if idf not in rec or rec[idf] is None:
+                    findings.append(
+                        RecordBindingFinding("identity", "unknown", spec.collection, rid, idf, "missing_identity_field")
+                    )
+                    continue
+                val = rec[idf]
+                if type(val) is not str or not val.strip():
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "invalid_identity_field_type_or_empty")
+                    )
+                    continue
+                if scan_secret_shapes(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "secret_shape_in_identity")
+                    )
+                    continue
+                if _check_identity_obfuscation(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "unknown", spec.collection, rid, idf, "obfuscated_identity_field")
+                    )
+                    continue
+                if is_degenerate_text(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "degenerate_identity_field")
+                    )
+
+            for idf in spec.optional_identity_fields:
+                val = rec.get(idf)
+                if val is None:
+                    continue
+                if type(val) is not str or not val.strip():
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "invalid_identity_field_type_or_empty")
+                    )
+                    continue
+                if scan_secret_shapes(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "secret_shape_in_identity")
+                    )
+                    continue
+                if _check_identity_obfuscation(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "unknown", spec.collection, rid, idf, "obfuscated_identity_field")
+                    )
+                    continue
+                if is_degenerate_text(val):
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, idf, "degenerate_identity_field")
+                    )
+
+            # Axis 1b: Label <-> IRI/ID/definition structural binding (catches substituted
+            # unrelated entities such as "Quantum Banana" without any word list).
+            if spec.check_label_iri_binding and spec.label_field and rec.get(spec.label_field):
+                lbl = rec.get(spec.label_field)
+                if type(lbl) is str and lbl.strip():
+                    lbl_toks = _raw_identity_tokens(lbl)
+                    id_toks = _raw_identity_tokens(rid)
+                    extra_anchor: set[str] = set()
+                    for af in spec.label_anchor_fields:
+                        av = rec.get(af)
+                        if type(av) is str and av.strip():
+                            extra_anchor.update(_raw_identity_tokens(av))
+                    iri_val = rec.get(spec.iri_field) if spec.iri_field else None
+                    iri_toks = _raw_identity_tokens(_iri_local_name(iri_val)) if type(iri_val) is str else set()
+                    anchor = id_toks | iri_toks | extra_anchor
+                    if anchor and lbl_toks and not (lbl_toks & anchor):
+                        def_toks = (
+                            _raw_identity_tokens(rec[spec.definition_field])
+                            if spec.definition_field and type(rec.get(spec.definition_field)) is str
+                            else set()
+                        )
+                        if not (lbl_toks & def_toks):
+                            findings.append(
+                                RecordBindingFinding("identity", "block", spec.collection, rid, spec.label_field, "label_iri_identity_mismatch")
+                            )
+
+            # Axis 2: References
+            for rspec in spec.ref_fields:
+                raw_ref = rec.get(rspec.field)
+                if raw_ref is None:
+                    if rspec.required or not rspec.allow_null:
+                        findings.append(
+                            RecordBindingFinding("reference", "unknown", spec.collection, rid, rspec.field, "missing_required_reference")
+                        )
+                    continue
+                if rspec.is_list:
+                    if not isinstance(raw_ref, (list, tuple)):
+                        findings.append(
+                            RecordBindingFinding("reference", "block", spec.collection, rid, rspec.field, "invalid_reference_list_type")
+                        )
+                        continue
+                    if rspec.required and not raw_ref:
+                        findings.append(
+                            RecordBindingFinding("reference", "unknown", spec.collection, rid, rspec.field, "empty_required_reference_list")
+                        )
+                        continue
+                    for entry in raw_ref:
+                        ref_id = _norm_id(entry)
+                        if not ref_id or not _target_has_id(id_maps, rspec, ref_id):
+                            findings.append(
+                                RecordBindingFinding("reference", "unknown", spec.collection, rid, rspec.field, "ghost_reference")
+                            )
+                else:
+                    ref_id = _norm_id(raw_ref)
+                    if not ref_id:
+                        findings.append(
+                            RecordBindingFinding("reference", "unknown", spec.collection, rid, rspec.field, "empty_reference")
+                        )
+                    elif not _target_has_id(id_maps, rspec, ref_id):
+                        findings.append(
+                            RecordBindingFinding("reference", "unknown", spec.collection, rid, rspec.field, "ghost_reference")
+                        )
+
+            # Axis 1c: Copied identity fields must match referenced record verbatim.
+            for mspec in spec.identity_matches:
+                ref_id = _norm_id(rec.get(mspec.ref_field))
+                if not ref_id:
+                    if mspec.required:
+                        findings.append(
+                            RecordBindingFinding("identity", "unknown", spec.collection, rid, mspec.self_field, "missing_ref_for_identity_match")
+                        )
+                    continue
+                target_rec = id_maps.get(mspec.target_collection, {}).get(ref_id)
+                if target_rec is None:
+                    continue  # Already reported as ghost_reference
+                self_val = rec.get(mspec.self_field)
+                tgt_val = target_rec.get(mspec.target_field)
+                if self_val is None and not mspec.required:
+                    continue
+                if self_val != tgt_val:
+                    findings.append(
+                        RecordBindingFinding("identity", "block", spec.collection, rid, mspec.self_field, "substituted_identity_mismatch")
+                    )
+
+            # Axis 3: Text binding + closed-set polarity
+            for tspec in spec.text_fields:
+                if not _matches_active_when(rec, tspec.active_when):
+                    continue
+                raw_txt = rec.get(tspec.field)
+                if raw_txt is None:
+                    if not tspec.allow_empty:
+                        findings.append(
+                            RecordBindingFinding("text_binding", "unknown", spec.collection, rid, tspec.field, "missing_text_field")
+                        )
+                    continue
+                if type(raw_txt) is not str:
+                    findings.append(
+                        RecordBindingFinding("text_binding", "block", spec.collection, rid, tspec.field, "non_string_text_field")
+                    )
+                    continue
+                if not raw_txt.strip():
+                    if not tspec.allow_empty:
+                        findings.append(
+                            RecordBindingFinding("text_binding", "block", spec.collection, rid, tspec.field, "empty_text_field")
+                        )
+                    continue
+                if scan_secret_shapes(raw_txt):
+                    findings.append(
+                        RecordBindingFinding("text_binding", "block", spec.collection, rid, tspec.field, "secret_shape_in_text")
+                    )
+                    continue
+                decoded_parts, _, unk_enc = decode_obfuscated_variants(raw_txt)
+                if unk_enc:
+                    findings.append(
+                        RecordBindingFinding("polarity", "unknown", spec.collection, rid, tspec.field, "obfuscated_text_unknown")
+                    )
+                    continue
+                if is_degenerate_text(raw_txt):
+                    findings.append(
+                        RecordBindingFinding("text_binding", "block", spec.collection, rid, tspec.field, "degenerate_text_field")
+                    )
+                    continue
+
+                # Gather bound entity tokens + raw words from referenced records and self fields.
+                bound_toks: set[str] = set()
+                def_bound_toks: set[str] = set()
+                extra_terms: list[str] = [t for t in tspec.extra_allowed_terms if t.lower() not in STRICT_DISALLOWED_WORDS]
+                for bf in tspec.bind_self_fields:
+                    bound_toks.update(_record_identity_tokens(rec, fields=(bf,)))
+                    val = rec.get(bf)
+                    if type(val) is str and val.strip():
+                        extra_terms.append(val)
+                for rf in tspec.bind_ref_fields:
+                    raw_r = rec.get(rf)
+                    ref_ids: list[str] = []
+                    if type(raw_r) is str and raw_r.strip():
+                        ref_ids.append(raw_r.strip())
+                    elif isinstance(raw_r, (list, tuple)):
+                        ref_ids.extend(x.strip() for x in raw_r if type(x) is str and x.strip())
+                    # Find matching target spec from ref_fields
+                    target_col = next((rs.target_collection for rs in spec.ref_fields if rs.field == rf), None)
+                    t_spec = spec_by_col.get(target_col) if target_col else None
+                    t_map = id_maps.get(target_col, {}) if target_col else {}
+                    for r_id in ref_ids:
+                        t_rec = t_map.get(r_id)
+                        if t_rec is not None:
+                            bound_toks.update(_record_all_label_tokens(t_rec, t_spec))
+                            if t_spec and t_spec.definition_field and type(t_rec.get(t_spec.definition_field)) is str:
+                                def_bound_toks.update(
+                                    _norm_token(w)
+                                    for w in re.findall(r"[a-z0-9]+", normalize_surface(t_rec[t_spec.definition_field]))
+                                    if len(w) > 3 and w not in {"that", "this", "with", "from", "into", "each", "both", "their", "them"}
+                                )
+                            extra_terms.extend(_record_label_raw_words(t_rec, t_spec))
+
+                # Allow record-scoped structural negative-question tokens ONLY when explicitly
+                # declared (never permits privative verbs like orphaned/stranded/isolated/separated/vetoed/cancelled).
+                is_neg_class = tspec.skip_when_class_neg is not None and _matches_active_when(rec, tspec.skip_when_class_neg)
+                if tspec.mode == "strict_affirmed":
+                    pol = analyze_closed_polarity(
+                        raw_txt,
+                        role="generic",
+                        extra_allowed_terms=tuple(extra_terms),
+                        strict_affirmed=True,
+                        allow_question_mark=tspec.allow_question_mark,
+                    )
+                    if pol.polarity == "negated":
+                        findings.append(
+                            RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, f"negated_text:{pol.shape}")
+                        )
+                    elif pol.polarity == "degenerate":
+                        findings.append(
+                            RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, "degenerate_text_polarity")
+                        )
+                    elif pol.polarity != "affirmed":
+                        findings.append(
+                            RecordBindingFinding("polarity", "unknown", spec.collection, rid, tspec.field, f"unknown_polarity:{pol.shape}")
+                        )
+                elif tspec.mode == "question_strict":
+                    q_extra = tuple(extra_terms)
+                    # For a declared negative competency question (e.g. checking duplicate rejection),
+                    # allow ONLY the canonical rule-check words "rejected"/"reject" (never privatives!).
+                    if is_neg_class:
+                        q_extra = q_extra + ("rejected", "reject")
+                        # Check directly against closed set minus privatives except canonical reject/rejected
+                        norm_q = normalize_surface(raw_txt)
+                        if _PLAIN_NEG_RE.search(norm_q):
+                            findings.append(
+                                RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, "negated_question_text")
+                            )
+                        else:
+                            q_words = [w.strip("'-") for w in _WORD_RE.findall(norm_q) if w.strip("'-")]
+                            # Temporarily evaluate with canonical reject/rejected allowed only for this neg class
+                            filtered = " ".join(w for w in q_words if w not in ("reject", "rejected"))
+                            if filtered.strip():
+                                pol = analyze_closed_polarity(
+                                    filtered + ("?" if raw_txt.rstrip().endswith("?") else ""),
+                                    role="question",
+                                    extra_allowed_terms=tuple(extra_terms),
+                                    strict_affirmed=True,
+                                    allow_question_mark=True,
+                                )
+                                if pol.polarity != "affirmed":
+                                    sev = "block" if pol.polarity in ("negated", "degenerate") else "unknown"
+                                    findings.append(
+                                        RecordBindingFinding("polarity", sev, spec.collection, rid, tspec.field, f"question_polarity:{pol.shape}")
+                                    )
+                    else:
+                        pol = analyze_closed_polarity(
+                            raw_txt,
+                            role="question",
+                            extra_allowed_terms=q_extra,
+                            strict_affirmed=True,
+                            allow_question_mark=True,
+                        )
+                        if pol.polarity == "negated":
+                            findings.append(
+                                RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, f"negated_question_text:{pol.shape}")
+                            )
+                        elif pol.polarity == "degenerate":
+                            findings.append(
+                                RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, "degenerate_question_polarity")
+                            )
+                        elif pol.polarity != "affirmed":
+                            findings.append(
+                                RecordBindingFinding("polarity", "unknown", spec.collection, rid, tspec.field, f"question_unknown_polarity:{pol.shape}")
+                            )
+                elif tspec.mode == "descriptive_bound":
+                    cands = [raw_txt] + decoded_parts
+                    for c in cands:
+                        if _PLAIN_NEG_RE.search(normalize_surface(c)):
+                            findings.append(
+                                RecordBindingFinding("polarity", "block", spec.collection, rid, tspec.field, "negated_descriptive_text")
+                            )
+                            break
+                        mod = has_hedge_or_privative_modifier(c, allow_question_mark=tspec.allow_question_mark)
+                        if mod is not None:
+                            findings.append(
+                                RecordBindingFinding("polarity", "unknown", spec.collection, rid, tspec.field, f"descriptive_modifier:{mod}")
+                            )
+                            break
+
+                # Text-to-record entity binding check (when caller declared bind_ref_fields or bind_self_fields).
+                if bound_toks:
+                    txt_toks = _split_camel_and_words(raw_txt)
+                    txt_raw_stems = {
+                        _norm_token(w)
+                        for w in re.findall(r"[a-z0-9]+", normalize_surface(raw_txt))
+                        if len(w) > 3 and w not in {"that", "this", "with", "from", "into", "each", "both", "their", "them"}
+                    }
+                    if not (txt_toks & bound_toks) and len(txt_raw_stems & def_bound_toks) < 2:
+                        findings.append(
+                            RecordBindingFinding("text_binding", "block", spec.collection, rid, tspec.field, "text_unbound_to_declared_entities")
+                        )
+
+            # Axis 4: State consistency & timestamp ordering
+            for sspec in spec.state_enums:
+                val = rec.get(sspec.field)
+                if val is None:
+                    if sspec.required:
+                        findings.append(
+                            RecordBindingFinding("state", "unknown", spec.collection, rid, sspec.field, "missing_required_state")
+                        )
+                    continue
+                if type(val) is not str or val.strip().lower() not in sspec.allowed:
+                    findings.append(
+                        RecordBindingFinding("state", "block", spec.collection, rid, sspec.field, "invalid_state_value")
+                    )
+
+            parsed_ts: dict[str, datetime] = {}
+            for tf in spec.timestamp_fields:
+                if tf not in rec or rec[tf] is None:
+                    continue
+                dt = _parse_iso_utc(rec[tf])
+                if dt is None:
+                    findings.append(
+                        RecordBindingFinding("state", "block", spec.collection, rid, tf, "invalid_timestamp")
+                    )
+                    continue
+                parsed_ts[tf] = dt
+                # Future valid-time endpoints (valid_to_utc) are legitimate bitemporal facts;
+                # only recording/observation timestamps must satisfy <= as_of_utc.
+                if as_of_dt is not None and tf not in ("valid_to_utc", "valid_from_utc") and dt > as_of_dt:
+                    findings.append(
+                        RecordBindingFinding("state", "unknown", spec.collection, rid, tf, "timestamp_after_as_of")
+                    )
+
+            for to in spec.time_orders:
+                e_dt = parsed_ts.get(to.earlier_field)
+                l_dt = parsed_ts.get(to.later_field)
+                if e_dt is None or l_dt is None:
+                    continue
+                if (to.strict and e_dt >= l_dt) or (not to.strict and e_dt > l_dt):
+                    findings.append(
+                        RecordBindingFinding("state", "block", spec.collection, rid, f"{to.earlier_field}->{to.later_field}", "timestamp_order_violation")
+                    )
+
+            for rto in spec.ref_time_orders:
+                self_dt = _parse_iso_utc(rec.get(rto.self_ts))
+                if self_dt is None:
+                    continue
+                ref_id = _norm_id(rec.get(rto.ref_field))
+                target_rec = id_maps.get(rto.target_collection, {}).get(ref_id)
+                if target_rec is None:
+                    continue
+                tgt_dt = _parse_iso_utc(target_rec.get(rto.target_ts))
+                if tgt_dt is None:
+                    continue
+                if rto.op == "ge" and self_dt < tgt_dt:
+                    findings.append(
+                        RecordBindingFinding("state", "block", spec.collection, rid, rto.self_ts, "record_before_referenced_timestamp")
+                    )
+                elif rto.op == "le" and self_dt > tgt_dt:
+                    findings.append(
+                        RecordBindingFinding("state", "block", spec.collection, rid, rto.self_ts, "record_after_referenced_timestamp")
+                    )
+
+    has_block = any(f.severity == "block" for f in findings)
+    has_unknown = any(f.severity == "unknown" for f in findings)
+    ok = not findings
+    return RecordBindingResult(
+        surface=contract.surface,
+        input_digest=input_digest,
+        guard_version=GUARD_VERSION,
+        ok=ok,
+        has_block=has_block,
+        has_unknown=has_unknown,
+        findings=tuple(findings),
+        checked_counts=checked_counts,
+        declared_counts=declared_counts,
+    )
+
+
+def guard_complete_verdict(
+    *,
+    surface: str,
+    candidate_verdict: str,
+    complete_verdicts: frozenset[str],
+    binding_result: RecordBindingResult | None,
+    expected_input_digest: str | None = None,
+    unknown_verdict: str = "unknown_incomplete",
+    polarity_unknown_verdict: str = "unknown_polarity",
+    blocked_verdict: str | None = None,
+) -> tuple[str, list[RecordBindingFinding]]:
+    """Fail-closed gate: no ``*_complete_verified`` verdict may emit unguarded.
+
+    If ``candidate_verdict`` is in ``complete_verdicts``, this requires a valid
+    ``RecordBindingResult`` matching ``surface`` (and ``expected_input_digest``
+    when provided) with ``ok=True``. Otherwise it demotes the verdict and
+    returns the structural findings explaining why.
+    """
+    if candidate_verdict not in complete_verdicts:
+        return candidate_verdict, list(binding_result.findings) if binding_result is not None else []
+
+    if binding_result is None or type(binding_result) is not RecordBindingResult:
+        return unknown_verdict, [
+            RecordBindingFinding(
+                axis="contract",
+                severity="unknown",
+                collection="_contract",
+                record_id=surface,
+                field="binding_result",
+                reason="missing_record_binding_guard_result",
+            )
+        ]
+
+    if binding_result.surface != surface:
+        return unknown_verdict, [
+            RecordBindingFinding(
+                axis="contract",
+                severity="block",
+                collection="_contract",
+                record_id=surface,
+                field="surface",
+                reason="record_binding_surface_mismatch",
+            )
+        ]
+
+    if expected_input_digest is not None and binding_result.input_digest != expected_input_digest:
+        return unknown_verdict, [
+            RecordBindingFinding(
+                axis="contract",
+                severity="block",
+                collection="_contract",
+                record_id=surface,
+                field="input_digest",
+                reason="record_binding_digest_mismatch",
+            )
+        ]
+
+    if not binding_result.ok:
+        if binding_result.has_block and blocked_verdict is not None:
+            return blocked_verdict, list(binding_result.findings)
+        if binding_result.findings and all(f.axis == "polarity" for f in binding_result.findings):
+            return polarity_unknown_verdict, list(binding_result.findings)
+        return unknown_verdict, list(binding_result.findings)
+
+    return candidate_verdict, []
+
+
+# ---------------------------------------------------------------------------
+# Registered contracts for Onto #1-#8 (retrofitted in Item 0)
+# ---------------------------------------------------------------------------
+
+ONTOLOGY_SURFACE_CONTRACTS: dict[str, SurfaceBindingContract] = {
+    "vocabulary_elicitation": SurfaceBindingContract(
+        surface="vocabulary_elicitation",
+        complete_verdicts=frozenset({"elicitation_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("spans", "concepts", "vocabularies", "candidate_terms", "pick_records"),
+        collections=(
+            RecordShapeSpec(
+                collection="description",
+                id_field="description_id",
+                is_singleton=True,
+                identity_fields=("description_digest",),
+                optional_identity_fields=("declared_label", "declared_scope"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_description_id",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="spans",
+                id_field="span_id",
+                identity_fields=("description_digest", "span_text"),
+                ref_fields=(RefFieldSpec("description_id", "description", required=True),),
+                identity_matches=(IdentityMatchSpec("description_digest", "description_id", "description", "description_digest", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_span_ids",
+            ),
+            RecordShapeSpec(
+                collection="concepts",
+                id_field="concept_id",
+                identity_fields=("description_digest", "label"),
+                ref_fields=(RefFieldSpec("span_id", "spans", required=True),),
+                identity_matches=(IdentityMatchSpec("description_digest", "span_id", "spans", "description_digest", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_concept_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="vocabularies",
+                id_field="vocabulary_id",
+                identity_fields=("vocabulary_name",),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_vocabulary_ids",
+            ),
+            RecordShapeSpec(
+                collection="candidate_terms",
+                id_field="candidate_id",
+                identity_fields=("description_digest", "surface_text", "term_id"),
+                ref_fields=(
+                    RefFieldSpec("span_id", "spans", required=True),
+                    RefFieldSpec("concept_id", "concepts", required=True),
+                    RefFieldSpec("vocabulary_id", "vocabularies", required=True),
+                ),
+                identity_matches=(IdentityMatchSpec("description_digest", "span_id", "spans", "description_digest", required=True),),
+                text_fields=(TextFieldSpec("rationale_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_candidate_ids",
+            ),
+            RecordShapeSpec(
+                collection="pick_records",
+                id_field="pick_id",
+                identity_fields=("description_digest", "term_id"),
+                ref_fields=(
+                    RefFieldSpec("candidate_id", "candidate_terms", required=True),
+                    RefFieldSpec("concept_id", "concepts", required=True),
+                    RefFieldSpec("vocabulary_id", "vocabularies", required=True),
+                ),
+                identity_matches=(
+                    IdentityMatchSpec("description_digest", "candidate_id", "candidate_terms", "description_digest", required=True),
+                    IdentityMatchSpec("term_id", "candidate_id", "candidate_terms", "term_id", required=True),
+                ),
+                text_fields=(TextFieldSpec("rationale_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                ref_time_orders=(RefTimeOrderSpec("recorded_at_utc", "candidate_id", "candidate_terms", "recorded_at_utc", op="ge"),),
+                expected_inventory_field="expected_pick_ids",
+            ),
+        ),
+    ),
+    "reuse_audit": SurfaceBindingContract(
+        surface="reuse_audit",
+        complete_verdicts=frozenset({"reuse_audit_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("source_vocabularies", "model_terms"),
+        collections=(
+            RecordShapeSpec(
+                collection="source_vocabularies",
+                id_field="vocabulary_id",
+                identity_fields=("vocabulary_name", "version"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_vocabulary_ids",
+            ),
+            RecordShapeSpec(
+                collection="model_terms",
+                id_field="model_term_id",
+                identity_fields=("iri", "label"),
+                label_field="label",
+                iri_field="iri",
+                definition_field="definition",
+                text_fields=(TextFieldSpec("definition", mode="descriptive_bound"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_model_term_ids",
+            ),
+            RecordShapeSpec(
+                collection="borrowed_terms",
+                id_field="borrow_id",
+                identity_fields=("source_term_id", "source_iri", "vocabulary_version"),
+                ref_fields=(
+                    RefFieldSpec("model_term_id", "model_terms", required=True),
+                    RefFieldSpec("vocabulary_id", "source_vocabularies", required=True),
+                ),
+                identity_matches=(IdentityMatchSpec("vocabulary_version", "vocabulary_id", "source_vocabularies", "version", required=True),),
+                text_fields=(TextFieldSpec("rationale_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_borrowed_term_ids",
+            ),
+        ),
+    ),
+    "ladder_rung_honesty": SurfaceBindingContract(
+        surface="ladder_rung_honesty",
+        complete_verdicts=frozenset({"ladder_rung_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("terms",),
+        collections=(
+            RecordShapeSpec(
+                collection="terms",
+                id_field="term_id",
+                identity_fields=("iri", "label"),
+                label_field="label",
+                iri_field="iri",
+                definition_field="definition",
+                text_fields=(TextFieldSpec("definition", mode="descriptive_bound"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_term_ids",
+            ),
+            RecordShapeSpec(
+                collection="synonyms",
+                id_field="synonym_id",
+                identity_fields=("synonym_label",),
+                ref_fields=(RefFieldSpec("term_id", "terms", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_synonym_ids",
+            ),
+            RecordShapeSpec(
+                collection="taxonomy_relations",
+                id_field="relation_id",
+                ref_fields=(
+                    RefFieldSpec("subject_term_id", "terms", required=True),
+                    RefFieldSpec("object_term_id", "terms", required=True),
+                ),
+                text_fields=(TextFieldSpec("rationale_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_relation_ids",
+            ),
+            RecordShapeSpec(
+                collection="typed_properties",
+                id_field="property_id",
+                identity_fields=("name",),
+                ref_fields=(RefFieldSpec("domain_term_id", "terms", required=True),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_property_ids",
+            ),
+            RecordShapeSpec(
+                collection="constraints",
+                id_field="constraint_id",
+                ref_fields=(
+                    RefFieldSpec(
+                        "target_id",
+                        "terms",
+                        required=True,
+                        alt_target_collections=("typed_properties", "taxonomy_relations", "instances"),
+                    ),
+                ),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_constraint_ids",
+            ),
+            RecordShapeSpec(
+                collection="instances",
+                id_field="instance_id",
+                identity_fields=("label",),
+                ref_fields=(
+                    RefFieldSpec("class_term_id", "terms", required=True),
+                    RefFieldSpec("provenance_ids", "provenance_records", required=True, is_list=True),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_instance_ids",
+            ),
+            RecordShapeSpec(
+                collection="provenance_records",
+                id_field="provenance_id",
+                identity_fields=("source_ref", "source_digest"),
+                ref_fields=(RefFieldSpec("instance_id", "instances", required=True),),
+                text_fields=(TextFieldSpec("note_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_provenance_ids",
+            ),
+            RecordShapeSpec(
+                collection="guardrail_checks",
+                id_field="check_id",
+                ref_fields=(RefFieldSpec("constraint_id", "constraints", required=True),),
+                text_fields=(TextFieldSpec("evidence_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_check_ids",
+            ),
+        ),
+    ),
+    "competency_question_session": SurfaceBindingContract(
+        surface="competency_question_session",
+        complete_verdicts=frozenset({"cqs_complete_verified", "session_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("sessions", "model_elements", "questions", "answers"),
+        collections=(
+            RecordShapeSpec(
+                collection="sessions",
+                id_field="session_id",
+                ref_fields=(RefFieldSpec("question_ids", "questions", required=True, is_list=True),),
+                timestamp_fields=("started_at_utc", "updated_at_utc", "recorded_at_utc"),
+                time_orders=(TimeOrderSpec("started_at_utc", "updated_at_utc"),),
+                expected_inventory_field="expected_session_ids",
+            ),
+            RecordShapeSpec(
+                collection="model_elements",
+                id_field="element_id",
+                identity_fields=("iri", "label"),
+                label_field="label",
+                iri_field="iri",
+                definition_field="definition",
+                ref_fields=(
+                    RefFieldSpec("session_id", "sessions", required=True),
+                    RefFieldSpec("domain_ref", "model_elements", required=False, allow_null=True),
+                    RefFieldSpec("range_ref", "model_elements", required=False, allow_null=True),
+                ),
+                text_fields=(TextFieldSpec("definition", mode="descriptive_bound"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_element_ids",
+            ),
+            RecordShapeSpec(
+                collection="questions",
+                id_field="question_id",
+                ref_fields=(
+                    RefFieldSpec("session_id", "sessions", required=True),
+                    RefFieldSpec("subject_ref", "model_elements", required=False, allow_null=True),
+                    RefFieldSpec("object_ref", "model_elements", required=False, allow_null=True),
+                    RefFieldSpec("expected_element_ids", "model_elements", required=True, is_list=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "question_text",
+                        mode="question_strict",
+                        bind_ref_fields=("subject_ref", "object_ref", "expected_element_ids"),
+                        allow_question_mark=True,
+                        skip_when_class_neg=("question_class", frozenset({"negative"})),
+                    ),
+                    TextFieldSpec("polarity_text", mode="strict_affirmed"),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_question_ids",
+            ),
+            RecordShapeSpec(
+                collection="answers",
+                id_field="answer_id",
+                active_when=("answer_status", frozenset({"answered"})),
+                ref_fields=(
+                    RefFieldSpec("session_id", "sessions", required=True),
+                    RefFieldSpec("question_id", "questions", required=True),
+                    RefFieldSpec("subject_ref", "model_elements", required=False, allow_null=True),
+                    RefFieldSpec("object_ref", "model_elements", required=False, allow_null=True),
+                    RefFieldSpec("bound_element_ids", "model_elements", required=True, is_list=True),
+                ),
+                text_fields=(TextFieldSpec("answer_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                ref_time_orders=(RefTimeOrderSpec("recorded_at_utc", "question_id", "questions", "recorded_at_utc", op="ge"),),
+                expected_inventory_field="expected_answer_ids",
+            ),
+        ),
+    ),
+    "term_basket_import": SurfaceBindingContract(
+        surface="term_basket_import",
+        complete_verdicts=frozenset({"tbi_complete_verified", "import_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("basket_terms", "source_vocabularies"),
+        collections=(
+            RecordShapeSpec(
+                collection="source_vocabularies",
+                id_field="vocabulary_id",
+                identity_fields=("vocabulary", "namespace_iri"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_vocabulary_ids",
+            ),
+            RecordShapeSpec(
+                collection="basket_terms",
+                id_field="term_id",
+                identity_fields=("iri", "term", "vocabulary", "version", "definition_digest"),
+                label_field="term",
+                iri_field="iri",
+                definition_field="definition",
+                text_fields=(
+                    TextFieldSpec("definition", mode="descriptive_bound"),
+                    TextFieldSpec("polarity_text", mode="strict_affirmed"),
+                ),
+                timestamp_fields=("picked_at_utc", "recorded_at_utc"),
+                expected_inventory_field="expected_term_ids",
+            ),
+            RecordShapeSpec(
+                collection="provenance_records",
+                id_field="provenance_id",
+                ref_fields=(RefFieldSpec("term_id", "basket_terms", required=True),),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_provenance_ids",
+            ),
+        ),
+    ),
+    "vocab_overlap_mapping": SurfaceBindingContract(
+        surface="vocab_overlap_mapping",
+        complete_verdicts=frozenset({"vom_complete_verified", "mapping_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("source_terms", "target_terms", "mappings"),
+        collections=(
+            RecordShapeSpec(
+                collection="source_vocabularies",
+                id_field="vocab_id",
+                identity_fields=("vocabulary", "version", "namespace_iri"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_source_vocab_ids",
+            ),
+            RecordShapeSpec(
+                collection="target_vocabularies",
+                id_field="vocab_id",
+                identity_fields=("vocabulary", "version", "namespace_iri"),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_target_vocab_ids",
+            ),
+            RecordShapeSpec(
+                collection="source_terms",
+                id_field="term_id",
+                identity_fields=("iri", "term", "vocabulary", "version"),
+                label_field="term",
+                iri_field="iri",
+                definition_field="definition",
+                ref_fields=(RefFieldSpec("vocab_id", "source_vocabularies", required=True),),
+                identity_matches=(IdentityMatchSpec("version", "vocab_id", "source_vocabularies", "version", required=True),),
+                text_fields=(TextFieldSpec("definition", mode="descriptive_bound"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_source_term_ids",
+            ),
+            RecordShapeSpec(
+                collection="target_terms",
+                id_field="term_id",
+                identity_fields=("iri", "term", "vocabulary", "version"),
+                label_field="term",
+                iri_field="iri",
+                definition_field="definition",
+                ref_fields=(RefFieldSpec("vocab_id", "target_vocabularies", required=True),),
+                identity_matches=(IdentityMatchSpec("version", "vocab_id", "target_vocabularies", "version", required=True),),
+                text_fields=(TextFieldSpec("definition", mode="descriptive_bound"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_target_term_ids",
+            ),
+            RecordShapeSpec(
+                collection="evidence_records",
+                id_field="evidence_id",
+                identity_fields=("evidence_digest",),
+                ref_fields=(
+                    RefFieldSpec("mapping_id", "mappings", required=True),
+                    RefFieldSpec("source_term_id", "source_terms", required=True),
+                    RefFieldSpec("target_term_id", "target_terms", required=True),
+                ),
+                text_fields=(TextFieldSpec("comparison_summary", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_evidence_ids",
+            ),
+            RecordShapeSpec(
+                collection="provenance_records",
+                id_field="provenance_id",
+                ref_fields=(RefFieldSpec("mapping_id", "mappings", required=True),),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_provenance_ids",
+            ),
+            RecordShapeSpec(
+                collection="mappings",
+                id_field="mapping_id",
+                ref_fields=(
+                    RefFieldSpec("source_term_id", "source_terms", required=True),
+                    RefFieldSpec("target_term_id", "target_terms", required=True),
+                    RefFieldSpec("evidence_id", "evidence_records", required=True),
+                    RefFieldSpec("provenance_id", "provenance_records", required=True),
+                ),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_mapping_ids",
+            ),
+        ),
+    ),
+    "guardrail_checker_placement": SurfaceBindingContract(
+        surface="guardrail_checker_placement",
+        complete_verdicts=frozenset({"gcp_complete_verified", "complete_verified"}),
+        require_non_empty_collections=("constraints", "placements", "closed_checks", "checked_facts", "boundaries"),
+        collections=(
+            RecordShapeSpec(
+                collection="constraints",
+                id_field="constraint_id",
+                identity_fields=("label",),
+                text_fields=(
+                    TextFieldSpec("label", mode="strict_affirmed"),
+                    TextFieldSpec("description", mode="strict_affirmed"),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_constraint_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="boundaries",
+                id_field="boundary_id",
+                ref_fields=(RefFieldSpec("constraint_ids", "constraints", required=False, is_list=True),),
+                text_fields=(
+                    TextFieldSpec(
+                        "polarity_text",
+                        mode="strict_affirmed",
+                        active_when=("checker_status", frozenset({"declared_active"})),
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_boundary_ids",
+            ),
+            RecordShapeSpec(
+                collection="placements",
+                id_field="placement_id",
+                ref_fields=(
+                    RefFieldSpec("constraint_id", "constraints", required=True),
+                    RefFieldSpec("boundary_id", "boundaries", required=False, allow_null=True),
+                ),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_placement_ids",
+            ),
+            RecordShapeSpec(
+                collection="closed_checks",
+                id_field="closed_check_id",
+                ref_fields=(
+                    RefFieldSpec("constraint_id", "constraints", required=True),
+                    RefFieldSpec("checked_fact_ids", "checked_facts", required=False, is_list=True),
+                ),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_closed_check_ids",
+            ),
+            RecordShapeSpec(
+                collection="checked_facts",
+                id_field="fact_id",
+                ref_fields=(
+                    RefFieldSpec("constraint_id", "constraints", required=True),
+                    RefFieldSpec("closed_check_id", "closed_checks", required=True),
+                ),
+                text_fields=(TextFieldSpec("polarity_text", mode="strict_affirmed"),),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_checked_fact_ids",
+            ),
+        ),
+    ),
+    "relation_provenance_entity": SurfaceBindingContract(
+        surface="relation_provenance_entity",
+        complete_verdicts=frozenset({"rpe_complete_provenanced", "complete_verified"}),
+        require_non_empty_collections=("terms", "sources", "agents", "activities", "provenance_records", "edges"),
+        collections=(
+            RecordShapeSpec(
+                collection="terms",
+                id_field="term_id",
+                identity_fields=("iri", "label"),
+                label_field="label",
+                iri_field="iri",
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_term_ids",
+                label_anchor_fields=("role",),
+            ),
+            RecordShapeSpec(
+                collection="sources",
+                id_field="source_id",
+                identity_fields=("label", "locator"),
+                label_field="label",
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_source_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="agents",
+                id_field="agent_id",
+                identity_fields=("label",),
+                label_field="label",
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_agent_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="activities",
+                id_field="activity_id",
+                identity_fields=("label",),
+                label_field="label",
+                ref_fields=(RefFieldSpec("agent_id", "agents", required=True),),
+                timestamp_fields=("performed_at_utc", "recorded_at_utc"),
+                expected_inventory_field="expected_activity_ids",
+                check_label_iri_binding=False,
+            ),
+            RecordShapeSpec(
+                collection="provenance_records",
+                id_field="provenance_id",
+                ref_fields=(
+                    RefFieldSpec("edge_id", "edges", required=True),
+                    RefFieldSpec("source_id", "sources", required=True),
+                    RefFieldSpec("agent_id", "agents", required=True),
+                    RefFieldSpec("activity_id", "activities", required=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "polarity_text",
+                        mode="strict_affirmed",
+                        extra_allowed_terms=("activity", "agent", "edge"),
+                    ),
+                ),
+                timestamp_fields=("recorded_at_utc",),
+                expected_inventory_field="expected_provenance_ids",
+            ),
+            RecordShapeSpec(
+                collection="edges",
+                id_field="edge_id",
+                ref_fields=(
+                    RefFieldSpec("subject_ref", "terms", required=True, iri_alias_field="iri"),
+                    RefFieldSpec("predicate_ref", "terms", required=True, iri_alias_field="iri"),
+                    RefFieldSpec("object_ref", "terms", required=True, iri_alias_field="iri"),
+                    RefFieldSpec("source_id", "sources", required=True),
+                    RefFieldSpec("agent_id", "agents", required=True),
+                    RefFieldSpec("activity_id", "activities", required=True),
+                    RefFieldSpec("provenance_id", "provenance_records", required=True),
+                ),
+                text_fields=(
+                    TextFieldSpec(
+                        "polarity_text",
+                        mode="strict_affirmed",
+                        extra_allowed_terms=("activity", "agent", "edge"),
+                    ),
+                ),
+                timestamp_fields=("learned_at_utc", "valid_from_utc", "valid_to_utc", "recorded_at_utc"),
+                time_orders=(TimeOrderSpec("valid_from_utc", "valid_to_utc"),),
+                expected_inventory_field="expected_edge_ids",
+            ),
+        ),
+    ),
+}

@@ -49,9 +49,13 @@ from .polarity_guard import (
     _PLAIN_NEG_RE as _PG_PLAIN_NEG_RE,
     analyze_closed_polarity,
     decode_obfuscated_variants,
-    has_hedge_or_privative_modifier,
     is_degenerate_text as _pg_is_degenerate_text,
     normalize_surface as _pg_normalize_surface,
+)
+from .record_binding_guard import (
+    ONTOLOGY_SURFACE_CONTRACTS as _RBG_CONTRACTS,
+    guard_complete_verdict as _rbg_guard_complete,
+    verify_record_bindings as _rbg_verify,
 )
 from .scope_tokens import is_fleet_whole_scope
 from .secret_shape_guard import scan_secret_shapes as _shared_scan_secret_shapes
@@ -1988,19 +1992,46 @@ def evaluate_competency_question_session(
                 refusals.append("negated_question_text_refused")
                 contradictions.append(f"question_text_negated:{qid}")
                 q_status = "blocked_negated_question"
-            elif q_auth_exp != "unauthorized" and qcls != "negative":
-                q_mod = next(
-                    (
-                        has_hedge_or_privative_modifier(c, allow_question_mark=True)
-                        for c in q_cands
-                        if has_hedge_or_privative_modifier(c, allow_question_mark=True) is not None
-                    ),
-                    None,
+            else:
+                # Item 0 #1 (onto #8): Closed-set polarity on ALL question_text fields (no list bypass).
+                _q_extra = tuple(
+                    w
+                    for r in (qrec["subject_ref"], qrec["object_ref"], *qrec["expected_element_ids"])
+                    if r in el_map
+                    for w in (el_map[r].get("label", ""),)
+                    if type(w) is str and w.strip()
                 )
-                if q_mod is not None:
+                if qcls == "negative":
+                    _q_norm_cls = _pg_normalize_surface(q_raw_txt)
+                    _q_words_cls = [t.strip("'-") for t in re.findall(r"[a-z0-9'\-]+", _q_norm_cls) if t.strip("'-")]
+                    _q_filtered = " ".join(w for w in _q_words_cls if w not in ("reject", "rejected"))
+                    _q_closed = analyze_closed_polarity(
+                        _q_filtered + ("?" if q_raw_txt.rstrip().endswith("?") else ""),
+                        role="question",
+                        extra_allowed_terms=_q_extra,
+                        strict_affirmed=True,
+                        allow_question_mark=True,
+                    )
+                else:
+                    _q_closed = analyze_closed_polarity(
+                        q_raw_txt,
+                        role="question",
+                        extra_allowed_terms=_q_extra,
+                        strict_affirmed=True,
+                        allow_question_mark=True,
+                    )
+                if _q_closed.polarity == "negated":
+                    refusals.append("negated_question_text_refused")
+                    contradictions.append(f"question_text_negated:{qid}")
+                    q_status = "blocked_negated_question"
+                elif _q_closed.polarity == "degenerate":
+                    refusals.append("degenerate_question_refused")
+                    contradictions.append(f"degenerate_question_text:{qid}")
+                    q_status = "blocked_degenerate"
+                elif _q_closed.polarity != "affirmed":
                     ambiguous_polarity_count += 1
                     reasons.append("ambiguous_question_polarity")
-                    caveats.append(f"question_text_modifier:{qid}:{q_mod}")
+                    caveats.append(f"question_text_polarity:{qid}:{_q_closed.shape}")
                     if q_status == "valid":
                         q_status = "unknown_polarity"
             if qcls == "temporal":
@@ -2018,7 +2049,7 @@ def evaluate_competency_question_session(
                     q_status = "blocked_inverted_question"
         # Check subject_ref / object_ref / expected_element_ids binding in question_text.
         bound_refs = [r for r in (qrec["subject_ref"], qrec["object_ref"], *qrec["expected_element_ids"]) if r in el_map]
-        if bound_refs and q_status == "valid":
+        if bound_refs and q_status in ("valid", "unknown_polarity"):
             entity_toks: set[str] = set()
             def_toks: set[str] = set()
             for r in bound_refs:
@@ -2712,7 +2743,34 @@ def evaluate_competency_question_session(
     elif has_any_open_gap or has_mismatch or ghost_count > 0 or coverage_pct < eff_policy["min_coverage_pct"] or "below_min_questions_floor" in reasons:
         verdict = "cqs_partial"
     else:
-        verdict = "cqs_complete_verified"
+        _rbg_res = _rbg_verify(
+            _RBG_CONTRACTS["competency_question_session"],
+            {
+                "inventory": inventory,
+                "sessions": sessions,
+                "model_elements": model_elements,
+                "questions": questions,
+                "answers": answers,
+            },
+            inventory=inventory if isinstance(inventory, Mapping) else None,
+            as_of_utc=as_of_utc,
+        )
+        verdict, _rbg_findings = _rbg_guard_complete(
+            surface="competency_question_session",
+            candidate_verdict="cqs_complete_verified",
+            complete_verdicts=_RBG_CONTRACTS["competency_question_session"].complete_verdicts,
+            binding_result=_rbg_res,
+            unknown_verdict="unknown_incomplete",
+            polarity_unknown_verdict="unknown_polarity",
+            blocked_verdict="blocked_cqs_violation",
+        )
+        for _rf in _rbg_findings:
+            reasons.append(f"record_binding_{_rf.axis}_{_rf.reason}")
+            if _rf.severity == "block":
+                refusals.append(f"record_binding_{_rf.reason}")
+                contradictions.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
+            else:
+                caveats.append(f"record_binding:{_rf.collection}:{_rf.record_id}:{_rf.field}:{_rf.reason}")
 
     coverage_denominator = {
         "total_questions": total_q,
