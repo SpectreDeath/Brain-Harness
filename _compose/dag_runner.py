@@ -380,6 +380,11 @@ def _load_connections_map(root: Path, *, connections_path: str | Path | None = N
     doc = bounded_read_json(conn_file, 2 * 1024 * 1024, operation="load_connections")
     if not isinstance(doc, dict) or doc.get("schema") != "portal_core.connections/1":
         raise ComposeFailure("malformed", f"Invalid connections.json schema in {conn_file}", operation="load_connections")
+    from .counts_parity import verify_connections_header_parity
+
+    hdr_errs = verify_connections_header_parity(doc, label=str(conn_file))
+    if hdr_errs:
+        raise ComposeFailure("malformed", "; ".join(hdr_errs), operation="load_connections")
     conns: dict[str, dict[str, Any]] = {}
     for entry in doc.get("connections") or []:
         if isinstance(entry, dict) and entry.get("name"):

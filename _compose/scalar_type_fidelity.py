@@ -640,6 +640,256 @@ def _analyze_numeric_lexeme(raw_lexeme: str, *, float_roundtrip: bool = False) -
     return {"kind": "not_numeric", "lossy": False, "ambiguous": False, "reason": "not_numeric"}
 
 
+def _validate_schema_inference(
+    raw_lexeme: str,
+    target_type: str,
+    *,
+    float_roundtrip: bool,
+    null_kind: str,
+) -> dict[str, Any]:
+    """Validate lexeme syntax, calendar validity, and conversion precision before schema inference.
+
+    Never emits ``schema_inferred_labelled`` with ``issues=[]`` when the lexeme
+    does not strictly parse as ``target_type`` or loses precision on conversion.
+    """
+    s = raw_lexeme.strip()
+
+    def _fail(reason: str, *, dt_info: dict[str, Any] | None = None, loss_k: str | None = None) -> dict[str, Any]:
+        return {
+            "derived_type": "unknown",
+            "classification": "unknown",
+            "origin": "inferred",
+            "derivation_rule": "datetime_tz_checked" if dt_info is not None else "ambiguous_preserved_string",
+            "null_spelling_kind": null_kind,
+            "datetime_info": dt_info,
+            "loss_kind": loss_k or reason,
+            "issues": [reason],
+        }
+
+    def _lossy(derived_t: str, reason: str, *, dt_info: dict[str, Any] | None = None) -> dict[str, Any]:
+        return {
+            "derived_type": derived_t,
+            "classification": "precision_lossy",
+            "origin": "inferred",
+            "derivation_rule": "datetime_tz_checked" if dt_info is not None else "precision_loss_flagged",
+            "null_spelling_kind": null_kind,
+            "datetime_info": dt_info,
+            "loss_kind": reason,
+            "issues": [reason],
+        }
+
+    if target_type not in CANONICAL_SCALAR_TYPES:
+        return _fail("invalid_schema_target_type")
+    if target_type == "unknown":
+        return _fail("unknown_schema_target_type")
+    if target_type == "missing":
+        return _fail("unparseable_missing_lexeme")
+    if target_type == "string":
+        return {
+            "derived_type": "string",
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if target_type == "bool":
+        if s in ("true", "false"):
+            return {
+                "derived_type": "bool",
+                "classification": "schema_inferred_labelled",
+                "origin": "inferred",
+                "derivation_rule": "schema_declared_inference",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": [],
+            }
+        return _fail("unparseable_bool_lexeme")
+    if target_type == "null":
+        if s == "null":
+            return {
+                "derived_type": "null",
+                "classification": "schema_inferred_labelled",
+                "origin": "inferred",
+                "derivation_rule": "schema_declared_inference",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": [],
+            }
+        return _fail("unparseable_null_lexeme")
+    if target_type == "int":
+        if not _PLAIN_INT_RE.match(s):
+            return _fail("unparseable_int_lexeme")
+        try:
+            n = int(s)
+        except ValueError:
+            return _lossy("int", "int_digit_limit_exceeded")
+        if abs(n) > FLOAT53_MAX and float_roundtrip:
+            return _lossy("int", "int_exceeds_float53_lossy")
+        return {
+            "derived_type": "int",
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if target_type == "float":
+        if s.lower() in _SPECIAL_FLOAT_SPELLINGS:
+            return _fail("non_finite_float_lexeme")
+        if _PLAIN_INT_RE.match(s):
+            try:
+                n = int(s)
+            except ValueError:
+                return _lossy("float", "float_overflow")
+            try:
+                fv = float(n)
+            except OverflowError:
+                return _lossy("float", "float_overflow")
+            if math.isinf(fv) or math.isnan(fv):
+                return _lossy("float", "float_overflow_to_inf_or_nan")
+            if abs(n) > FLOAT53_MAX or int(fv) != n:
+                return _lossy("float", "int_to_float_precision_loss")
+            if s.startswith("-0"):
+                return {
+                    "derived_type": "float",
+                    "classification": "ambiguous_preserved",
+                    "origin": "inferred",
+                    "derivation_rule": "ambiguous_preserved_string",
+                    "null_spelling_kind": null_kind,
+                    "datetime_info": None,
+                    "loss_kind": "negative_zero_sign",
+                    "issues": ["negative_zero_sign"],
+                }
+            return {
+                "derived_type": "float",
+                "classification": "schema_inferred_labelled",
+                "origin": "inferred",
+                "derivation_rule": "schema_declared_inference",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": None,
+                "issues": [],
+            }
+        if not _FLOAT_RE.match(s) or s.startswith(".") or s.endswith("."):
+            return _fail("unparseable_float_lexeme")
+        try:
+            dec = Decimal(s)
+        except InvalidOperation:
+            return _fail("unparseable_float_lexeme")
+        try:
+            fv = float(s)
+        except OverflowError:
+            return _lossy("float", "float_overflow")
+        if math.isinf(fv) or math.isnan(fv):
+            return _lossy("float", "float_overflow_to_inf_or_nan")
+        if fv == 0.0 and dec != 0:
+            return _lossy("float", "float_underflow_to_zero")
+        if s.startswith("-0") and dec == 0:
+            return {
+                "derived_type": "float",
+                "classification": "ambiguous_preserved",
+                "origin": "inferred",
+                "derivation_rule": "ambiguous_preserved_string",
+                "null_spelling_kind": null_kind,
+                "datetime_info": None,
+                "loss_kind": "negative_zero_sign",
+                "issues": ["negative_zero_sign"],
+            }
+        try:
+            rt_dec = Decimal(fv)
+        except InvalidOperation:
+            rt_dec = dec
+        if rt_dec != dec or (fv != 0.0 and abs(fv) < 2.2250738585072014e-308):
+            return _lossy("float", "binary_float_precision_loss")
+        return {
+            "derived_type": "float",
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if target_type == "decimal":
+        if not (_PLAIN_INT_RE.match(s) or (_FLOAT_RE.match(s) and not s.startswith(".") and not s.endswith("."))):
+            return _fail("unparseable_decimal_lexeme")
+        try:
+            Decimal(s)
+        except InvalidOperation:
+            return _fail("unparseable_decimal_lexeme")
+        return {
+            "derived_type": "decimal",
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": None,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if target_type == "date":
+        if not _ISO_DATE_RE.match(s):
+            return _fail("unparseable_date_lexeme", dt_info={"has_timezone": False, "valid_calendar": False, "precision_kind": "date"}, loss_k="invalid_calendar_date")
+        ok_cal = _check_calendar_date(s)
+        dt_info = {"has_timezone": False, "valid_calendar": ok_cal, "precision_kind": "date"}
+        if not ok_cal:
+            return _fail("invalid_calendar_date", dt_info=dt_info, loss_k="invalid_calendar_date")
+        return {
+            "derived_type": "date",
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": dt_info,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if target_type == "time":
+        if not _TOML_LOCAL_TIME_RE.match(s):
+            return _fail("unparseable_time_lexeme", dt_info={"has_timezone": False, "valid_calendar": False, "precision_kind": "local_time"}, loss_k="invalid_local_time")
+        ok_t = _check_local_time(s)
+        dt_info = {"has_timezone": False, "valid_calendar": ok_t, "precision_kind": "local_time"}
+        if not ok_t:
+            return _fail("invalid_local_time", dt_info=dt_info, loss_k="invalid_local_time")
+        return _lossy("time", "missing_date_and_timezone", dt_info=dt_info)
+    # datetime / timestamp
+    if _ISO_UTC_RE.match(s):
+        try:
+            _parse_iso_utc(s, "scalar")
+            ok_cal = True
+        except ScalarTypeFidelityFailure:
+            ok_cal = False
+        dt_info = {"has_timezone": True, "valid_calendar": ok_cal, "precision_kind": "datetime_tz"}
+        if not ok_cal:
+            return _fail("invalid_calendar_date", dt_info=dt_info, loss_k="invalid_calendar_date")
+        return {
+            "derived_type": target_type,
+            "classification": "schema_inferred_labelled",
+            "origin": "inferred",
+            "derivation_rule": "schema_declared_inference",
+            "null_spelling_kind": null_kind,
+            "datetime_info": dt_info,
+            "loss_kind": None,
+            "issues": [],
+        }
+    if _ISO_DT_NAIVE_RE.match(s):
+        m_dt = _TOML_LOCAL_DT_RE.match(s)
+        ok_cal = bool(m_dt and _check_calendar_date(m_dt.group(1)) and _check_local_time(m_dt.group(2)))
+        dt_info = {"has_timezone": False, "valid_calendar": ok_cal, "precision_kind": "naive_datetime"}
+        if not ok_cal:
+            return _fail("invalid_calendar_date", dt_info=dt_info, loss_k="invalid_calendar_date")
+        return _lossy(target_type, "missing_timezone", dt_info=dt_info)
+    return _fail("unparseable_datetime_lexeme", dt_info={"has_timezone": False, "valid_calendar": False, "precision_kind": "datetime"}, loss_k="unparseable_datetime_lexeme")
+
+
 def classify_scalar(
     *,
     raw_lexeme: str | None,
@@ -825,16 +1075,9 @@ def classify_scalar(
     # Quoted string literal (e.g. JSON `"false"`, `"1"`, `"0"`) stays string — NEVER coerced!
     if is_quoted_string:
         if schema_target_type is not None and schema_target_type != "string":
-            return {
-                "derived_type": schema_target_type,
-                "classification": "schema_inferred_labelled",
-                "origin": "inferred",
-                "derivation_rule": "schema_declared_inference",
-                "null_spelling_kind": null_kind,
-                "datetime_info": None,
-                "loss_kind": None,
-                "issues": [],
-            }
+            return _validate_schema_inference(
+                s, schema_target_type, float_roundtrip=float_roundtrip, null_kind=null_kind
+            )
         return {
             "derived_type": "string",
             "classification": "unambiguously_typed",
@@ -849,77 +1092,11 @@ def classify_scalar(
     # String-only formats: CSV, XML, INI
     if declared_format in STRING_ONLY_FORMATS:
         if schema_target_type is not None:
-            # Declared schema permits inference, labelled strictly as inferred (never declared!).
-            dt_info = None
-            loss_k = None
-            if schema_target_type in ("date", "datetime", "timestamp"):
-                if _ISO_DATE_RE.match(s):
-                    ok_cal = _check_calendar_date(s)
-                    dt_info = {"has_timezone": False, "valid_calendar": ok_cal, "precision_kind": "date"}
-                    if not ok_cal:
-                        return {
-                            "derived_type": "unknown",
-                            "classification": "unknown",
-                            "origin": "inferred",
-                            "derivation_rule": "datetime_tz_checked",
-                            "null_spelling_kind": null_kind,
-                            "datetime_info": dt_info,
-                            "loss_kind": "invalid_calendar_date",
-                            "issues": ["invalid_calendar_date"],
-                        }
-                elif _ISO_UTC_RE.match(s):
-                    try:
-                        _parse_iso_utc(s, "scalar")
-                        ok_cal = True
-                    except ScalarTypeFidelityFailure:
-                        ok_cal = False
-                    dt_info = {"has_timezone": True, "valid_calendar": ok_cal, "precision_kind": "datetime_tz"}
-                    if not ok_cal:
-                        return {
-                            "derived_type": "unknown",
-                            "classification": "unknown",
-                            "origin": "inferred",
-                            "derivation_rule": "datetime_tz_checked",
-                            "null_spelling_kind": null_kind,
-                            "datetime_info": dt_info,
-                            "loss_kind": "invalid_calendar_date",
-                            "issues": ["invalid_calendar_date"],
-                        }
-                elif _ISO_DT_NAIVE_RE.match(s):
-                    dt_info = {"has_timezone": False, "valid_calendar": True, "precision_kind": "naive_datetime"}
-                    return {
-                        "derived_type": "datetime",
-                        "classification": "precision_lossy",
-                        "origin": "inferred",
-                        "derivation_rule": "datetime_tz_checked",
-                        "null_spelling_kind": null_kind,
-                        "datetime_info": dt_info,
-                        "loss_kind": "missing_timezone",
-                        "issues": ["naive_datetime_missing_timezone"],
-                    }
-            if schema_target_type in ("int", "float", "decimal"):
-                num = _analyze_numeric_lexeme(s, float_roundtrip=float_roundtrip)
-                if num["lossy"]:
-                    return {
-                        "derived_type": schema_target_type,
-                        "classification": "precision_lossy",
-                        "origin": "inferred",
-                        "derivation_rule": "precision_loss_flagged",
-                        "null_spelling_kind": null_kind,
-                        "datetime_info": dt_info,
-                        "loss_kind": num["reason"],
-                        "issues": [num["reason"]],
-                    }
-            return {
-                "derived_type": schema_target_type,
-                "classification": "schema_inferred_labelled",
-                "origin": "inferred",
-                "derivation_rule": "schema_declared_inference",
-                "null_spelling_kind": null_kind,
-                "datetime_info": dt_info,
-                "loss_kind": loss_k,
-                "issues": [],
-            }
+            # Declared schema permits inference ONLY when lexeme strictly parses as target_type
+            # and precision loss is flagged (labelled strictly as inferred, never declared!).
+            return _validate_schema_inference(
+                s, schema_target_type, float_roundtrip=float_roundtrip, null_kind=null_kind
+            )
         # No declared schema in CSV/XML/INI: ambiguous lexemes stay ambiguous_preserved string!
         if low in _BOOL_SPELLINGS or low in _NULL_SPELLINGS:
             return {

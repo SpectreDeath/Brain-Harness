@@ -32,7 +32,7 @@ Zero third-party dependencies. Never executes input data.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -260,9 +260,45 @@ class RecordBindingResult:
         }
 
 
+def _canonicalize_for_digest(val: Any, _active: frozenset[int] = frozenset()) -> Any:
+    """Recursively canonicalize mappings, sets, frozensets, and collections for deterministic SHA-256."""
+    if val is None or type(val) in (bool, int, float, str):
+        return val
+    if isinstance(val, (bytes, bytearray, memoryview)):
+        return {"__bytes__": hashlib.sha256(bytes(val)).hexdigest()}
+    if isinstance(val, Mapping):
+        vid = id(val)
+        if vid in _active:
+            raise ValueError("cyclic container")
+        nxt = _active | {vid}
+        pairs = []
+        for k, v in val.items():
+            ck = _canonicalize_for_digest(k, nxt)
+            cv = _canonicalize_for_digest(v, nxt)
+            pairs.append((json.dumps(ck, sort_keys=True, separators=(",", ":"), default=str), cv))
+        pairs.sort(key=lambda item: item[0])
+        return {"__map__": pairs}
+    if isinstance(val, Collection) and not isinstance(val, (str, bytes, bytearray, memoryview)):
+        vid = id(val)
+        if vid in _active:
+            raise ValueError("cyclic container")
+        nxt = _active | {vid}
+        elems = [_canonicalize_for_digest(x, nxt) for x in val]
+        if isinstance(val, Sequence):
+            return elems
+        elems_json = sorted(
+            json.dumps(e, sort_keys=True, separators=(",", ":"), default=str) for e in elems
+        )
+        return {"__unordered__": type(val).__name__, "items": elems_json}
+    if isinstance(val, Iterable) and not isinstance(val, (str, bytes, bytearray, memoryview)):
+        return {"__unmaterialized__": type(val).__name__}
+    return str(val)
+
+
 def canonical_input_digest(payload: Mapping[str, Any]) -> str:
     """Compute canonical ``sha256:<hex>`` digest binding a guard result to its input."""
-    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
+    canon = _canonicalize_for_digest(payload)
+    raw = json.dumps(canon, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")
     return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
@@ -3072,9 +3108,24 @@ def _scan_arbitrary_string_value(
         findings.append(RecordBindingFinding("polarity", "block", collection, rec_id, k, "negated_field_value"))
 
 
+def _is_iterable_container(val: Any) -> bool:
+    """Shape-driven check: True for ANY non-text, non-binary Collection container
+    (list, tuple, set, frozenset, deque, dict_keys/values/items, range, array, custom Collection).
+    """
+    return isinstance(val, Collection) and not isinstance(val, (str, bytes, bytearray, memoryview))
+
+
+def _is_unmaterialized_iterable(val: Any) -> bool:
+    """True for one-shot iterators/generators (Iterable but not Collection/Mapping/str/bytes)."""
+    return (
+        isinstance(val, Iterable)
+        and not isinstance(val, (Mapping, Collection, str, bytes, bytearray, memoryview))
+    )
+
+
 def _is_sequence_container(val: Any) -> bool:
-    """Return True for list/tuple/tuple-like sequences (never str/bytes/bytearray)."""
-    return isinstance(val, Sequence) and not isinstance(val, (str, bytes, bytearray))
+    """Backwards-compatible alias for shape-driven non-mapping collection container check."""
+    return _is_iterable_container(val)
 
 
 def _scan_generic_record_node(
@@ -3093,13 +3144,16 @@ def _scan_generic_record_node(
     declared_fields: Mapping[str, frozenset[str]] | None = None,
     descriptive_fields: frozenset[str] = frozenset(),
 ) -> None:
-    """Iteratively reconcile nested dicts/lists/tuple-like sequences to arbitrary depth.
+    """Iteratively reconcile ANY nested container shape (Mapping, Collection, set, frozenset,
+    deque, dict views, custom iterables) to arbitrary depth.
 
     Guarantees:
+    - Shape-driven (ABC-based), never a hardcoded list/tuple/dict type list.
     - Walks arbitrarily deep containers without hitting Python recursion limits.
     - Detects cyclic containers and fails closed as ``unknown``.
+    - One-shot/unmaterialized iterables (generators/iterators) fail closed as ``unknown``.
     - Walk-budget exhaustion emits ``unknown`` (never silently passes).
-    - Scans scalar string elements inside lists/tuples through the same guard as dict fields.
+    - Scans non-string mapping keys and container elements through the same guard as dict fields.
     - Never bypasses identity/label binding when a nested dict has no sibling string fields.
     - Rejects non-string containers placed into label/actor/claim-label fields.
     """
@@ -3116,8 +3170,15 @@ def _scan_generic_record_node(
                 )
             )
             return
+        if _is_unmaterialized_iterable(cur_node):
+            findings.append(
+                RecordBindingFinding(
+                    "contract", "unknown", cur_col, cur_rec_id, parent_key or "_iterable", "unmaterialized_iterable_container"
+                )
+            )
+            continue
         nid = id(cur_node)
-        if isinstance(cur_node, Mapping) or _is_sequence_container(cur_node):
+        if isinstance(cur_node, Mapping) or _is_iterable_container(cur_node):
             if nid in active_ids:
                 findings.append(
                     RecordBindingFinding(
@@ -3140,9 +3201,9 @@ def _scan_generic_record_node(
             if declared_fields is not None and cur_col in declared_fields:
                 allowed_ks = declared_fields[cur_col]
                 for rk in cur_node:
-                    if type(rk) is str and rk not in allowed_ks:
+                    if type(rk) is not str or rk not in allowed_ks:
                         findings.append(
-                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, rk, "undeclared_field")
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, str(rk), "undeclared_field")
                         )
             # Build sibling domain tokens for descriptive label binding (excluding label keys themselves).
             sibling_tokens: set[str] = set()
@@ -3159,9 +3220,27 @@ def _scan_generic_record_node(
             pending_children: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
             for k, v in cur_node.items():
                 if type(k) is not str:
+                    if isinstance(k, Mapping) or _is_iterable_container(k) or _is_unmaterialized_iterable(k):
+                        findings.append(
+                            RecordBindingFinding("contract", "unknown", cur_col, rec_id, "_non_str_key", "non_string_container_key")
+                        )
+                        pending_children.append((k, cur_col, rec_id, "_key", cur_node, next_active, cur_depth + 1))
+                    if isinstance(v, Mapping) or _is_iterable_container(v) or _is_unmaterialized_iterable(v):
+                        pending_children.append((v, cur_col, rec_id, str(k), cur_node, next_active, cur_depth + 1))
+                    elif type(v) is str and v.strip():
+                        _scan_arbitrary_string_value(
+                            v,
+                            k=str(k),
+                            kl=str(k).lower(),
+                            node=cur_node,
+                            collection=cur_col,
+                            rec_id=rec_id,
+                            allow_domain_words=allow_domain_words,
+                            findings=findings,
+                        )
                     continue
                 kl = k.lower()
-                is_container = isinstance(v, Mapping) or _is_sequence_container(v)
+                is_container = isinstance(v, Mapping) or _is_iterable_container(v) or _is_unmaterialized_iterable(v)
                 if kl in _GENERIC_SKIP_TEXT_KEYS and not is_container:
                     if kl.endswith("_at_utc") and type(v) is str and v.strip():
                         dt = _parse_iso_utc(v)
@@ -3338,14 +3417,14 @@ def _scan_generic_record_node(
                     )
             for child in reversed(pending_children):
                 stack.append(child)
-        elif _is_sequence_container(cur_node):
+        elif _is_iterable_container(cur_node):
             pk = parent_key or "item"
             pkl = pk.lower()
             ctx_map = parent_map if isinstance(parent_map, Mapping) else {}
             pending_seq: list[tuple[Any, str, str, str | None, Mapping[str, Any] | None, frozenset[int], int]] = []
             for idx, elem in enumerate(cur_node):
                 elem_id = f"{cur_rec_id}[{idx}]"
-                if isinstance(elem, Mapping) or _is_sequence_container(elem):
+                if isinstance(elem, Mapping) or _is_iterable_container(elem) or _is_unmaterialized_iterable(elem):
                     pending_seq.append((elem, cur_col, elem_id, parent_key, ctx_map, next_active, cur_depth + 1))
                 elif type(elem) is str and elem.strip():
                     if pkl in descriptive_fields:
@@ -3404,7 +3483,7 @@ def verify_generic_favourable_records(
             findings=tuple(findings),
         )
 
-    if records is None or not isinstance(records, (Mapping, list, tuple)):
+    if records is None or not (isinstance(records, Mapping) or _is_iterable_container(records)):
         findings.append(
             RecordBindingFinding("contract", "unknown", "_root", surface, "records", "missing_or_invalid_records")
         )

@@ -208,6 +208,28 @@ def load_connections(
     conns = data.get("connections")
     if not isinstance(conns, list):
         raise TargetFailure("malformed", f"connections must be a list in {reg}", operation="load_connections")
+    if "connection_count" in data and (type(data["connection_count"]) is not int or data["connection_count"] != len(conns)):
+        raise TargetFailure(
+            "malformed",
+            f"Stale connection_count={data['connection_count']!r} != len(connections)={len(conns)} in {reg}",
+            operation="load_connections",
+        )
+    roots = data.get("roots")
+    if roots is not None:
+        if not isinstance(roots, list):
+            raise TargetFailure("malformed", f"roots must be a list in {reg}", operation="load_connections")
+        if "root_count" in data and (type(data["root_count"]) is not int or data["root_count"] != len(roots)):
+            raise TargetFailure(
+                "malformed",
+                f"Stale root_count={data['root_count']!r} != len(roots)={len(roots)} in {reg}",
+                operation="load_connections",
+            )
+    elif "root_count" in data and (type(data["root_count"]) is not int or data["root_count"] != 0):
+        raise TargetFailure(
+            "malformed",
+            f"Stale root_count={data['root_count']!r} != 0 (roots absent) in {reg}",
+            operation="load_connections",
+        )
     return data
 
 
