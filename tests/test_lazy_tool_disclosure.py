@@ -652,6 +652,10 @@ def test_net_saving_honesty_and_subset_fleet_claim() -> None:
     assert rep_neg["saving_denominator"]["negative_net"] == 1
     assert rep_neg["saving_denominator"]["total_net_saving_tokens"] == -150
     assert any("negative_net_saving" in x for x in rep_neg["negative_or_zero_net_savings"])
+    # Exporting a negative-net-saving report must succeed with exact signed total
+    kg_neg = ltd.export_ltd_kg_triples(rep_neg, source=src_neg)
+    assert kg_neg["verdict"] == ltd.VERDICT_PARTIAL
+    assert ltd.project_to_model_gateway(rep_neg, source=src_neg)["total_net_saving_tokens"] == -150
 
     # Zero net saving with favourable label -> blocked
     src_z = _base_complete_source()

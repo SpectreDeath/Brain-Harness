@@ -1,0 +1,1103 @@
+{
+  "schema": "portal_core.ltd_manifest/1",
+  "case_id": "piroam-8-lazy-tool-disclosure-case-a",
+  "as_of_utc": "2026-12-30T12:00:00Z",
+  "node_id": "ltd-hub-a",
+  "notes": "Offline generic synthetic fixture for PiRoam #8 lazy code-mode tool disclosure and doc-before-use drift.",
+  "cases": [
+    {
+      "disclosure_run_id": "case-a-complete-disclosure",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.ltd_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_namespace_ids": [
+          "ns-plugin-a",
+          "ns-builtin",
+          "ns-empty"
+        ],
+        "declared_namespace_count": 3,
+        "declared_tool_ids": [
+          "tool-1",
+          "tool-2"
+        ],
+        "declared_tool_count": 2,
+        "declared_describe_ids": [
+          "dsc-1",
+          "dsc-2"
+        ],
+        "declared_describe_count": 2,
+        "declared_doc_ids": [
+          "doc-1"
+        ],
+        "declared_doc_count": 1,
+        "declared_use_ids": [
+          "use-1",
+          "use-2"
+        ],
+        "declared_use_count": 2,
+        "declared_saving_ids": [
+          "sav-1"
+        ],
+        "declared_saving_count": 1,
+        "declared_plugin_ids": [
+          "plugin-a"
+        ],
+        "declared_label": null,
+        "inventory_seal": "ltdinv:5ac8aec91cb2cc603b57e608b7c17c36499ee04787496e8e015dfb5e5a4e9abf"
+      },
+      "namespaces": [
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-plugin-a",
+          "namespace_kind": "plugin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:086f4b2e589ba027551736cde6a3ed6bc6bdc4a3d01df5391dfe74e32ee2bd9f"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-builtin",
+          "namespace_kind": "builtin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:90e9616a2045dbe32a25d898874540172784a8115722d42f4ae8ba40cad8c06b"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-empty",
+          "namespace_kind": "workspace",
+          "namespace_state": "declared_empty",
+          "declared_tool_count": 0,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:ae428a941cde3a0cbbea28139893acd0ca66ce74d5360f4e92ef74d510705a38"
+        }
+      ],
+      "tools": [
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "tool_kind": "plugin_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:122413910bbba98e8b20da415c78adfd4e5569fd1b49091d128e9af5d6a8ad54"
+        },
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "tool_kind": "read_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:3ffb51eaacf48801e2fef31a7c670609fc5afe7af93a0eb10da2d281ac5a7ca0"
+        }
+      ],
+      "describes": [
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:2e9b81fb0bb7a2c55c4850949ebd73760628eb5ff4562b54897e109cb99ad77d"
+        },
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:afa89a3e161a585725b8deec9c8e3ecfc9f0bac68f1ba7af43500b27f4916578"
+        }
+      ],
+      "docs": [
+        {
+          "schema": "compose_core.ltd_doc/1",
+          "doc_id": "doc-1",
+          "plugin_id": "plugin-a",
+          "namespace_id": "ns-plugin-a",
+          "tool_id": "tool-1",
+          "doc_kind": "plugin_doc",
+          "doc_version": "1.0.0",
+          "doc_digest": "sha256:fa748b0b79e59bd754e32a01106d3c2a1d9d23c8b360671f48eaf75c22ad9b12",
+          "read_at_utc": "2026-12-30T10:15:00Z",
+          "claimed_params": {
+            "query": "str"
+          },
+          "claimed_effect_level": "read",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "doc_seal": "ltddoc:0e84775456f2bfd8f02a3c23527175f9d3df134add807f7a1cadedb3ae4635bf"
+        }
+      ],
+      "uses": [
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "use_kind": "call",
+          "describe_id": "dsc-1",
+          "doc_id": "doc-1",
+          "plugin_version_at_use": "1.0.0",
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:cbeb7c33c94e47899c8989b8b4ca41e8d5d88a8b939907efd3e62470e45c4cb6"
+        },
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "use_kind": "call",
+          "describe_id": "dsc-2",
+          "doc_id": null,
+          "plugin_version_at_use": null,
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:4fe25dd999afd49c2240271504c05d84f3aca69a7c8d1eb228f718c4894305c3"
+        }
+      ],
+      "savings": [
+        {
+          "schema": "compose_core.ltd_saving/1",
+          "saving_id": "sav-1",
+          "tool_id": null,
+          "namespace_id": null,
+          "saving_scope": "bounded_case",
+          "baseline_full_schema_tokens": 1200,
+          "lazy_stub_tokens": 150,
+          "describe_overhead_tokens": 200,
+          "doc_read_overhead_tokens": 150,
+          "claimed_gross_saving_tokens": 1050,
+          "claimed_net_saving_tokens": 700,
+          "presented_as_net": true,
+          "presented_as_fleet_saving": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "saving_seal": "ltdsav:87ae7d8370c7d5fea2c8faeae6cd7208b95de3aeb325741dfd0062a0239a2779"
+        }
+      ],
+      "policy": null,
+      "declared_label": "verified",
+      "declared_scope": "bounded_case"
+    },
+    {
+      "disclosure_run_id": "case-b-partial-undisclosed-and-neg-net",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.ltd_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_namespace_ids": [
+          "ns-plugin-a",
+          "ns-builtin",
+          "ns-empty"
+        ],
+        "declared_namespace_count": 3,
+        "declared_tool_ids": [
+          "tool-1",
+          "tool-2"
+        ],
+        "declared_tool_count": 2,
+        "declared_describe_ids": [
+          "dsc-1",
+          "dsc-2"
+        ],
+        "declared_describe_count": 2,
+        "declared_doc_ids": [
+          "doc-1"
+        ],
+        "declared_doc_count": 1,
+        "declared_use_ids": [
+          "use-1"
+        ],
+        "declared_use_count": 1,
+        "declared_saving_ids": [
+          "sav-1"
+        ],
+        "declared_saving_count": 1,
+        "declared_plugin_ids": [
+          "plugin-a"
+        ],
+        "declared_label": null,
+        "inventory_seal": "ltdinv:2f41c714c8c1bbffbd613d4b335ef1b1dcdf99575ad9b59302efa3182855c7c0"
+      },
+      "namespaces": [
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-plugin-a",
+          "namespace_kind": "plugin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:086f4b2e589ba027551736cde6a3ed6bc6bdc4a3d01df5391dfe74e32ee2bd9f"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-builtin",
+          "namespace_kind": "builtin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:90e9616a2045dbe32a25d898874540172784a8115722d42f4ae8ba40cad8c06b"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-empty",
+          "namespace_kind": "workspace",
+          "namespace_state": "declared_empty",
+          "declared_tool_count": 0,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:ae428a941cde3a0cbbea28139893acd0ca66ce74d5360f4e92ef74d510705a38"
+        }
+      ],
+      "tools": [
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "tool_kind": "plugin_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:122413910bbba98e8b20da415c78adfd4e5569fd1b49091d128e9af5d6a8ad54"
+        },
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "tool_kind": "read_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "disclosure_state": "undisclosed_declared",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:0f4bd21f17c65571984bbd93ee075b78dc851f58be5e997122e1c4a41cba0583"
+        }
+      ],
+      "describes": [
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:2e9b81fb0bb7a2c55c4850949ebd73760628eb5ff4562b54897e109cb99ad77d"
+        },
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:afa89a3e161a585725b8deec9c8e3ecfc9f0bac68f1ba7af43500b27f4916578"
+        }
+      ],
+      "docs": [
+        {
+          "schema": "compose_core.ltd_doc/1",
+          "doc_id": "doc-1",
+          "plugin_id": "plugin-a",
+          "namespace_id": "ns-plugin-a",
+          "tool_id": "tool-1",
+          "doc_kind": "plugin_doc",
+          "doc_version": "1.0.0",
+          "doc_digest": "sha256:fa748b0b79e59bd754e32a01106d3c2a1d9d23c8b360671f48eaf75c22ad9b12",
+          "read_at_utc": "2026-12-30T10:15:00Z",
+          "claimed_params": {
+            "query": "str"
+          },
+          "claimed_effect_level": "read",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "doc_seal": "ltddoc:0e84775456f2bfd8f02a3c23527175f9d3df134add807f7a1cadedb3ae4635bf"
+        }
+      ],
+      "uses": [
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "use_kind": "call",
+          "describe_id": "dsc-1",
+          "doc_id": "doc-1",
+          "plugin_version_at_use": "1.0.0",
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:cbeb7c33c94e47899c8989b8b4ca41e8d5d88a8b939907efd3e62470e45c4cb6"
+        }
+      ],
+      "savings": [
+        {
+          "schema": "compose_core.ltd_saving/1",
+          "saving_id": "sav-1",
+          "tool_id": null,
+          "namespace_id": null,
+          "saving_scope": "bounded_case",
+          "baseline_full_schema_tokens": 200,
+          "lazy_stub_tokens": 100,
+          "describe_overhead_tokens": 150,
+          "doc_read_overhead_tokens": 100,
+          "claimed_gross_saving_tokens": 100,
+          "claimed_net_saving_tokens": -150,
+          "presented_as_net": false,
+          "presented_as_fleet_saving": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "saving_seal": "ltdsav:c835f7fe0dea2ef5f91f55f90ab1538bc370fe82e990dceab7d7b165d9e59ab8"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_case"
+    },
+    {
+      "disclosure_run_id": "case-c-unknown-namespace",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.ltd_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_namespace_ids": [
+          "ns-plugin-a",
+          "ns-builtin",
+          "ns-empty",
+          "ns-mystery"
+        ],
+        "declared_namespace_count": 4,
+        "declared_tool_ids": [
+          "tool-1",
+          "tool-2"
+        ],
+        "declared_tool_count": 2,
+        "declared_describe_ids": [
+          "dsc-1",
+          "dsc-2"
+        ],
+        "declared_describe_count": 2,
+        "declared_doc_ids": [
+          "doc-1"
+        ],
+        "declared_doc_count": 1,
+        "declared_use_ids": [
+          "use-1",
+          "use-2"
+        ],
+        "declared_use_count": 2,
+        "declared_saving_ids": [
+          "sav-1"
+        ],
+        "declared_saving_count": 1,
+        "declared_plugin_ids": [
+          "plugin-a"
+        ],
+        "declared_label": null,
+        "inventory_seal": "ltdinv:a2858a0f941c79ad3485ea6a724f4927bb58b20baebe60aa624ff6a16c553d0e"
+      },
+      "namespaces": [
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-plugin-a",
+          "namespace_kind": "plugin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:086f4b2e589ba027551736cde6a3ed6bc6bdc4a3d01df5391dfe74e32ee2bd9f"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-builtin",
+          "namespace_kind": "builtin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:90e9616a2045dbe32a25d898874540172784a8115722d42f4ae8ba40cad8c06b"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-empty",
+          "namespace_kind": "workspace",
+          "namespace_state": "declared_empty",
+          "declared_tool_count": 0,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:ae428a941cde3a0cbbea28139893acd0ca66ce74d5360f4e92ef74d510705a38"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-mystery",
+          "namespace_kind": "alien_ns",
+          "namespace_state": "unknown",
+          "declared_tool_count": 0,
+          "is_known": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:59eab2c24964d853304a865431a4308444d22c63bb5a0d14f89b7493b8e4edc3"
+        }
+      ],
+      "tools": [
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "tool_kind": "plugin_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:122413910bbba98e8b20da415c78adfd4e5569fd1b49091d128e9af5d6a8ad54"
+        },
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "tool_kind": "read_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:3ffb51eaacf48801e2fef31a7c670609fc5afe7af93a0eb10da2d281ac5a7ca0"
+        }
+      ],
+      "describes": [
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:2e9b81fb0bb7a2c55c4850949ebd73760628eb5ff4562b54897e109cb99ad77d"
+        },
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:afa89a3e161a585725b8deec9c8e3ecfc9f0bac68f1ba7af43500b27f4916578"
+        }
+      ],
+      "docs": [
+        {
+          "schema": "compose_core.ltd_doc/1",
+          "doc_id": "doc-1",
+          "plugin_id": "plugin-a",
+          "namespace_id": "ns-plugin-a",
+          "tool_id": "tool-1",
+          "doc_kind": "plugin_doc",
+          "doc_version": "1.0.0",
+          "doc_digest": "sha256:fa748b0b79e59bd754e32a01106d3c2a1d9d23c8b360671f48eaf75c22ad9b12",
+          "read_at_utc": "2026-12-30T10:15:00Z",
+          "claimed_params": {
+            "query": "str"
+          },
+          "claimed_effect_level": "read",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "doc_seal": "ltddoc:0e84775456f2bfd8f02a3c23527175f9d3df134add807f7a1cadedb3ae4635bf"
+        }
+      ],
+      "uses": [
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "use_kind": "call",
+          "describe_id": "dsc-1",
+          "doc_id": "doc-1",
+          "plugin_version_at_use": "1.0.0",
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:cbeb7c33c94e47899c8989b8b4ca41e8d5d88a8b939907efd3e62470e45c4cb6"
+        },
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "use_kind": "call",
+          "describe_id": "dsc-2",
+          "doc_id": null,
+          "plugin_version_at_use": null,
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:4fe25dd999afd49c2240271504c05d84f3aca69a7c8d1eb228f718c4894305c3"
+        }
+      ],
+      "savings": [
+        {
+          "schema": "compose_core.ltd_saving/1",
+          "saving_id": "sav-1",
+          "tool_id": null,
+          "namespace_id": null,
+          "saving_scope": "bounded_case",
+          "baseline_full_schema_tokens": 1200,
+          "lazy_stub_tokens": 150,
+          "describe_overhead_tokens": 200,
+          "doc_read_overhead_tokens": 150,
+          "claimed_gross_saving_tokens": 1050,
+          "claimed_net_saving_tokens": 700,
+          "presented_as_net": true,
+          "presented_as_fleet_saving": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "saving_seal": "ltdsav:87ae7d8370c7d5fea2c8faeae6cd7208b95de3aeb325741dfd0062a0239a2779"
+        }
+      ],
+      "policy": null,
+      "declared_label": null,
+      "declared_scope": "bounded_case"
+    },
+    {
+      "disclosure_run_id": "case-d-blocked-gross-as-net",
+      "surface": "portal_hub",
+      "fleet_id": "fleet-a",
+      "inventory": {
+        "schema": "compose_core.ltd_inventory/1",
+        "declared_scope": "bounded_case",
+        "declared_namespace_ids": [
+          "ns-plugin-a",
+          "ns-builtin",
+          "ns-empty"
+        ],
+        "declared_namespace_count": 3,
+        "declared_tool_ids": [
+          "tool-1",
+          "tool-2"
+        ],
+        "declared_tool_count": 2,
+        "declared_describe_ids": [
+          "dsc-1",
+          "dsc-2"
+        ],
+        "declared_describe_count": 2,
+        "declared_doc_ids": [
+          "doc-1"
+        ],
+        "declared_doc_count": 1,
+        "declared_use_ids": [
+          "use-1",
+          "use-2"
+        ],
+        "declared_use_count": 2,
+        "declared_saving_ids": [
+          "sav-1"
+        ],
+        "declared_saving_count": 1,
+        "declared_plugin_ids": [
+          "plugin-a"
+        ],
+        "declared_label": null,
+        "inventory_seal": "ltdinv:5ac8aec91cb2cc603b57e608b7c17c36499ee04787496e8e015dfb5e5a4e9abf"
+      },
+      "namespaces": [
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-plugin-a",
+          "namespace_kind": "plugin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:086f4b2e589ba027551736cde6a3ed6bc6bdc4a3d01df5391dfe74e32ee2bd9f"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-builtin",
+          "namespace_kind": "builtin",
+          "namespace_state": "populated",
+          "declared_tool_count": 1,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:90e9616a2045dbe32a25d898874540172784a8115722d42f4ae8ba40cad8c06b"
+        },
+        {
+          "schema": "compose_core.ltd_namespace/1",
+          "namespace_id": "ns-empty",
+          "namespace_kind": "workspace",
+          "namespace_state": "declared_empty",
+          "declared_tool_count": 0,
+          "is_known": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "namespace_seal": "ltdns:ae428a941cde3a0cbbea28139893acd0ca66ce74d5360f4e92ef74d510705a38"
+        }
+      ],
+      "tools": [
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "tool_kind": "plugin_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:8b3e7f1236d63c30b836e2a92ffc10466aa99163f26598bacb588780bdfece23",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:122413910bbba98e8b20da415c78adfd4e5569fd1b49091d128e9af5d6a8ad54"
+        },
+        {
+          "schema": "compose_core.ltd_tool/1",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "tool_kind": "read_tool",
+          "tool_version": "1.0.0",
+          "schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "params": {
+            "query": "str"
+          },
+          "effect_level": "read",
+          "return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "disclosure_state": "described",
+          "visibility": "accessible",
+          "error_class": null,
+          "error_message": null,
+          "completeness_claimed_over_subset": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "tool_seal": "ltdtl:3ffb51eaacf48801e2fef31a7c670609fc5afe7af93a0eb10da2d281ac5a7ca0"
+        }
+      ],
+      "describes": [
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:6d749f6d23f2871fcb64b29c68833080ce6d824b9ad25de330d1b881fee49499",
+          "described_params": {
+            "query": "int"
+          },
+          "described_effect_level": "admin",
+          "described_return_shape_digest": "sha256:7d82ed1bb301c68eb5ae7ebc90609be81ae24a33426737a439d34e0f7fda93db",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:d226fde6a9d57882b4a4cd2aa0127ff51dc91ed9ba5b77167bee2f784d0d47cb"
+        },
+        {
+          "schema": "compose_core.ltd_describe/1",
+          "describe_id": "dsc-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "described_tool_version": "1.0.0",
+          "described_schema_digest": "sha256:c19327c24749944f9be29e82fcb8df8b3799e885948c825efd631d94ae0eeda4",
+          "described_params": {
+            "query": "str"
+          },
+          "described_effect_level": "read",
+          "described_return_shape_digest": "sha256:27081c5a8b8968551a043f58036099e69a4d1762d3c2fb97d40515d4c50aa030",
+          "described_at_utc": "2026-12-30T10:00:00Z",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "describe_seal": "ltddsc:afa89a3e161a585725b8deec9c8e3ecfc9f0bac68f1ba7af43500b27f4916578"
+        }
+      ],
+      "docs": [
+        {
+          "schema": "compose_core.ltd_doc/1",
+          "doc_id": "doc-1",
+          "plugin_id": "plugin-a",
+          "namespace_id": "ns-plugin-a",
+          "tool_id": "tool-1",
+          "doc_kind": "plugin_doc",
+          "doc_version": "1.0.0",
+          "doc_digest": "sha256:fa748b0b79e59bd754e32a01106d3c2a1d9d23c8b360671f48eaf75c22ad9b12",
+          "read_at_utc": "2026-12-30T10:15:00Z",
+          "claimed_params": {
+            "query": "str"
+          },
+          "claimed_effect_level": "read",
+          "claimed_current": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "doc_seal": "ltddoc:0e84775456f2bfd8f02a3c23527175f9d3df134add807f7a1cadedb3ae4635bf"
+        }
+      ],
+      "uses": [
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-1",
+          "tool_id": "tool-1",
+          "namespace_id": "ns-plugin-a",
+          "plugin_id": "plugin-a",
+          "use_kind": "call",
+          "describe_id": "dsc-1",
+          "doc_id": "doc-1",
+          "plugin_version_at_use": "1.0.0",
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": true,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:cbeb7c33c94e47899c8989b8b4ca41e8d5d88a8b939907efd3e62470e45c4cb6"
+        },
+        {
+          "schema": "compose_core.ltd_use/1",
+          "use_id": "use-2",
+          "tool_id": "tool-2",
+          "namespace_id": "ns-builtin",
+          "plugin_id": null,
+          "use_kind": "call",
+          "describe_id": "dsc-2",
+          "doc_id": null,
+          "plugin_version_at_use": null,
+          "used_at_utc": "2026-12-30T10:30:00Z",
+          "relied_on_describe": true,
+          "relied_on_doc": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "use_seal": "ltduse:4fe25dd999afd49c2240271504c05d84f3aca69a7c8d1eb228f718c4894305c3"
+        }
+      ],
+      "savings": [
+        {
+          "schema": "compose_core.ltd_saving/1",
+          "saving_id": "sav-1",
+          "tool_id": null,
+          "namespace_id": null,
+          "saving_scope": "bounded_case",
+          "baseline_full_schema_tokens": 1200,
+          "lazy_stub_tokens": 150,
+          "describe_overhead_tokens": 200,
+          "doc_read_overhead_tokens": 150,
+          "claimed_gross_saving_tokens": 1050,
+          "claimed_net_saving_tokens": 1050,
+          "presented_as_net": true,
+          "presented_as_fleet_saving": false,
+          "fleet_id": "fleet-a",
+          "surface": "portal_hub",
+          "recorded_at_utc": "2026-12-30T11:55:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "saving_seal": "ltdsav:59030d8bb82213809fb2f1abc68a30fe139462e5a3870b63ae4dc4fb54ff2c68"
+        }
+      ],
+      "policy": null,
+      "declared_label": "verified",
+      "declared_scope": "bounded_case"
+    }
+  ]
+}

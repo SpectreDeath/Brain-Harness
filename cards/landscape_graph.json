@@ -2479,7 +2479,8 @@
         "durable-turn-ledger",
         "place-inheritance",
         "multiplayer-convergence",
-        "invite-link-principal"
+        "invite-link-principal",
+        "lazy-tool-disclosure"
       ],
       "domain_tags": [
         "portal",
@@ -9569,6 +9570,17 @@
       "recipe_id": "ladder_rung_honesty_kg_chain",
       "path": "recipes/ladder_rung_honesty_kg_chain.json",
       "description": "Evaluate offline Onto #3 ladder rung honesty (glossary to taxonomy to ontology to KG to guardrail, rules-only malformed refusal, demotion and stale higher-rung label blocking, 8-inventory reconciliation, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "lazy_tool_disclosure_kg_chain",
+      "path": "recipes/lazy_tool_disclosure_kg_chain.json",
+      "description": "Evaluate offline PiRoam #8 lazy code-mode tool disclosure and doc-before-use drift (disclosure, namespace, describe-fidelity, doc-before-use, and net-saving denominators, existence-hiding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16805,5 +16817,5 @@
       }
     }
   ],
-  "landscape_sha256": "3facfc514d2981165aff322b0983077b68e3d6112fc8de3658550f0a65410a03"
+  "landscape_sha256": "20dde1b9fa384e93fd360a02c7f0f998a953e19717a86cc2cb7bf1df7069ca42"
 }

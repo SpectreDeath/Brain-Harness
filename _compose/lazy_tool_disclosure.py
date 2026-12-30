@@ -2655,7 +2655,6 @@ def evaluate_lazy_tool_disclosure(
         "savings_zero_net": sv_zero,
         "savings_negative_net": sv_neg,
         "savings_unknown": sv_unk,
-        "total_net_saving_tokens": tot_net,
         "boundary_events_count": len(boundary_events),
         "disclosure_violations_count": len(disclosure_violations),
         "describe_violations_count": len(describe_violations),
@@ -2762,7 +2761,6 @@ _REQUIRED_REPORT_COUNT_KEYS: frozenset[str] = frozenset(
         "savings_zero_net",
         "savings_negative_net",
         "savings_unknown",
-        "total_net_saving_tokens",
         "boundary_events_count",
         "disclosure_violations_count",
         "describe_violations_count",
@@ -2891,14 +2889,20 @@ def _cross_check_report_verdict_and_shape(report: Mapping[str, Any]) -> None:
         if isinstance(sd, Mapping):
             net_tot = sd.get("total_net_saving_tokens")
             complete_preds.append(("net_saving_positive_when_complete", type(net_tot) is int and net_tot > 0))
-    # Cross-check pooled net saving total against counts regardless of verdict
+    # Cross-check signed net saving total directly against per-record saving_records
     counts = report.get("counts")
     sd_any = report.get("saving_denominator")
-    if isinstance(counts, Mapping) and isinstance(sd_any, Mapping):
-        if counts.get("total_net_saving_tokens") != sd_any.get("total_net_saving_tokens"):
+    sv_recs = report.get("saving_records")
+    if isinstance(sd_any, Mapping) and isinstance(sv_recs, list):
+        re_net = 0
+        for rec in sv_recs:
+            if not isinstance(rec, Mapping) or type(rec.get("derived_net_saving_tokens")) is not int:
+                raise LazyToolDisclosureFailure("malformed_report", "saving_records entry missing strict int derived_net_saving_tokens")
+            re_net += rec["derived_net_saving_tokens"]
+        if type(sd_any.get("total_net_saving_tokens")) is not int or sd_any.get("total_net_saving_tokens") != re_net:
             raise LazyToolDisclosureFailure(
                 "verdict_shape_mismatch",
-                "counts.total_net_saving_tokens disagrees with saving_denominator.total_net_saving_tokens",
+                "saving_denominator.total_net_saving_tokens disagrees with sum of saving_records",
             )
     if isinstance(report.get("hidden_or_missing_tools_count"), int) and isinstance(counts, Mapping):
         if report.get("hidden_or_missing_tools_count") != counts.get("hidden_or_missing_tools_count"):
@@ -3207,12 +3211,12 @@ def project_to_model_gateway(
         "tools_undisclosed_declared": report["counts"]["tools_undisclosed_declared"],
         "describes_drifted": report["counts"]["describes_drifted"],
         "docs_unread": report["counts"]["docs_unread"],
-        "total_net_saving_tokens": report["counts"]["total_net_saving_tokens"],
+        "total_net_saving_tokens": report["saving_denominator"]["total_net_saving_tokens"],
         "allow_lazy_disclosure_pass": (
             report["verdict"] == VERDICT_COMPLETE
             and report["counts"]["describes_drifted"] == 0
             and report["counts"]["docs_unread"] == 0
-            and report["counts"]["total_net_saving_tokens"] > 0
+            and report["saving_denominator"]["total_net_saving_tokens"] > 0
         ),
         "report_seal": ver["report_seal"],
     }

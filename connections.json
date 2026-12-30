@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 135,
+  "connection_count": 136,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1443,6 +1443,17 @@
       "description": "Offline generic synthetic fixture for PiRoam #7 invite-link bearer principal lifecycle and facilitator transit.",
       "expected_sha256": "72de5d28c859a7742325baef342e90090c4c8a16684ebc525a5c305da4c39c41",
       "bound_at_utc": "2026-12-30T20:50:00Z"
+    },
+    {
+      "name": "portal-hub-lazy-tool-disclosure-manifest-json",
+      "ref": "conn:portal-hub-lazy-tool-disclosure-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/lazy_tool_disclosure_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for PiRoam #8 lazy code-mode tool disclosure and doc-before-use drift.",
+      "expected_sha256": "833963e833f8abaae3f0781e54d3f3498e9b95bef1e2553d02171070e6a1509a",
+      "bound_at_utc": "2026-12-30T21:15:00Z"
     }
   ]
 }
