@@ -1568,10 +1568,18 @@ def _decode_single_round(base: str) -> tuple[list[str], bool, bool]:
         has_lower = any("a" <= ch <= "z" for ch in blob)
         has_digit = any("0" <= ch <= "9" for ch in blob)
         looks_like_path = ("/" in blob and "=" not in blob and "+" not in blob)
+        looks_like_hyphen_id = bool(re.match(r"^[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)+$", blob)) and ("=" not in blob)
         explicit_b64 = (
             ("=" in blob and len(blob) % 4 == 0)
             or ("+" in blob and (has_upper or has_digit) and (has_lower or has_digit))
-            or (len(blob) >= 12 and has_upper and has_lower and has_digit and not looks_like_path)
+            or (
+                len(blob) >= 16
+                and has_upper
+                and has_lower
+                and has_digit
+                and not looks_like_path
+                and not looks_like_hyphen_id
+            )
         )
         for decoder in (base64.b64decode, base64.urlsafe_b64decode):
             try:

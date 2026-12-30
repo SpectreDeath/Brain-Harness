@@ -3442,6 +3442,19 @@ def _scan_arbitrary_string_value(
         elif any(tok in _HEDGE_WORDS_STRICT for tok in re.findall(r"[a-z]+", s.lower()) if tok not in allow_domain_words):
             findings.append(RecordBindingFinding("polarity", "unknown", collection, rec_id, k, "field_modifier:hedge_or_privative_token"))
         elif not _URL_SCHEME_RE.match(s):
+            # Truncated lowercase hex digests on *_sha256/*_hash/*_digest/*_seal fields
+            # (non-printable raw digest bytes, never hex-encoded ASCII prose) are valid.
+            if kl.endswith(("_digest", "_hash", "_sha256", "_seal")) and re.match(r"^(?:[a-z][a-z0-9_]*:)?[0-9a-f]{12,64}$", s):
+                hex_part = s.split(":", 1)[-1]
+                is_ascii_prose = False
+                if len(hex_part) % 2 == 0:
+                    try:
+                        dec_h = bytes.fromhex(hex_part).decode("utf-8", errors="strict")
+                        is_ascii_prose = all(32 <= ord(ch) < 127 for ch in dec_h)
+                    except (ValueError, UnicodeDecodeError):
+                        is_ascii_prose = False
+                if not is_ascii_prose:
+                    return
             d_parts, enc_det, unk_det = decode_obfuscated_variants(s)
             if unk_det:
                 findings.append(RecordBindingFinding("identity", "unknown", collection, rec_id, k, "obfuscated_id_field_value"))
