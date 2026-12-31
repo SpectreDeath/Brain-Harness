@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "sealed_model_edit_gate_kg_chain",
+  "description": "Evaluate offline Trend3 #7 sealed-test model-edit gate + restore proof (proposal, sealed, control, and restore denominators, loop-count binding, quantization error reporting, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify sealed-test model-edit gate invariants (pre-grade forecast bound to edit digest by value, sealed commitment before edit, leakage blocking, deterministic code grader rejecting self-grade, random and unrelated controls bound cross-record rejecting passing/wrong-reason controls, exact disk restore proof, exact integer quantization error reporting, loop-count binding, stale prior-model rejection, secret/path demotion, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "sealed-model-edit-gate",
+      "trend3",
+      "sealed-test",
+      "restore-proof",
+      "quantization-error",
+      "loop-count-binding",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-31T14:45:00Z",
+    "last_receipt_id": "compb:40bb994105100ced352de0d430fd64166e09b960f40674d63d2b51c3a9bf2823",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "sealed_model_edit_gate",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "sealed-model-edit-gate",
+        "conn:portal-hub-sealed-model-edit-gate-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "sealed_model_edit_gate_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "sealed-model-edit-gate",
+        "conn:portal-hub-sealed-model-edit-gate-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #7 sealed-test model-edit gate verdicts, all four denominators, quantization error reports, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.sealed_model_edit_gate.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "smeg_triples": {
+          "from": "sealed_model_edit_gate.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #7 sealed-test model-edit gate verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

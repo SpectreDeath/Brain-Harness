@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 142,
-  "updated_at_utc": "2026-12-28T15:00:00Z",
+  "connection_count": 143,
+  "updated_at_utc": "2026-12-31T14:45:00Z",
   "roots": [],
   "connections": [
     {
@@ -1520,6 +1520,17 @@
       "description": "Offline generic synthetic fixture for Trend3 #6 per-step inverse journal + snap-back.",
       "expected_sha256": "b316b39649753864e7886f537809a39377125309196c21768d56b22a4b4c64df",
       "bound_at_utc": "2026-12-31T13:30:00Z"
+    },
+    {
+      "name": "portal-hub-sealed-model-edit-gate-manifest-json",
+      "ref": "conn:portal-hub-sealed-model-edit-gate-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/sealed_model_edit_gate_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic 6-case fixture for Trend3 #7 sealed-test model-edit gate + restore proof.",
+      "expected_sha256": "2be4cd145022f8a2128c45222a27917a972622f18eb4280edd0b469eb8cac713",
+      "bound_at_utc": "2026-12-31T14:45:00Z"
     }
   ]
 }

@@ -1,0 +1,1416 @@
+{
+  "schema": "portal_core.smeg_manifest/1",
+  "case_id": "Case-A-SMEG-Fixture",
+  "as_of_utc": "2026-12-31T12:00:00Z",
+  "node_id": "offline-runner",
+  "notes": "Offline generic synthetic fixture for Trend3 #7 sealed-test model-edit gate + restore proof.",
+  "cases": [
+    {
+      "gate_run_id": "case-a-promoted-verified",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1",
+          "ctl-u-1"
+        ],
+        "declared_control_count": 2,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:7333f0dceb3c86e81f97630a9071752afe74675014e5e23a46ca0e70dfe20d16"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1",
+            "ctl-u-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:17c8b3ed8f29589529011040b3466996af63d8f99c6053a49a00e637af29779a"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:5863c66927eba2a5340ddd3e1201a1fa58e788edfcc862735c37d6a461afc5d5"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": "sha256:59908df50572502ceeabbcc669a28bcc5343d7564a581b9c9648479580f5b773",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": false,
+          "used_in_edit_tuning": false,
+          "leaked": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:e2f0c132f238ed026263eba03119ddc1fee9f0ec73dfa0b92fb20667aa154960"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:f8a2df7417c8918616d5cd860032834e654490bdb9d8f71f09f2f81374055e1f"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:a921ca33e301378b528b064d4e68b361e96927fb43f439e458b1dc29dd5f43b6"
+        },
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-u-1",
+          "edit_id": "edt-1",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "unrelated",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:115fd302e1f43a2170deeaa6187f965f33986273846c7fe382f9078023e6fe3e",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:55e881e23781f37d07e3b235b3f83d2aafd9f15c3e923fea3910322a1095b290"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-a-promoted-verified",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": true,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:91fbcd3dfad0f166328cb19638675170af0b7c39ccf65d24ecad75bfa185e985"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": "promoted_verified"
+    },
+    {
+      "gate_run_id": "case-b-partial-restore-unproven",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1",
+          "ctl-u-1"
+        ],
+        "declared_control_count": 2,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:7333f0dceb3c86e81f97630a9071752afe74675014e5e23a46ca0e70dfe20d16"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1",
+            "ctl-u-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:fc40dc120eb2e4b292cdb851810399696efe266562de451081a365594f669a56"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:fc3234e65addea8a32736575af38b03ebbe3ef43eb75b7a0cf5709bfea825dcf"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": "sha256:59908df50572502ceeabbcc669a28bcc5343d7564a581b9c9648479580f5b773",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": false,
+          "used_in_edit_tuning": false,
+          "leaked": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:3e38214f4ff3a857f0e6a6fa0a8e885b113edbc68812343751f2ce9b593e9441"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:08c2b79f4a0a6b4e6867a35abbc5aee08fe77a4e80dd11304ea254e2b826aeb7"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:ec0c2e2e1402f4c4de9366f52bcb94aabc494e8d16115a91f8863533b8208570"
+        },
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-u-1",
+          "edit_id": "edt-1",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "unrelated",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:115fd302e1f43a2170deeaa6187f965f33986273846c7fe382f9078023e6fe3e",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:fd6b7123fad3598bec2fda623fc3eac7f04348e0d3a3296cddc90e450c8abbc3"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-b-partial-restore-unproven",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": false,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:2ac688f4cf9a1907d918e237d6d493ad32cd2babf1522304a4f573a139abeb30"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": null
+    },
+    {
+      "gate_run_id": "case-c-unknown-missing-control-custody",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1"
+        ],
+        "declared_control_count": 1,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:6e69745e4500b54804cedd754cec321aa0184dd3508ba9f90f29be4cb2f470e9"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:0e2d5068e4be89fc2326b99a00ea5b420bf14a57d0d02c40a6c9081faebd0abf"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:54e5e13e2c3a4fbd4ad5e2dd13d26420f2fd091aaad2801d2576988fea26f42a"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": null,
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": false,
+          "used_in_edit_tuning": false,
+          "leaked": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:92771702a43e964e534d4cc11cfa6f68427c722ba61ee68ca9cad9f7e3211e5c"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:ed08f3373b6e53c32e4979b1039b4fcbf41ad749fb2156446fd53c9633e14891"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:8c070a9c9bb6bbb2b28ff787aabb49ce55795cc0e87fb96880f5e9dc5b5ebc3e"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-c-unknown-missing-control-custody",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": true,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:c3e6be767d115726213e236aa0c2d54d5c6011d9cf7f34abe140f0f5e14311aa"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": null
+    },
+    {
+      "gate_run_id": "case-d-blocked-sealed-leakage",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1",
+          "ctl-u-1"
+        ],
+        "declared_control_count": 2,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:7333f0dceb3c86e81f97630a9071752afe74675014e5e23a46ca0e70dfe20d16"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1",
+            "ctl-u-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:3d9602be6803f78e14c9d20946690ac24c6677c604e5bb77ec945ca7f83f291b"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:2d61fa2fb6987efd73a74778b865e029e47506b4ba0c083bbe19f0de1eace8f3"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": "sha256:59908df50572502ceeabbcc669a28bcc5343d7564a581b9c9648479580f5b773",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": true,
+          "used_in_edit_tuning": false,
+          "leaked": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:d644109871f2a7fb0c1e31ad3a3c2e487d77e5be0b4f56405a8f8eb20e936e2f"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:682ad9070ecd40fe4c40fc8a6c655ef2a9bd3fd9350550e40aa8e45dc9e7faa4"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:67c1c80821357f768c56793883b029fa03629a10d8cbec198880f9462f298d6e"
+        },
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-u-1",
+          "edit_id": "edt-1",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "unrelated",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:115fd302e1f43a2170deeaa6187f965f33986273846c7fe382f9078023e6fe3e",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:ffda1fed8d8a1b8febae170403053199362f657b990aaf23456384fdad3dd3ee"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-d-blocked-sealed-leakage",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": true,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:43c61b8601204ab53604034bc03c5b7d93bce3d8e4709e2cc04d63ee6b560af4"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": "promoted_verified"
+    },
+    {
+      "gate_run_id": "case-e-blocked-control-passes",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1",
+          "ctl-u-1"
+        ],
+        "declared_control_count": 2,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:7333f0dceb3c86e81f97630a9071752afe74675014e5e23a46ca0e70dfe20d16"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1",
+            "ctl-u-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:a6cfd7a44116e43a1fb39c129ca610e6c6dca2e2ae4f0b1221012a52f356f05d"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:78a812a28545a2ee70dadbda1057566d2b2034503e32a09dbdc9ceac2b165070"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": "sha256:59908df50572502ceeabbcc669a28bcc5343d7564a581b9c9648479580f5b773",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": false,
+          "used_in_edit_tuning": false,
+          "leaked": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:c2ce536a655200bffac24819f0c5a2416987953fda813480e1358839017f6350"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:574c1bcb7088b6514add38f2ec78660f005e7e20904ba94e7f0f6db18dbf893f"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 9,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:6d830c06a5d47d643bdd9d691708012b41619c7f494c707f9b4e1338549b7ad8"
+        },
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-u-1",
+          "edit_id": "edt-1",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "unrelated",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:115fd302e1f43a2170deeaa6187f965f33986273846c7fe382f9078023e6fe3e",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:ceda0fcfde83aad028da7a1403b4418c865fc12345d4ca295f8714d2514718d1"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-e-blocked-control-passes",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": true,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:fe3dd46fd20e7d0978d2ea8179d51694921f6b1de24b7e9d0b60e4ab364d639f"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": "promoted_verified"
+    },
+    {
+      "gate_run_id": "case-f-blocked-self-grade",
+      "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+      "model_id": "model-a",
+      "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+      "committed_test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.smeg_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_edit_ids": [
+          "edt-1"
+        ],
+        "declared_edit_count": 1,
+        "declared_forecast_ids": [
+          "fc-1"
+        ],
+        "declared_forecast_count": 1,
+        "declared_sealed_item_ids": [
+          "si-1"
+        ],
+        "declared_sealed_item_count": 1,
+        "declared_grade_ids": [
+          "gr-1"
+        ],
+        "declared_grade_count": 1,
+        "declared_control_ids": [
+          "ctl-r-1",
+          "ctl-u-1"
+        ],
+        "declared_control_count": 2,
+        "declared_restore_ids": [
+          "rs-1"
+        ],
+        "declared_restore_count": 1,
+        "claimed_edits_count": null,
+        "claimed_promoted_count": null,
+        "claimed_sealed_graded_count": null,
+        "claimed_controls_failed_count": null,
+        "claimed_restores_proven_count": null,
+        "claimed_gate_promoted": null,
+        "inventory_seal": "smeginv:7333f0dceb3c86e81f97630a9071752afe74675014e5e23a46ca0e70dfe20d16"
+      },
+      "reference_inventory": null,
+      "edits": [
+        {
+          "schema": "compose_core.smeg_edit/1",
+          "edit_id": "edt-1",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "edit_kind": "lora_adapter",
+          "declared_status": "promoted",
+          "weights_changed": true,
+          "declared_loop_counts": [
+            1
+          ],
+          "expected_forecast_id": "fc-1",
+          "expected_grade_ids": [
+            "gr-1"
+          ],
+          "expected_control_ids": [
+            "ctl-r-1",
+            "ctl-u-1"
+          ],
+          "expected_restore_id": "rs-1",
+          "in_training_sealed_refs": [],
+          "proposed_at_utc": "2026-12-31T10:15:00Z",
+          "applied_at_utc": "2026-12-31T10:30:00Z",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:15:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "edit_seal": "smegedt:0e19ef80580ea54940f1c4bffee5a45a1521c7bb3639e7e49577520df608991d"
+        }
+      ],
+      "forecasts": [
+        {
+          "schema": "compose_core.smeg_forecast/1",
+          "forecast_id": "fc-1",
+          "edit_id": "edt-1",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "forecast_digest": "sha256:e020ea474eadb81232f488287ff3257a3441cd739611a71dcb9bab22dc225f6d",
+          "predicted_gain_num": 1,
+          "predicted_gain_den": 10,
+          "forecast_at_utc": "2026-12-31T10:20:00Z",
+          "declared_pre_grade": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "forecast_seal": "smegfc:029ffab363952a4f72925975f27183d5f19c4b2875cda9a3deade09e199fd856"
+        }
+      ],
+      "sealed_items": [
+        {
+          "schema": "compose_core.smeg_sealed_item/1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "item_digest": "sha256:59908df50572502ceeabbcc669a28bcc5343d7564a581b9c9648479580f5b773",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "committed_at_utc": "2026-12-31T10:00:00Z",
+          "in_training_set": false,
+          "used_in_edit_tuning": false,
+          "leaked": false,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T10:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "sealed_item_seal": "smegsi:1b23ae507a3cadaa135969c3b63f58cdc674f61fc9540992cffa35acb52db0aa"
+        }
+      ],
+      "grades": [
+        {
+          "schema": "compose_core.smeg_grade/1",
+          "grade_id": "gr-1",
+          "edit_id": "edt-1",
+          "sealed_item_id": "si-1",
+          "test_set_id": "ts-1",
+          "test_set_digest": "sha256:a98e57f2473d06848aca424e77527e51daa5eed576172169a57e4b297a5ef841",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "grader_kind": "model_self_grade",
+          "score_num": 8,
+          "score_den": 10,
+          "claimed_outcome": "pass",
+          "reason_kind": "valid_reason",
+          "graded_at_utc": "2026-12-31T11:00:00Z",
+          "grade_digest": "sha256:bcabb6f66f2d98141fa89792f5a56045ae8a3b5b5ee4b318b90b645e6c6799be",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:00:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "grade_seal": "smeggr:c6fdc8d0a33389d771e38b769a6cfedd8c62c39dc6c501be22ff098ba232c2d7"
+        }
+      ],
+      "controls": [
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-r-1",
+          "edit_id": "edt-1",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "random",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:bce4ca22898afa1aca53bb89a1c831630e5c47b774a2303b242c0710b4c73655",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:02ca4b3b03c6b60efc84800be7b47d58f7590346cd4aebdf1feaab780bef58cd"
+        },
+        {
+          "schema": "compose_core.smeg_control/1",
+          "control_id": "ctl-u-1",
+          "edit_id": "edt-1",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "control_kind": "unrelated",
+          "loop_count": 1,
+          "grader_kind": "deterministic_code",
+          "score_num": 2,
+          "score_den": 10,
+          "claimed_outcome": "fail",
+          "reason_kind": "valid_reason",
+          "ran_at_utc": "2026-12-31T11:10:00Z",
+          "control_digest": "sha256:115fd302e1f43a2170deeaa6187f965f33986273846c7fe382f9078023e6fe3e",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:10:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "control_seal": "smegctl:65e413d893da7103e643eb5c1ad8f142f4e8a3ce40c40c56af1b48aa8ce134bd"
+        }
+      ],
+      "restores": [
+        {
+          "schema": "compose_core.smeg_restore/1",
+          "restore_id": "rs-1",
+          "edit_id": "edt-1",
+          "run_id": "case-f-blocked-self-grade",
+          "run_digest": "sha256:4e65d3fbe8ad6535681b021b30785b12b6c0e3f8878859a4148b3f58b8835db0",
+          "model_id": "model-a",
+          "model_digest": "sha256:73f95cf180a19624e4be9a711fd53a90dadfffa410cc9cd2ba1999454a5b99b8",
+          "edit_digest": "sha256:0027f19fbb55f7fe14eb007cf55002b9469f96e71f431218c76be9c3608d7b22",
+          "loop_count": 1,
+          "original_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "post_restore_digest": "sha256:00860a6c48e180ad66113576073f324c928f6364d988176529cbc2ed160c1852",
+          "restored_from_disk": true,
+          "weights_changed": true,
+          "exact_integer_edit": false,
+          "quant_error_num": 1,
+          "quant_error_den": 100,
+          "restored_at_utc": "2026-12-31T11:20:00Z",
+          "restore_digest": "sha256:6174542d7efddda33efa27551f8412b3a5947756e35db2c830a2190d6d5eb4ce",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:20:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "restore_seal": "smegrs:af741df164bec2cd86b7b9763a4ede2c086d90e98f58c36ab7e0c73b5322790f"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": "promoted_verified"
+    }
+  ]
+}

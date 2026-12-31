@@ -2486,7 +2486,8 @@
         "contract-strength-mutation",
         "finding-accuracy-ledger",
         "semantic-wait-executor",
-        "inverse-journal-snapback"
+        "inverse-journal-snapback",
+        "sealed-model-edit-gate"
       ],
       "domain_tags": [
         "portal",
@@ -10080,6 +10081,17 @@
       ]
     },
     {
+      "recipe_id": "sealed_model_edit_gate_kg_chain",
+      "path": "recipes/sealed_model_edit_gate_kg_chain.json",
+      "description": "Evaluate offline Trend3 #7 sealed-test model-edit gate + restore proof (proposal, sealed, control, and restore denominators, loop-count binding, quantization error reporting, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "selector_dialect_migration_kg_chain",
       "path": "recipes/selector_dialect_migration_kg_chain.json",
       "description": "Evaluate offline Dasel #8 selector dialect / version migration honesty (12 reconciled inventories, pinned v2 vs v3 boundary semantics, same-text-different-meaning traps, untranslatable construct blocking, unversioned unknown_dialect honesty, uncertain inference confidence, closed-set record guard, closed-set polarity) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
@@ -16889,5 +16901,5 @@
       }
     }
   ],
-  "landscape_sha256": "45dfe601fac61c5ab9f92aa226f64fcdba9fe7fc9ce0d4f39627b4d541f3d1e1"
+  "landscape_sha256": "3bfaa81b5ac9af4cc207592e19133b7f0974192ebf0cba8404718d142c9f65bc"
 }
