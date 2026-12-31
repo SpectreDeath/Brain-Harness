@@ -929,3 +929,113 @@ def test_completion_residuals_1_to_8() -> None:
     src_wc["policy"] = {"schema": tse.POLICY_SCHEMA, "max_specialist_cost_microunits": 99999}
     with pytest.raises(tse.TinySpecialistExtractorFailure):
         tse.evaluate_tiny_specialist_extractor(**src_wc)
+
+
+def test_fold2_header_raw_value_and_cost_ceiling_declared_at() -> None:
+    # 1) Header-cell raw_value unbound (third leg of three-way binding)
+    # 1a. Mismatched raw_value ('Quantity') with key='Amount', col='col-amt' -> BLOCKED
+    src_hrv = _base_extracted_source()
+    src_hrv["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value="Quantity", role="header", hkey="Amount", ccol_id="col-amt")
+    rep_hrv = tse.evaluate_tiny_specialist_extractor(**src_hrv)
+    assert rep_hrv["verdict"] == tse.VERDICT_BLOCKED
+    assert any("header_cell_raw_value_mismatch_key" in r for r in rep_hrv["role_violations"])
+
+    # 1b. Empty / whitespace-only raw_value -> BLOCKED
+    for empty_rv in ("", "   "):
+        src_emp = _base_extracted_source()
+        src_emp["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value=empty_rv, role="header", hkey="Amount", ccol_id="col-amt")
+        rep_emp = tse.evaluate_tiny_specialist_extractor(**src_emp)
+        assert rep_emp["verdict"] == tse.VERDICT_BLOCKED
+        assert any("header_cell_empty_raw_value" in r for r in rep_emp["role_violations"])
+
+    # 1c. Encoded raw_value (base64 / URL / letter-spaced) -> BLOCKED
+    for enc_rv in ("UXVhbnRpdHk=", "Quantity%20", "A m o u n t"):
+        src_enc = _base_extracted_source()
+        src_enc["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value=enc_rv, role="header", hkey="Amount", ccol_id="col-amt")
+        rep_enc = tse.evaluate_tiny_specialist_extractor(**src_enc)
+        assert rep_enc["verdict"] == tse.VERDICT_BLOCKED, enc_rv
+
+    # 1d. Case/padding mismatch without declared normalization -> BLOCKED; with declared casefold_ws -> EXTRACTED
+    src_pad = _base_extracted_source()
+    src_pad["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value=" amount ", role="header", hkey="Amount", ccol_id="col-amt", nrule="none")
+    assert tse.evaluate_tiny_specialist_extractor(**src_pad)["verdict"] == tse.VERDICT_BLOCKED
+
+    src_pad_ok = _base_extracted_source()
+    src_pad_ok["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value=" amount ", role="header", hkey="Amount", ccol_id="col-amt", nrule="casefold_ws")
+    assert tse.evaluate_tiny_specialist_extractor(**src_pad_ok)["verdict"] == tse.VERDICT_EXTRACTED
+
+    # 1e. Missing header cell / section cell presented as column header -> BLOCKED
+    src_sec = _base_extracted_source()
+    src_sec["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value="Amount", role="section", hkey="Amount", ccol_id="col-amt")
+    rep_sec = tse.evaluate_tiny_specialist_extractor(**src_sec)
+    assert rep_sec["verdict"] == tse.VERDICT_BLOCKED
+    assert any("field_missing_bound_header_cell" in r for r in rep_sec["role_violations"])
+
+    # 1f. Duplicate header cells for one column with contradictory raw values -> BLOCKED
+    src_dupr = _base_extracted_source()
+    src_dupr["cells"].append(_mk_cell("cell-h2-bad", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value="Quantity", role="header", hkey="Amount", ccol_id="col-amt"))
+    src_dupr["tables"][0] = _mk_table(ecids=["cell-h1", "cell-h2", "cell-h2-bad", "cell-d1", "cell-t1"], decl_cell_cnt=5)
+    _re_inv(src_dupr)
+    rep_dupr = tse.evaluate_tiny_specialist_extractor(**src_dupr)
+    assert rep_dupr["verdict"] == tse.VERDICT_BLOCKED
+    assert any("contradictory_header_raw_values" in r for r in rep_dupr["role_violations"])
+
+    # 2) Cost-ceiling declaration time absent / ambiguous / post-hoc / widened / wrong-type
+    # 2a. Absent timestamp beside specialist-cost claim -> UNKNOWN (never extracted_verified)
+    src_nt = _base_extracted_source()
+    src_nt["declared_label"] = None
+    src_nt["declared_mode"] = None
+    src_nt["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at=None)
+    rep_nt = tse.evaluate_tiny_specialist_extractor(**src_nt)
+    assert rep_nt["verdict"] == tse.VERDICT_UNKNOWN
+    assert any("specialist_missing_cost_ceiling_declared_at" in r for r in rep_nt["reasons"])
+
+    # 2b. Declaration time equal to extraction end -> UNKNOWN (never assumed pre-declared)
+    src_eq = _base_extracted_source()
+    src_eq["declared_label"] = None
+    src_eq["declared_mode"] = None
+    src_eq["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at=T_REC)
+    rep_eq = tse.evaluate_tiny_specialist_extractor(**src_eq)
+    assert rep_eq["verdict"] == tse.VERDICT_UNKNOWN
+    assert any("specialist_cost_ceiling_declared_at_extraction_end" in r for r in rep_eq["reasons"])
+
+    # 2c. Declaration time after extraction end / after table -> BLOCKED
+    src_after = _base_extracted_source()
+    src_after["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at="2026-12-31T11:30:00Z")
+    assert tse.evaluate_tiny_specialist_extractor(**src_after)["verdict"] == tse.VERDICT_BLOCKED
+
+    # 2d. Wrong-type / epoch / non-UTC offset timestamp -> raises TinySpecialistExtractorFailure
+    for bad_ts in (1735639200, "2026-12-31T10:00:00+05:00", "not-a-timestamp", True):
+        src_bt = _base_extracted_source()
+        src_bt["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at=bad_ts)  # type: ignore[arg-type]
+        with pytest.raises(tse.TinySpecialistExtractorFailure):
+            tse.evaluate_tiny_specialist_extractor(**src_bt)
+
+    # 2e. Equivalent UTC encoding (+00:00 vs Z) preserves verdict & count
+    src_eq_fmt = _base_extracted_source()
+    src_eq_fmt["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at="2026-12-31T10:00:00+00:00")
+    assert tse.evaluate_tiny_specialist_extractor(**src_eq_fmt)["verdict"] == tse.VERDICT_EXTRACTED
+
+    # 2f. Duplicate accounting ceiling records with pre- and post-declaration widened ceiling -> BLOCKED
+    src_wdup = _base_extracted_source()
+    src_wdup["accounting"].append(_mk_acc("acc-1-wide", "tbl-1", cost=5, cost_ceil=90, cost_ceil_at="2026-12-31T10:30:00Z"))
+    _re_inv(src_wdup)
+    rep_wdup = tse.evaluate_tiny_specialist_extractor(**src_wdup)
+    assert rep_wdup["verdict"] == tse.VERDICT_BLOCKED
+    assert any("cost_ceiling_widened_post_hoc" in r for r in rep_wdup["accounting_violations"])
+    assert any("contradictory_cost_ceiling_records" in r for r in rep_wdup["contradictions"])
+
+    # 2g. Honest non-specialist/mixed extraction without ceiling still passes as mixed_extraction
+    src_mix = _base_extracted_source()
+    src_mix["declared_label"] = None
+    src_mix["declared_mode"] = "mixed"
+    src_mix["tables"].append(_mk_table("tbl-2", row_cnt=2, col_cnt=1, declared_sparse=False, ecids=["cell-t2-h", "cell-t2-d"], efids=[], eaid="acc-2", decl_cell_cnt=2))
+    src_mix["cells"].extend([
+        _mk_cell("cell-t2-h", "tbl-2", 0, 0, span_start=100, span_end=110, raw_value="Note", role="header", hkey="Note", model_dig=DIG_OTHER),
+        _mk_cell("cell-t2-d", "tbl-2", 1, 0, span_start=111, span_end=120, raw_value="ok", role="data", model_dig=DIG_OTHER),
+    ])
+    src_mix["accounting"].append(_mk_acc("acc-2", "tbl-2", ekind="llm_fallback", cekind="llm_fallback", model_id="llm-fb-1", model_dig=DIG_OTHER, llm_fb=True, toks=50, cost_ceil=None, cost_ceil_at=None))
+    _re_inv(src_mix)
+    rep_mix = tse.evaluate_tiny_specialist_extractor(**src_mix)
+    assert rep_mix["verdict"] == tse.VERDICT_MIXED
+    assert rep_mix["derived_mode"] == "mixed"

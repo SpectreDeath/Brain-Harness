@@ -2028,8 +2028,9 @@ def evaluate_tiny_specialist_extractor(
             if cek is not None and cek != "tiny_specialist":
                 contradictions.append(f"accounting_claimed_kind_mismatch:{aid}")
                 spec_bad = True
-            # Cost ceiling check (#8)
+            # Cost ceiling check (#8 + fold2 #2: declaration timestamp required & strictly pre-extraction)
             cost_ceil = ac["declared_cost_ceiling_microunits"]
+            ceil_dt = ac["cost_ceiling_declared_at_utc"]
             if cost_ceil is None:
                 unknown_reasons.append(f"specialist_missing_cost_ceiling:{aid}")
                 spec_unk = True
@@ -2037,10 +2038,27 @@ def evaluate_tiny_specialist_extractor(
                 if cost_ceil > max_spec_cost:
                     accounting_violations.append(f"specialist_cost_ceiling_exceeds_policy:{aid}")
                     spec_bad = True
-                if ac["cost_ceiling_declared_at_utc"] is not None and ac["cost_ceiling_declared_at_utc"] > ac["recorded_at_utc"]:
-                    accounting_violations.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
-                    contradictions.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
-                    spec_bad = True
+                if ceil_dt is None:
+                    unknown_reasons.append(f"specialist_missing_cost_ceiling_declared_at:{aid}")
+                    spec_unk = True
+                else:
+                    if as_of_dt is not None and ceil_dt > as_of_dt:
+                        stale_records.append(f"future_cost_ceiling_declared_at:{aid}")
+                        spec_bad = True
+                    if window_anchor_dt is not None and (window_anchor_dt - ceil_dt).total_seconds() > max_age_sec:
+                        stale_records.append(f"stale_ancient_cost_ceiling_declared_at:{aid}")
+                        spec_bad = True
+                    if ceil_dt > ac["recorded_at_utc"]:
+                        accounting_violations.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
+                        contradictions.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
+                        spec_bad = True
+                    elif ceil_dt == ac["recorded_at_utc"]:
+                        unknown_reasons.append(f"specialist_cost_ceiling_declared_at_extraction_end:{aid}")
+                        spec_unk = True
+                    if ceil_dt > tb["recorded_at_utc"]:
+                        accounting_violations.append(f"specialist_cost_ceiling_declared_after_table:{aid}")
+                        contradictions.append(f"specialist_cost_ceiling_declared_after_table:{aid}")
+                        spec_bad = True
                 if ac["cost_microunits"] > cost_ceil:
                     accounting_violations.append(f"specialist_cost_exceeds_ceiling:{aid}")
                     contradictions.append(f"specialist_cost_exceeds_ceiling:{aid}")
@@ -2079,6 +2097,19 @@ def evaluate_tiny_specialist_extractor(
     for tcid, acs in sorted(acc_by_table.items()):
         if len(acs) > 1:
             contradictions.append(f"multiple_accounting_records_for_table:{tcid}")
+            ceils = {a["declared_cost_ceiling_microunits"] for a in acs if a["declared_cost_ceiling_microunits"] is not None}
+            ceil_dts = {a["cost_ceiling_declared_at_utc"] for a in acs if a["cost_ceiling_declared_at_utc"] is not None}
+            if len(ceils) > 1 or len(ceil_dts) > 1:
+                contradictions.append(f"contradictory_cost_ceiling_records:{tcid}")
+                accounting_violations.append(f"contradictory_cost_ceiling_records:{tcid}")
+            dated = sorted(
+                (a["cost_ceiling_declared_at_utc"], a["declared_cost_ceiling_microunits"])
+                for a in acs
+                if a["cost_ceiling_declared_at_utc"] is not None and a["declared_cost_ceiling_microunits"] is not None
+            )
+            if len(dated) >= 2 and dated[-1][1] > dated[0][1]:
+                accounting_violations.append(f"cost_ceiling_widened_post_hoc:{tcid}")
+                contradictions.append(f"cost_ceiling_widened_post_hoc:{tcid}")
 
     accounting_denominator = {
         "accounting_total": len(norm_accs),
@@ -2209,12 +2240,24 @@ def evaluate_tiny_specialist_extractor(
             role_violations.append(f"cell_model_digest_mismatch_specialist:{cid}")
             role_bad = True
 
-        # Track header cells for duplicate / alias reconciliation
-        if r == "header" and cl["header_key"] is not None:
-            nhk = _norm_token(cl["header_key"])
-            header_keys_by_table.setdefault(tcid, {}).setdefault(nhk, []).append(cl)
-            if cl["canonical_column_canon"] is not None:
-                canon_cols_by_table.setdefault(tcid, {}).setdefault(cl["canonical_column_canon"], []).append(cl)
+        # Track header cells for duplicate / alias / raw-value reconciliation (fold2 #1)
+        if r == "header":
+            h_raw = cl["raw_value"]
+            if not h_raw.strip():
+                role_violations.append(f"header_cell_empty_raw_value:{cid}")
+                contradictions.append(f"header_cell_empty_raw_value:{cid}")
+                role_bad = True
+            else:
+                _hvars, _hsaw_enc, _hunk_obf = decode_obfuscated_variants(h_raw)
+                if _hsaw_enc or _hunk_obf:
+                    role_violations.append(f"header_cell_encoded_raw_value:{cid}")
+                    contradictions.append(f"header_cell_encoded_raw_value:{cid}")
+                    role_bad = True
+            if cl["header_key"] is not None:
+                nhk = _norm_token(cl["header_key"])
+                header_keys_by_table.setdefault(tcid, {}).setdefault(nhk, []).append(cl)
+                if cl["canonical_column_canon"] is not None:
+                    canon_cols_by_table.setdefault(tcid, {}).setdefault(cl["canonical_column_canon"], []).append(cl)
 
         if not cl["classified"]:
             cell_unclassified += 1
@@ -2264,6 +2307,39 @@ def evaluate_tiny_specialist_extractor(
                 if not all_disambig:
                     contradictions.append(f"contradictory_header_alias_duplicate:{tcid}:{ccol}")
                     role_violations.append(f"contradictory_header_alias_duplicate:{tcid}:{ccol}")
+            # Fold2 #1: verify raw_value consistency per column and against header_key
+            raw_vals_by_col: dict[int, set[str]] = {}
+            for h in hcells:
+                rv_cmp = h["raw_value"] if h["normalization_rule"] == "none" else _apply_normalization(h["raw_value"], h["normalization_rule"])
+                raw_vals_by_col.setdefault(h["col_idx"], set()).add(rv_cmp)
+            for col_i, rvs in sorted(raw_vals_by_col.items()):
+                if len(rvs) > 1:
+                    role_violations.append(f"contradictory_header_raw_values:{tcid}:c{col_i}")
+                    contradictions.append(f"contradictory_header_raw_values:{tcid}:c{col_i}")
+            # Each column must have at least one header cell whose raw_value agrees with its header_key
+            # (under its declared normalization rule); alias cells sharing that same raw_value are valid.
+            for col_i in sorted(distinct_cols):
+                col_hdrs = [h for h in hcells if h["col_idx"] == col_i]
+                matching_primary = [
+                    h for h in col_hdrs
+                    if h["header_key"] is not None
+                    and h["raw_value"].strip()
+                    and (
+                        h["raw_value"] == h["header_key"]
+                        if h["normalization_rule"] == "none"
+                        else _apply_normalization(h["raw_value"], h["normalization_rule"])
+                        == _apply_normalization(h["header_key"], h["normalization_rule"])
+                    )
+                ]
+                if not matching_primary:
+                    for h in col_hdrs:
+                        cid_h = h["cell_id"]
+                        role_violations.append(f"header_cell_raw_value_mismatch_key:{cid_h}")
+                        contradictions.append(f"header_cell_raw_value_mismatch_key:{cid_h}")
+                        if cell_status_by_canon.get(h["canon_id"]) == "classified":
+                            cell_status_by_canon[h["canon_id"]] = "role_contradicted"
+                            cell_classified -= 1
+                            cell_role_contra += 1
 
     # Total-cell sum reconciliation (#1)
     for _tcid, t_cells in sorted(cells_by_table.items()):
@@ -2491,19 +2567,48 @@ def evaluate_tiny_specialist_extractor(
                     contradictions.append(f"field_normalized_value_mismatch:{fid}")
                     fld_val_mis += 1
                     continue
-        # Three-way header_key / canonical_column / header_cell reconciliation (#3)
+        # Three-way header_key / canonical_column / header_cell raw_value reconciliation (#3 + fold2 #1)
         fl_hkey_tok = _norm_token(fl["header_key"])
         fl_ccol = fl["canonical_column_canon"]
+        t_all_hdrs = [c for c in cells_by_table.get(tcid, []) if c["role"] == "header"]
         hdrs_by_col = canon_cols_by_table.get(tcid, {}).get(fl_ccol, []) if fl_ccol is not None else []
         hdrs_by_key = header_keys_by_table.get(tcid, {}).get(fl_hkey_tok, [])
         three_way_bad = False
+        if fl_ccol is not None and not hdrs_by_col:
+            # Missing bound header cell in table enumeration while header claim is made
+            role_violations.append(f"field_missing_bound_header_cell:{fid}")
+            contradictions.append(f"field_missing_bound_header_cell:{fid}")
+            three_way_bad = True
+        elif fl_ccol is None and not [h for h in t_all_hdrs if h["col_idx"] == cl["col_idx"]]:
+            role_violations.append(f"field_missing_bound_header_cell:{fid}")
+            contradictions.append(f"field_missing_bound_header_cell:{fid}")
+            three_way_bad = True
         if fl_ccol is not None and hdrs_by_col:
-            col_key_tokens = {
-                _norm_token(h["header_key"])
+            # Require at least one header cell in hdrs_by_col to be non-empty and match
+            # by raw_value (under declared normalization) OR by a verified alias sharing
+            # the same non-empty raw_value as a primary matching header cell on that column.
+            primary_raws = {
+                (h["col_idx"], h["raw_value"] if h["normalization_rule"] == "none" else _apply_normalization(h["raw_value"], h["normalization_rule"]))
                 for h in hdrs_by_col
                 if h["header_key"] is not None
-            } | {_norm_token(h["raw_value"]) for h in hdrs_by_col}
-            if fl_hkey_tok not in col_key_tokens:
+                and h["raw_value"].strip()
+                and (
+                    h["raw_value"] == h["header_key"]
+                    if h["normalization_rule"] == "none"
+                    else _apply_normalization(h["raw_value"], h["normalization_rule"])
+                    == _apply_normalization(h["header_key"], h["normalization_rule"])
+                )
+            }
+            valid_raw_keys: set[str] = set()
+            for h in hdrs_by_col:
+                if not h["raw_value"].strip():
+                    continue
+                h_rv_cmp = h["raw_value"] if h["normalization_rule"] == "none" else _apply_normalization(h["raw_value"], h["normalization_rule"])
+                if (h["col_idx"], h_rv_cmp) in primary_raws:
+                    valid_raw_keys.add(_norm_token(h["raw_value"]))
+                    if h["header_key"] is not None:
+                        valid_raw_keys.add(_norm_token(h["header_key"]))
+            if fl_hkey_tok not in valid_raw_keys:
                 role_violations.append(f"field_header_key_contradicts_canonical_column:{fid}")
                 contradictions.append(f"field_header_key_contradicts_canonical_column:{fid}")
                 three_way_bad = True
