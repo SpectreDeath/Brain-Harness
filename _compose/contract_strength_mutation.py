@@ -327,7 +327,6 @@ _BOUND_TYPE_NAMES: frozenset[str] = frozenset(
         "array",
         "dict",
         "map",
-        "object",
         "float",
         "number",
         "none",
@@ -348,7 +347,6 @@ _BOUND_TYPE_ALIASES: dict[str, str] = {
     "boolean": "bool",
     "array": "list",
     "map": "dict",
-    "object": "dict",
     "null": "none",
     "number": "float",
 }
@@ -396,8 +394,9 @@ _BOUND_PRED_CALL_RE = re.compile(r"^([a-z_][a-z0-9_]*)\s*\([^()]*\)$", re.IGNORE
 _BOUND_PRED_LEN_RE = re.compile(
     r"^len\s*\(\s*[a-z_][a-z0-9_]*\s*\)\s*(<=|>=|<|>|==|!=)\s*(-?\d+)$", re.IGNORECASE
 )
+_BOUND_VACUOUS_TYPES: frozenset[str] = frozenset({"object", "any", "top", "mixed", "all", "unknown"})
 _BOUND_PRED_CMP_RE = re.compile(
-    r"^[a-z_][a-z0-9_]*\s*(?:(==|!=)\s*[a-z0-9_\"'\-]+|(is\s+not\s+none|is\s+none|in\s+[\{\[][^{}\[\]]+[\}\]]))$",
+    r"^([a-z_][a-z0-9_]*)\s*(?:(==|!=|<=|>=|<|>)\s*([a-z0-9_\"'\-]+)|(is\s+not\s+none|is\s+none|in\s+[\{\[][^{}\[\]]+[\}\]]))$",
     re.IGNORECASE,
 )
 
@@ -911,16 +910,18 @@ def _parse_bound_spec(raw: str | None) -> tuple[str | None, str | None, str]:
     # 2) Purity bounds
     if _BOUND_PURITY_EXACT_RE.match(s) or _norm_token(s) in _BOUND_PURITY_TOKENS:
         return "purity", "purity:pure", "valid"
-    # 3) Type bounds
+    # 3) Type bounds (reject vacuous top types before aliasing!)
     for pat in (_BOUND_TYPE_PREFIX_RE, _BOUND_TYPE_ISINSTANCE_RE, _BOUND_TYPE_ANNOT_RE):
         m = pat.match(s)
         if m:
-            tname = _norm_token(m.group(1))
-            tname = _BOUND_TYPE_ALIASES.get(tname, tname)
+            raw_tname = _norm_token(m.group(1))
+            if raw_tname in _BOUND_VACUOUS_TYPES:
+                return None, None, "invalid"
+            tname = _BOUND_TYPE_ALIASES.get(raw_tname, raw_tname)
             if tname in _BOUND_TYPE_NAMES:
                 return "type", f"type:{tname}", "valid"
             return None, None, "invalid"
-    # 4) Predicate bounds
+    # 4) Predicate bounds (exclude vacuous / unsatisfiable tautologies)
     m = _BOUND_PRED_PREFIX_RE.match(s)
     if m:
         pname = _norm_token(m.group(1))
@@ -935,8 +936,17 @@ def _parse_bound_spec(raw: str | None) -> tuple[str | None, str | None, str]:
         return None, None, "invalid"
     m = _BOUND_PRED_LEN_RE.match(s)
     if m:
-        return "predicate", f"predicate:len{m.group(1)}{int(m.group(2))}", "valid"
-    if _BOUND_PRED_CMP_RE.match(s):
+        op, num = m.group(1), int(m.group(2))
+        if (op == ">=" and num <= 0) or (op == ">" and num < 0) or (op == "!=" and num < 0):
+            return None, None, "invalid"
+        if (op == "<" and num <= 0) or (op == "<=" and num < 0) or (op == "==" and num < 0):
+            return None, None, "invalid"
+        return "predicate", f"predicate:len{op}{num}", "valid"
+    m = _BOUND_PRED_CMP_RE.match(s)
+    if m:
+        lhs, op, rhs = m.group(1), m.group(2), m.group(3)
+        if op is not None and rhs is not None and lhs.lower() == rhs.lower():
+            return None, None, "invalid"
         norm_cmp = re.sub(r"\s+", " ", s.lower())
         return "predicate", f"predicate:{norm_cmp}", "valid"
     return None, None, "invalid"
@@ -1794,7 +1804,11 @@ def evaluate_contract_strength_mutation(
             ghost_records.append(f"ghost_control_contract:{ctid}")
             raw_ctls.append({**ct, "_derived": "unknown", "_bound": False})
             continue
-        if ct["mutation_canon_id"] is not None and ct["mutation_canon_id"] not in mut_by_canon:
+        if ct["mutation_canon_id"] is None:
+            ghost_records.append(f"unbound_control_mutation:{ctid}")
+            raw_ctls.append({**ct, "_derived": "unknown", "_bound": False})
+            continue
+        if ct["mutation_canon_id"] not in mut_by_canon:
             ghost_records.append(f"ghost_control_mutation:{ctid}")
             raw_ctls.append({**ct, "_derived": "unknown", "_bound": False})
             continue
@@ -2099,6 +2113,8 @@ def evaluate_contract_strength_mutation(
                 partial_reasons.append(f"{pr['perimeter_kind']}_unproved:{pid}")
 
     per_total = len(norm_perims)
+    if whole_scope_claimed and per_total == 0:
+        unknown_reasons.append("zero_perimeter_denominator_under_whole_surface_claim")
     if whole_scope_claimed and (per_unproved > 0 or per_unk > 0):
         perimeter_violations.append("perimeter_incomplete_under_whole_surface_claim")
     perimeter_denominator = {
@@ -2467,6 +2483,13 @@ def verify_report_seal_and_rederive(
     rep_seal = _check_seal(report, "report_seal", compute_report_seal, "report")
 
     try:
+        _per_sec = report.get("perimeter_denominator")
+        _per_total_ok = (
+            isinstance(_per_sec, Mapping)
+            and type(_per_sec.get("perimeter_items_total")) is int
+            and _per_sec["perimeter_items_total"] >= 1
+        )
+        _whole_per_ok = (not _is_whole_scope_claim(report.get("declared_scope"))) or _per_total_ok
         check_verdict_shape(
             report,
             allowed_verdicts=ALLOWED_VERDICTS,
@@ -2528,6 +2551,7 @@ def verify_report_seal_and_rederive(
                     "reasons",
                 }
             ),
+            complete_predicates=(("whole_scope_perimeter_non_empty", _whole_per_ok),),
         )
     except VerdictShapeViolation as exc:
         raise ContractStrengthMutationFailure(exc.code, exc.reason) from exc

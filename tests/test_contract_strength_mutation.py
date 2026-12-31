@@ -667,3 +667,58 @@ def test_item0_residual3_contract_bound_spec_closed_set() -> None:
         rep_ok = csm.evaluate_contract_strength_mutation(**src_ok)
         assert rep_ok["verdict"] == csm.VERDICT_COMPLETE, (ckind, good_bs, rep_ok["reasons"])
         assert rep_ok["contract_denominator"]["proved"] == 1
+
+
+def test_item0_residual5b_tautological_bounds_unbound_control_empty_perimeter() -> None:
+    # Tautological / vacuous bound_spec values must NOT prove a contract
+    for ckind, bad_bs in (
+        ("postcondition", "x==x"),
+        ("precondition", "x == x"),
+        ("invariant", "x <= x"),
+        ("postcondition", "x >= x"),
+        ("postcondition", "x != x"),
+        ("postcondition", "len(x)>=0"),
+        ("postcondition", "len(x) > -1"),
+        ("postcondition", "len(x) < 0"),
+        ("type_bound", "isinstance(x, object)"),
+        ("type_bound", "type:object"),
+        ("type_bound", "type:any"),
+        ("type_bound", "x: object"),
+    ):
+        src = _base_complete_source()
+        src["contracts"][0] = _mk_contract("ctr-1", kind=ckind, bound_spec=bad_bs)
+        rep = csm.evaluate_contract_strength_mutation(**src)
+        assert rep["verdict"] != csm.VERDICT_COMPLETE, (ckind, bad_bs, rep)
+        assert rep["contract_denominator"]["proved"] == 0
+
+    # Control with mutation_id=None -> never complete (unbound control mutation)
+    src_ctl = _base_complete_source()
+    src_ctl["controls"][0] = _mk_control("ctl-1", "ctr-1", "bug-1", mid=None)
+    rep_ctl = csm.evaluate_contract_strength_mutation(**src_ctl)
+    assert rep_ctl["verdict"] != csm.VERDICT_COMPLETE
+    assert rep_ctl["control_denominator"]["unknown"] == 1
+    assert any("unbound_control_mutation:ctl-1" in g for g in rep_ctl["ghost_records"])
+
+    # Empty perimeter_items under whole_surface -> UNKNOWN (zero denominator with whole scope!)
+    src_ep = _base_complete_source()
+    src_ep["perimeter_items"] = []
+    src_ep["declared_scope"] = "whole_surface"
+    src_ep["declared_label"] = None
+    _re_inv(src_ep, scope="whole_surface")
+    rep_ep = csm.evaluate_contract_strength_mutation(**src_ep)
+    assert rep_ep["verdict"] == csm.VERDICT_UNKNOWN
+    assert rep_ep["perimeter_denominator"]["perimeter_items_total"] == 0
+    assert any("zero_perimeter_denominator_under_whole_surface_claim" in r for r in rep_ep["reasons"])
+
+    # Forged resealed empty perimeter under whole_surface rejected by shared verdict_shape_guard
+    forged_ep = dict(rep_ep)
+    forged_ep["verdict"] = csm.VERDICT_COMPLETE
+    forged_ep["strength_phase"] = "reconciled"
+    forged_ep["reasons"] = []
+    forged_ep["report_seal"] = csm.compute_report_seal(forged_ep)
+    with pytest.raises(csm.ContractStrengthMutationFailure):
+        csm.verify_report_seal_and_rederive(forged_ep)
+
+    # Benign controls still complete
+    rep_ok = csm.evaluate_contract_strength_mutation(**_base_complete_source())
+    assert rep_ok["verdict"] == csm.VERDICT_COMPLETE

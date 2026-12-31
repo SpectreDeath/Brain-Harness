@@ -872,3 +872,55 @@ def test_item0_path_and_secret_labels_never_crash_at_any_level(bad_label: str) -
         assert ccc.project_to_portal_hub(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED
         assert ccc.project_to_model_gateway(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED
         assert ccc.project_to_policy_compile(rep, source=src)["verdict"] == ccc.VERDICT_BLOCKED
+
+
+def test_item0_residual4_unbound_write_target() -> None:
+    # Write op with target_source_id=None, claimed fresh + accepted, even WITH base_pack_digest -> BLOCKED!
+    src_null = _base_complete_source()
+    src_null["write_ops"] = [
+        _mk_write("wrt-1", target_src=None, claimed_fresh=True, claimed_accepted=True)
+    ]
+    _re_inv(src_null)
+    rep_null = ccc.evaluate_cited_context_compiler(**src_null)
+    assert rep_null["verdict"] == ccc.VERDICT_BLOCKED
+    assert rep_null["write_denominator"]["fresh_accepted"] == 0
+    assert rep_null["write_denominator"]["unknown"] == 1
+    assert any("unbound_write_target_source:wrt-1" in g for g in rep_null["ghost_records"])
+    assert any("label_only_or_unbound_write_accepted:wrt-1" in v for v in rep_null["write_violations"])
+
+    # Ghost write target -> UNKNOWN (never fresh_accepted)
+    src_ghost = _base_complete_source()
+    src_ghost["write_ops"] = [_mk_write("wrt-1", target_src="src-missing", claimed_fresh=True, claimed_accepted=True)]
+    _re_inv(src_ghost)
+    rep_ghost = ccc.evaluate_cited_context_compiler(**src_ghost)
+    assert rep_ghost["verdict"] != ccc.VERDICT_COMPLETE
+    assert rep_ghost["write_denominator"]["fresh_accepted"] == 0
+    assert rep_ghost["write_denominator"]["unknown"] == 1
+
+    # Benign bound fresh write still completes
+    rep_ok = ccc.evaluate_cited_context_compiler(**_base_complete_source())
+    assert rep_ok["verdict"] == ccc.VERDICT_COMPLETE
+    assert rep_ok["write_denominator"]["fresh_accepted"] == 1
+
+
+def test_item0_residual5a_superseded_fact_citation_presented_as_current() -> None:
+    # fact-1 is superseded by fact-2 via sup-1; citing fact-1 with presented_as_current=True -> BLOCKED!
+    src = _base_complete_source()
+    src["citations"].append(
+        _mk_cit("cit-old", "fact-1", "src-a", span_start=0, span_end=len(SPAN_A1), quoted=SPAN_A1, pres_cur=True)
+    )
+    _re_inv(src)
+    rep = ccc.evaluate_cited_context_compiler(**src)
+    assert rep["verdict"] == ccc.VERDICT_BLOCKED
+    assert rep["citation_denominator"]["superseded_as_current"] >= 1
+    assert any("superseded_fact_cited_as_current:cit-old" in v for v in rep["citation_violations"])
+
+    # Benign citation for superseded fact with presented_as_current=False still completes
+    src_ok = _base_complete_source()
+    src_ok["citations"].append(
+        _mk_cit("cit-old", "fact-1", "src-a", span_start=0, span_end=len(SPAN_A1), quoted=SPAN_A1, pres_cur=False)
+    )
+    _re_inv(src_ok)
+    rep_ok = ccc.evaluate_cited_context_compiler(**src_ok)
+    assert rep_ok["verdict"] == ccc.VERDICT_COMPLETE
+    assert rep_ok["citation_denominator"]["superseded_as_current"] == 0

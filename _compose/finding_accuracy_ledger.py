@@ -459,6 +459,35 @@ _FAL_HEDGE_OR_NEG_TOKENS: frozenset[str] = frozenset(
     }
 )
 
+_FULL_CS_SCOPE_LABELS: frozenset[str] = frozenset(
+    {
+        "full_capture_window",
+        "full_capture",
+        "entire_capture",
+        "entire_capture_window",
+        "whole_capture",
+        "whole_capture_window",
+        "full_window",
+        "all_packets",
+        "complete_capture",
+        "complete_capture_window",
+    }
+)
+_PARTIAL_CS_SCOPE_LABELS: frozenset[str] = frozenset(
+    {
+        "partial_window",
+        "partial_capture",
+        "partial_capture_window",
+        "subset_window",
+        "sampled_window",
+        "sample_window",
+        "limited_window",
+        "window_subset",
+        "bounded_window",
+        "sub_window",
+    }
+)
+
 # ---------------------------------------------------------------------------
 # Policy defaults & floors
 # ---------------------------------------------------------------------------
@@ -1955,14 +1984,37 @@ def evaluate_finding_accuracy_ledger(
         "reconciled": (sig_run + sig_not_run + sig_unk) == sig_total,
     }
 
-    # Check evidence records for unknown kinds and capture binding
+    # Check evidence records uniformly regardless of polarity:
+    # unknown kinds, capture binding, packet span bounds, and finding binding.
+    referenced_ev_cids: set[str] = set()
+    for fnd in norm_fnds:
+        referenced_ev_cids.update(fnd["supporting_evidence_canon"])
+        referenced_ev_cids.update(fnd["contradicting_evidence_canon"])
+    oob_ev_cids: set[str] = set()
     for ev in sorted(norm_ev, key=lambda x: x["canon_id"]):
         if ev["evidence_kind_unknown"]:
             unknown_kinds.append("unknown_evidence_kind")
         if cap_dict is not None and ev["capture_canon_id"] != cap_dict["canon_id"]:
             stale_records.append(f"evidence_capture_mismatch:{ev['evidence_id']}")
-        if ev["finding_canon_id"] is not None and ev["finding_canon_id"] not in fnd_by_canon:
+        if ev["packet_span"] is not None:
+            if cap_dict is None:
+                unknown_reasons.append(f"evidence_span_missing_capture:{ev['evidence_id']}")
+            elif cap_dict["packet_count"] == 0:
+                unknown_reasons.append(f"evidence_span_empty_capture:{ev['evidence_id']}")
+            else:
+                _lo, _hi = ev["packet_span"]
+                if _hi > cap_dict["packet_count"]:
+                    finding_violations.append(f"evidence_span_out_of_capture_bounds:{ev['evidence_id']}")
+                    oob_ev_cids.add(ev["canon_id"])
+        if ev["finding_canon_id"] is None:
+            if ev["canon_id"] not in referenced_ev_cids:
+                ghost_records.append(f"unbound_evidence_finding:{ev['evidence_id']}")
+                if ev["is_contradicting"]:
+                    finding_violations.append(f"unbound_contradicting_evidence:{ev['evidence_id']}")
+        elif ev["finding_canon_id"] not in fnd_by_canon:
             ghost_records.append(f"ghost_evidence_finding:{ev['evidence_id']}")
+            if ev["is_contradicting"]:
+                finding_violations.append(f"ghost_contradicting_evidence:{ev['evidence_id']}")
 
     # ------------------------------------------------------------------
     # 3) Adjudication denominator (symmetric contradiction reconciliation!)
@@ -2229,6 +2281,8 @@ def evaluate_finding_accuracy_ledger(
             if ev_rec is None:
                 ghost_records.append(f"ghost_supporting_evidence:{fid}:{ecid}")
                 ev_binding_err = True
+            elif ecid in oob_ev_cids:
+                ev_binding_err = True
             elif ev_rec["evidence_kind_unknown"]:
                 ev_binding_err = True
             elif ev_rec["is_contradicting"]:
@@ -2244,10 +2298,14 @@ def evaluate_finding_accuracy_ledger(
                 ghost_records.append(f"ghost_contradicting_evidence:{fid}:{ecid}")
                 ev_binding_err = True
             else:
+                if ecid in oob_ev_cids:
+                    ev_binding_err = True
                 has_contradiction = True
         # Also detect any evidence record linked directly to this finding marked is_contradicting
         for ev_rec in norm_ev:
             if ev_rec["finding_canon_id"] == fcid and ev_rec["is_contradicting"]:
+                if ev_rec["canon_id"] in oob_ev_cids:
+                    ev_binding_err = True
                 has_contradiction = True
 
         # Supporting & contradicting overlap
@@ -2255,16 +2313,57 @@ def evaluate_finding_accuracy_ledger(
             contradictions.append(f"evidence_both_supporting_and_contradicting:{fid}")
             ev_binding_err = True
 
-        # Contradicting-evidence search denominator
-        cs_ok = (
-            fnd["contradiction_search_performed"]
-            and bool(fnd["contradiction_search_sources"])
-            and fnd["contradiction_search_scope_packets"] > 0
+        # Contradicting-evidence search denominator reconciled against capture packet count by value
+        cs_pkts = fnd["contradiction_search_scope_packets"]
+        cap_pkts = cap_dict["packet_count"] if cap_dict is not None else None
+        cs_lbl = fnd["contradiction_search_scope_label"]
+        cs_lbl_norm = _norm_token(cs_lbl) if cs_lbl is not None else None
+        cs_claims_full = bool(
+            cs_lbl is not None and (_is_whole_scope_claim(cs_lbl) or cs_lbl_norm in _FULL_CS_SCOPE_LABELS)
         )
-        if not cs_ok:
+        cs_claims_partial = bool(
+            cs_lbl_norm is not None
+            and (
+                cs_lbl_norm in _PARTIAL_CS_SCOPE_LABELS
+                or "partial" in cs_lbl_norm
+                or "subset" in cs_lbl_norm
+                or "sample" in cs_lbl_norm
+            )
+        )
+        cs_partial = False
+        if not fnd["contradiction_search_performed"] or not fnd["contradiction_search_sources"] or cs_pkts == 0:
+            cs_ok = False
             unknown_reasons.append(f"contradiction_search_absent_or_zero_scope:{fid}")
             if fnd["claimed_contradiction_free"]:
                 contradictions.append(f"claimed_contradiction_free_without_search:{fid}")
+        elif cap_pkts is None or cap_pkts == 0:
+            cs_ok = False
+            unknown_reasons.append(f"contradiction_search_unbound_to_capture:{fid}")
+        elif cs_pkts > cap_pkts:
+            cs_ok = False
+            finding_violations.append(f"contradiction_search_scope_exceeds_capture:{fid}")
+            if fnd["claimed_contradiction_free"]:
+                contradictions.append(f"claimed_contradiction_free_with_invalid_scope:{fid}")
+        elif cs_pkts < cap_pkts:
+            cs_ok = False
+            cs_partial = True
+            partial_reasons.append(f"contradiction_search_partial_scope:{fid}")
+            if cs_claims_full:
+                contradictions.append(f"contradiction_search_scope_label_mismatch_partial_value:{fid}")
+            elif cs_lbl is not None and not cs_claims_partial:
+                unknown_kinds.append("unknown_contradiction_search_scope_label")
+                cs_partial = False
+            if fnd["claimed_contradiction_free"]:
+                contradictions.append(f"claimed_contradiction_free_with_partial_search:{fid}")
+        else:
+            if cs_claims_partial:
+                cs_ok = False
+                contradictions.append(f"contradiction_search_scope_label_mismatch_full_value:{fid}")
+            elif cs_lbl is not None and not cs_claims_full:
+                cs_ok = False
+                unknown_kinds.append("unknown_contradiction_search_scope_label")
+            else:
+                cs_ok = True
 
         if has_contradiction:
             if fnd["claimed_contradiction_free"]:
@@ -2289,7 +2388,7 @@ def evaluate_finding_accuracy_ledger(
 
         # Outcome derived from adjudication record
         adj_out = adj_outcome_by_finding.get(fcid)
-        if ev_binding_err or not cs_ok or not h_ok:
+        if ev_binding_err or (not cs_ok and not cs_partial) or not h_ok:
             fnd_unk += 1
         elif adj_out is None or adj_out == "unadjudicated":
             fnd_unadj += 1
@@ -2299,9 +2398,12 @@ def evaluate_finding_accuracy_ledger(
         elif adj_out == "false_positive":
             fnd_fa += 1
             partial_reasons.append(f"finding_false_alarm:{fid}")
-        elif has_contradiction:
+        elif has_contradiction or cs_partial:
             fnd_capped += 1
-            partial_reasons.append(f"finding_contradiction_capped:{fid}")
+            if has_contradiction:
+                partial_reasons.append(f"finding_contradiction_capped:{fid}")
+            else:
+                partial_reasons.append(f"finding_partial_contradiction_search_capped:{fid}")
         else:
             # High certainty requires signature accuracy floor not degraded/weak/unknown
             sig_acc_state = per_sig_accuracy[sig_rec["signature_id"]]["state"]

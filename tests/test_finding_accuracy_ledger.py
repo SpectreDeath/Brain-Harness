@@ -674,3 +674,141 @@ def test_metamorphic_polarity_paths_secrets_policy_and_forgery() -> None:
     for fn in (fal.export_fal_kg_triples, fal.project_to_portal_hub, fal.project_to_model_gateway, fal.project_to_policy_compile):
         with pytest.raises(fal.FindingAccuracyLedgerFailure):
             fn(forged)
+
+
+def test_item0_residual1_unbound_contradicting_evidence() -> None:
+    # Unbound contradicting evidence (finding_id=None, not listed in any finding) -> BLOCKED (never dropped!)
+    src_unbound = _base_complete_source()
+    src_unbound["evidence"].append(
+        _mk_evidence("ev-contra-unbound", kind="counter_evidence", span="10-15", is_contradicting=True, finding_id=None)
+    )
+    _re_inv(src_unbound)
+    rep_unbound = fal.evaluate_finding_accuracy_ledger(**src_unbound)
+    assert rep_unbound["verdict"] == fal.VERDICT_BLOCKED
+    assert any("unbound_evidence_finding:ev-contra-unbound" in g for g in rep_unbound["ghost_records"])
+    assert any("unbound_contradicting_evidence:ev-contra-unbound" in v for v in rep_unbound["finding_violations"])
+
+    # Unbound supporting evidence (finding_id=None, not listed in any finding) -> UNKNOWN (never dropped!)
+    src_supp_u = _base_complete_source()
+    src_supp_u["evidence"].append(_mk_evidence("ev-supp-unbound", span="10-15", is_contradicting=False, finding_id=None))
+    _re_inv(src_supp_u)
+    rep_supp_u = fal.evaluate_finding_accuracy_ledger(**src_supp_u)
+    assert rep_supp_u["verdict"] == fal.VERDICT_UNKNOWN
+    assert any("unbound_evidence_finding:ev-supp-unbound" in g for g in rep_supp_u["ghost_records"])
+
+    # Ghost / alias-unresolved contradicting evidence -> BLOCKED
+    src_ghost = _base_complete_source()
+    src_ghost["evidence"].append(
+        _mk_evidence("ev-contra-ghost", kind="counter_evidence", span="10-15", is_contradicting=True, finding_id="fnd-nonexistent")
+    )
+    _re_inv(src_ghost)
+    rep_ghost = fal.evaluate_finding_accuracy_ledger(**src_ghost)
+    assert rep_ghost["verdict"] == fal.VERDICT_BLOCKED
+    assert any("ghost_evidence_finding:ev-contra-ghost" in g for g in rep_ghost["ghost_records"])
+
+    # Benign bound contradicting evidence still caps certainty (partial, not complete_verified)
+    src_bound_c = _base_complete_source()
+    src_bound_c["evidence"].append(
+        _mk_evidence("ev-contra-b", kind="counter_evidence", span="10-15", is_contradicting=True, finding_id="fnd-1")
+    )
+    src_bound_c["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], contra=["ev-contra-b"], claimed_cf=False, claimed_cert="low", handle="span:ev-1@10-15"
+    )
+    src_bound_c["declared_scope"] = "bounded_case"
+    src_bound_c["declared_label"] = None
+    _re_inv(src_bound_c, scope="bounded_case")
+    rep_bound_c = fal.evaluate_finding_accuracy_ledger(**src_bound_c)
+    assert rep_bound_c["verdict"] == fal.VERDICT_PARTIAL
+    assert rep_bound_c["finding_denominator"]["contradiction_capped"] == 1
+
+
+def test_item0_residual2_contradiction_search_scope_bound_to_capture() -> None:
+    # 10 of 500 labelled full_capture_window + claimed_contradiction_free=True -> BLOCKED
+    src_fake_full = _base_complete_source()
+    src_fake_full["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=10, cs_lbl="full_capture_window", claimed_cf=True, handle="span:ev-1@10-15"
+    )
+    rep_ff = fal.evaluate_finding_accuracy_ledger(**src_fake_full)
+    assert rep_ff["verdict"] == fal.VERDICT_BLOCKED
+    assert any("contradiction_search_scope_label_mismatch_partial_value" in c for c in rep_ff["contradictions"])
+    assert any("claimed_contradiction_free_with_partial_search" in c for c in rep_ff["contradictions"])
+
+    # 10 of 500 labelled partial_window + claimed_contradiction_free=True -> BLOCKED
+    src_p_cf = _base_complete_source()
+    src_p_cf["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=10, cs_lbl="partial_window", claimed_cf=True, handle="span:ev-1@10-15"
+    )
+    rep_pcf = fal.evaluate_finding_accuracy_ledger(**src_p_cf)
+    assert rep_pcf["verdict"] == fal.VERDICT_BLOCKED
+    assert any("claimed_contradiction_free_with_partial_search" in c for c in rep_pcf["contradictions"])
+
+    # 10 of 500 labelled partial_window + claimed_contradiction_free=False -> PARTIAL (demoted, never complete!)
+    src_p_ok = _base_complete_source()
+    src_p_ok["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=10, cs_lbl="partial_window", claimed_cf=False, handle="span:ev-1@10-15"
+    )
+    src_p_ok["declared_scope"] = "bounded_case"
+    src_p_ok["declared_label"] = None
+    _re_inv(src_p_ok, scope="bounded_case")
+    rep_pok = fal.evaluate_finding_accuracy_ledger(**src_p_ok)
+    assert rep_pok["verdict"] == fal.VERDICT_PARTIAL
+    assert rep_pok["finding_denominator"]["contradiction_capped"] >= 1
+
+    # 500 of 500 labelled partial_window -> BLOCKED (label/value mismatch in reverse direction)
+    src_rev = _base_complete_source()
+    src_rev["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=500, cs_lbl="partial_window", claimed_cf=True, handle="span:ev-1@10-15"
+    )
+    rep_rev = fal.evaluate_finding_accuracy_ledger(**src_rev)
+    assert rep_rev["verdict"] == fal.VERDICT_BLOCKED
+    assert any("contradiction_search_scope_label_mismatch_full_value" in c for c in rep_rev["contradictions"])
+
+    # 600 of 500 (exceeds capture) -> BLOCKED
+    src_over = _base_complete_source()
+    src_over["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=600, cs_lbl="full_capture_window", claimed_cf=True, handle="span:ev-1@10-15"
+    )
+    rep_over = fal.evaluate_finding_accuracy_ledger(**src_over)
+    assert rep_over["verdict"] == fal.VERDICT_BLOCKED
+    assert any("contradiction_search_scope_exceeds_capture" in v for v in rep_over["finding_violations"])
+
+    # Zero scope stays unknown (never complete)
+    src_z = _base_complete_source()
+    src_z["findings"][0] = _mk_finding(
+        "fnd-1", "sig-1", supp=["ev-1"], cs_pkts=0, cs_lbl="full_capture_window", claimed_cf=False, handle="span:ev-1@10-15"
+    )
+    src_z["declared_label"] = None
+    _re_inv(src_z)
+    rep_z = fal.evaluate_finding_accuracy_ledger(**src_z)
+    assert rep_z["verdict"] == fal.VERDICT_UNKNOWN, rep_z["reasons"]
+
+    # Benign full-scope search (500 == 500, full_capture_window) still completes
+    assert fal.evaluate_finding_accuracy_ledger(**_base_complete_source())["verdict"] == fal.VERDICT_COMPLETE
+
+
+def test_item0_residual3_evidence_span_bound_to_capture() -> None:
+    # Spans outside 500-packet capture -> BLOCKED
+    for bad_span in ("501-510", "490-9999"):
+        src = _base_complete_source()
+        src["evidence"][0] = _mk_evidence("ev-1", span=bad_span)
+        rep = fal.evaluate_finding_accuracy_ledger(**src)
+        assert rep["verdict"] == fal.VERDICT_BLOCKED, bad_span
+        assert any("evidence_span_out_of_capture_bounds:ev-1" in v for v in rep["finding_violations"])
+        assert rep["finding_denominator"]["unknown"] >= 1
+
+    # Capture shrunk to 5 while evidence spans extend to 55 -> BLOCKED
+    src_shrunk = _base_complete_source()
+    src_shrunk["capture"] = _mk_capture(packet_count=5)
+    for i, fnd in enumerate(src_shrunk["findings"]):
+        src_shrunk["findings"][i] = _mk_finding(
+            fnd["finding_id"], "sig-1", supp=[fnd["supporting_evidence_ids"][0]], cs_pkts=5, cs_lbl="full_capture_window", handle=fnd["recheck_handle"]
+        )
+    rep_sh = fal.evaluate_finding_accuracy_ledger(**src_shrunk)
+    assert rep_sh["verdict"] == fal.VERDICT_BLOCKED
+    assert any("evidence_span_out_of_capture_bounds" in v for v in rep_sh["finding_violations"])
+
+    # Benign in-capture spans still complete
+    src_ok = _base_complete_source()
+    src_ok["evidence"][0] = _mk_evidence("ev-1", span="490-500")
+    src_ok["findings"][0] = _mk_finding("fnd-1", "sig-1", supp=["ev-1"], handle="span:ev-1@490-500")
+    assert fal.evaluate_finding_accuracy_ledger(**src_ok)["verdict"] == fal.VERDICT_COMPLETE

@@ -1942,9 +1942,12 @@ def evaluate_cited_context_compiler(
         if scid in hidden_sources:
             cit_ex_perm += 1
             continue
-        if src["is_superseded"] and c["presented_as_current"]:
+        if (src["is_superseded"] or (fcid in superseded_fact_cids and fcid not in cycle_nodes)) and c["presented_as_current"]:
             cit_sup_cur += 1
-            citation_violations.append(f"superseded_source_cited_as_current:{cid}")
+            if src["is_superseded"]:
+                citation_violations.append(f"superseded_source_cited_as_current:{cid}")
+            else:
+                citation_violations.append(f"superseded_fact_cited_as_current:{cid}")
             continue
         if src["source_digest"] is None or c["source_digest"] is None:
             cit_unk += 1
@@ -2113,8 +2116,20 @@ def evaluate_cited_context_compiler(
             wr_stale_viol += 1
             supersession_violations.append(f"history_deletion_write_accepted:{wid}")
             continue
+        # Reconcile target_source_id unconditionally against source inventory.
+        if w["target_source_canon_id"] is None:
+            wr_unk += 1
+            ghost_records.append(f"unbound_write_target_source:{wid}")
+            if w["claimed_fresh"] or w["claimed_accepted"]:
+                write_violations.append(f"label_only_or_unbound_write_accepted:{wid}")
+            continue
+        tsrc = src_by_canon.get(w["target_source_canon_id"])
+        if tsrc is None:
+            wr_unk += 1
+            ghost_records.append(f"ghost_write_target_source:{wid}")
+            continue
         has_pack_base = w["base_pack_digest"] is not None
-        has_src_base = w["base_source_digest"] is not None and w["target_source_canon_id"] is not None
+        has_src_base = w["base_source_digest"] is not None
         if not has_pack_base and not has_src_base:
             wr_unk += 1
             if w["claimed_fresh"] or w["claimed_accepted"]:
@@ -2133,11 +2148,6 @@ def evaluate_cited_context_compiler(
             if w["base_pack_version"] is not None and cur_pack_ver is not None and w["base_pack_version"] != cur_pack_ver:
                 stale = True
         if has_src_base:
-            tsrc = src_by_canon.get(w["target_source_canon_id"])
-            if tsrc is None:
-                wr_unk += 1
-                ghost_records.append(f"ghost_write_target_source:{wid}")
-                continue
             if tsrc["source_digest"] is None:
                 wr_unk += 1
                 unknown_reasons.append(f"write_target_source_missing_digest:{wid}")
