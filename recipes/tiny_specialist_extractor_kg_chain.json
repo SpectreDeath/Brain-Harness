@@ -1,0 +1,154 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "tiny_specialist_extractor_kg_chain",
+  "description": "Evaluate offline Trend3 #8 tiny-specialist table extractor provenance & honesty (table, cell, provenance, accounting, and benchmark denominators, role derivation, alias header reconciliation, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify tiny-specialist extractor invariants (table/row/cell denominator reconciliation, zero-cell scope rejection, role derivation bound to shape and model digest, duplicate header overwrite blocking vs bound disambiguation, cell provenance coordinate/span/value reconciliation, specialist-vs-LLM accounting demoting LLM-shaped claims, mixed mode derived from counts, benchmark lower-bound interval and label provenance honesty, per-role reconciliation, secret/path demotion, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "tiny-specialist-extractor",
+      "trend3",
+      "table-extraction",
+      "cell-provenance",
+      "role-derivation",
+      "header-disambiguation",
+      "specialist-vs-llm",
+      "benchmark-honesty",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-31T15:45:00Z",
+    "last_receipt_id": "compb:dc706cd0bbccc9acfce53a731edfaf55067e962efea9cbf946827df458c2637d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "tiny_specialist_extractor",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "tiny-specialist-extractor",
+        "conn:portal-hub-tiny-specialist-extractor-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "tiny_specialist_extractor_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "tiny-specialist-extractor",
+        "conn:portal-hub-tiny-specialist-extractor-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #8 tiny-specialist table extractor verdicts, all five denominators, derived mode, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.tiny_specialist_extractor.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "tse_triples": {
+          "from": "tiny_specialist_extractor.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #8 tiny-specialist table extractor verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

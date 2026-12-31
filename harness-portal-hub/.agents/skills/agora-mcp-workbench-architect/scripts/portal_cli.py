@@ -96,6 +96,7 @@ from portal_core.finding_accuracy_ledger import run_fal_manifest  # noqa: E402
 from portal_core.semantic_wait_executor import run_swe_manifest  # noqa: E402
 from portal_core.inverse_journal_snapback import run_ijs_manifest  # noqa: E402
 from portal_core.sealed_model_edit_gate import run_smeg_manifest  # noqa: E402
+from portal_core.tiny_specialist_extractor import run_tse_manifest  # noqa: E402
 from portal_core.io_guard import TargetFailure, bounded_read_json  # noqa: E402
 from portal_core.kinetic_actions import audit_action_catalog, evaluate_kinetic_action  # noqa: E402
 from portal_core.mcp_bridge import (  # noqa: E402
@@ -1899,6 +1900,30 @@ def cmd_sealed_model_edit_gate(manifest: str, as_of: str | None, detail: str, ou
     try:
         eff_detail = "complete" if detail == "complete" else "summary"
         report = run_smeg_manifest(manifest, as_of_utc=as_of, detail=eff_detail)
+        payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
+        if output:
+            out_p = Path(output)
+            out_p.parent.mkdir(parents=True, exist_ok=True)
+            out_p.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        _emit(payload)
+    except (TargetFailure, ValueError, FileNotFoundError, json.JSONDecodeError) as exc:
+        click.echo(
+            json.dumps({"error": str(exc), "failure_kind": getattr(exc, "kind", getattr(exc, "code", getattr(exc, "failure_kind", "input")))}, indent=2),
+            err=True,
+        )
+        raise SystemExit(2) from exc
+
+
+@cli.command("tiny-specialist-extractor")
+@click.argument("manifest", type=click.Path(exists=True, dir_okay=False))
+@click.option("--as-of", default=None, help="Override UTC timestamp (YYYY-MM-DDTHH:MM:SSZ).")
+@click.option("--detail", type=click.Choice(["auto", "summary", "complete"]), default="summary", show_default=True)
+@click.option("-o", "--output", type=click.Path(dir_okay=False), default=None)
+def cmd_tiny_specialist_extractor(manifest: str, as_of: str | None, detail: str, output: str | None) -> None:
+    """Evaluate offline Trend3 #8 tiny-specialist table extractor provenance & honesty manifest and export source-rederived KG triples."""
+    try:
+        eff_detail = "complete" if detail == "complete" else "summary"
+        report = run_tse_manifest(manifest, as_of_utc=as_of, detail=eff_detail)
         payload = {k: v for k, v in report.items() if k not in ("bundle", "kg_triples")} if detail == "summary" else report
         if output:
             out_p = Path(output)

@@ -2487,7 +2487,8 @@
         "finding-accuracy-ledger",
         "semantic-wait-executor",
         "inverse-journal-snapback",
-        "sealed-model-edit-gate"
+        "sealed-model-edit-gate",
+        "tiny-specialist-extractor"
       ],
       "domain_tags": [
         "portal",
@@ -10307,6 +10308,17 @@
       ]
     },
     {
+      "recipe_id": "tiny_specialist_extractor_kg_chain",
+      "path": "recipes/tiny_specialist_extractor_kg_chain.json",
+      "description": "Evaluate offline Trend3 #8 tiny-specialist table extractor provenance & honesty (table, cell, provenance, accounting, and benchmark denominators, role derivation, alias header reconciliation, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "traffic_contract_kg_chain",
       "path": "recipes/traffic_contract_kg_chain.json",
       "description": "Ingest offline synthetic HAR captures through the fail-closed redaction gate, derive candidate typed contracts, run offline replay checks and API-discovery interplay, and fuse candidate status + redaction counts verbatim into the Knowledge Graph (zero held values).",
@@ -16901,5 +16913,5 @@
       }
     }
   ],
-  "landscape_sha256": "3bfaa81b5ac9af4cc207592e19133b7f0974192ebf0cba8404718d142c9f65bc"
+  "landscape_sha256": "5d511933d3b068c0f68ad739ab97dc56b02e62b5a3b75ad7de5a013bd2f7f04d"
 }

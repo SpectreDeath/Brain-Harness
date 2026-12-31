@@ -1,8 +1,8 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 143,
-  "updated_at_utc": "2026-12-31T14:45:00Z",
+  "connection_count": 144,
+  "updated_at_utc": "2026-12-31T15:45:00Z",
   "roots": [],
   "connections": [
     {
@@ -1531,6 +1531,17 @@
       "description": "Offline generic synthetic 6-case fixture for Trend3 #7 sealed-test model-edit gate + restore proof.",
       "expected_sha256": "2be4cd145022f8a2128c45222a27917a972622f18eb4280edd0b469eb8cac713",
       "bound_at_utc": "2026-12-31T14:45:00Z"
+    },
+    {
+      "name": "portal-hub-tiny-specialist-extractor-manifest-json",
+      "ref": "conn:portal-hub-tiny-specialist-extractor-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/tiny_specialist_extractor_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic 6-case fixture for Trend3 #8 tiny-specialist table extractor provenance & honesty verifier.",
+      "expected_sha256": "6082f6362d08a3069f5c72a3a8635335b0517ce10cf8dc2fbe3aebe7970c8cf9",
+      "bound_at_utc": "2026-12-31T15:45:00Z"
     }
   ]
 }
