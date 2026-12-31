@@ -1,0 +1,152 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "finding_accuracy_ledger_kg_chain",
+  "description": "Evaluate offline Trend3 #4 finding accuracy ledger & contradicting evidence (signature, finding, adjudication, and accuracy denominators, re-check handles, Wilson lower-bound floor, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify finding-accuracy-ledger invariants (contradiction-capped certainty, contradiction search denominators, adjudication contradiction symmetry, integer Wilson lower-bound floor, bound re-check handles, secret/path demotion, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false and forensic_proof_claimable=false.",
+    "tags": [
+      "finding-accuracy-ledger",
+      "trend3",
+      "contradicting-evidence",
+      "adjudication",
+      "accuracy-ledger",
+      "recheck-handle",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-30T23:59:00Z",
+    "last_receipt_id": "compb:2316b49d002cd78f174aed7dfd1f50ee4b07934f6b66ccfac6f85abcc780b654",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "finding_accuracy_ledger",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "finding-accuracy-ledger",
+        "conn:portal-hub-finding-accuracy-ledger-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "finding_accuracy_ledger_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "finding-accuracy-ledger",
+        "conn:portal-hub-finding-accuracy-ledger-manifest-json",
+        "--as-of",
+        "2026-12-30T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #4 finding accuracy ledger verdicts, all four denominators, per-signature accuracy rates, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.finding_accuracy_ledger.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "fal_triples": {
+          "from": "finding_accuracy_ledger.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #4 finding accuracy ledger verdicts, counts, absence_claimable=false, and forensic_proof_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

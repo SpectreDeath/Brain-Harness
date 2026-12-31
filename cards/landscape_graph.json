@@ -2483,7 +2483,8 @@
         "lazy-tool-disclosure",
         "dependency-culprit-bisect",
         "cited-context-compiler",
-        "contract-strength-mutation"
+        "contract-strength-mutation",
+        "finding-accuracy-ledger"
       ],
       "domain_tags": [
         "portal",
@@ -9431,6 +9432,17 @@
       "recipe_id": "federated_hub_query_kg_chain",
       "path": "recipes/federated_hub_query_kg_chain.json",
       "description": "Evaluate offline connect-in-place federated hub queries across registered table, stream, and operational sources (sealed plans, exact declared join keys, explicit pushdown vs local filters, schema-digest drift detection, non-ok partial/unknown honesty, empty-failed-not-absence, copied-snapshot refusal) across portal_hub, model_gateway, and policy_compile surfaces and fuse source-rederived verdicts and denominators into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "finding_accuracy_ledger_kg_chain",
+      "path": "recipes/finding_accuracy_ledger_kg_chain.json",
+      "description": "Evaluate offline Trend3 #4 finding accuracy ledger & contradicting evidence (signature, finding, adjudication, and accuracy denominators, re-check handles, Wilson lower-bound floor, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
       "harnesses": [
         "harness-portal-hub",
         "harness-portal-hub",
@@ -16853,5 +16865,5 @@
       }
     }
   ],
-  "landscape_sha256": "5aeb624af25c6f27d6e2346020152415370f757770fe628a49ac8016c3be7e5b"
+  "landscape_sha256": "9654c59dd657284526ef3f942940cc3372760dd46adf375301f024242fa07b8a"
 }

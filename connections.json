@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 139,
+  "connection_count": 140,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1487,6 +1487,17 @@
       "description": "Offline generic synthetic fixture for Trend3 #3 contract-strength mutation & proof perimeter.",
       "expected_sha256": "06ecb95a320fec87fac10c79e7f4382656d30ae0cb8e9497f19aab0696105f26",
       "bound_at_utc": "2026-12-30T23:40:00Z"
+    },
+    {
+      "name": "portal-hub-finding-accuracy-ledger-manifest-json",
+      "ref": "conn:portal-hub-finding-accuracy-ledger-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/finding_accuracy_ledger_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Trend3 #4 finding accuracy ledger & contradicting evidence.",
+      "expected_sha256": "0c8d5f423b2b2aa5e4dbf4e5c6e4a01743db8465f323459e20f7308c8bf06087",
+      "bound_at_utc": "2026-12-30T23:59:00Z"
     }
   ]
 }
