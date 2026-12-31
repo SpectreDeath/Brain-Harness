@@ -1,7 +1,7 @@
 {
   "schema": "portal_core.connections/1",
   "root_count": 0,
-  "connection_count": 140,
+  "connection_count": 141,
   "updated_at_utc": "2026-12-28T15:00:00Z",
   "roots": [],
   "connections": [
@@ -1498,6 +1498,17 @@
       "description": "Offline generic synthetic fixture for Trend3 #4 finding accuracy ledger & contradicting evidence.",
       "expected_sha256": "0c8d5f423b2b2aa5e4dbf4e5c6e4a01743db8465f323459e20f7308c8bf06087",
       "bound_at_utc": "2026-12-30T23:59:00Z"
+    },
+    {
+      "name": "portal-hub-semantic-wait-executor-manifest-json",
+      "ref": "conn:portal-hub-semantic-wait-executor-manifest-json",
+      "kind": "json",
+      "root_id": null,
+      "path": "harness-portal-hub/fixtures/semantic_wait_executor_manifest.json",
+      "read_only": true,
+      "description": "Offline generic synthetic fixture for Trend3 #5 semantic waits & deterministic executor.",
+      "expected_sha256": "f6c98c914a9636c82279daa52d9d7ff4590fd9fa241aca7b77b0b63029f02f5c",
+      "bound_at_utc": "2026-12-31T12:30:00Z"
     }
   ]
 }

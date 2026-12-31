@@ -2484,7 +2484,8 @@
         "dependency-culprit-bisect",
         "cited-context-compiler",
         "contract-strength-mutation",
-        "finding-accuracy-ledger"
+        "finding-accuracy-ledger",
+        "semantic-wait-executor"
       ],
       "domain_tags": [
         "portal",
@@ -10089,6 +10090,17 @@
       ]
     },
     {
+      "recipe_id": "semantic_wait_executor_kg_chain",
+      "path": "recipes/semantic_wait_executor_kg_chain.json",
+      "description": "Evaluate offline Trend3 #5 semantic waits & deterministic executor (wait, observation, route, target, and steering denominators, timeout bounds, shape-derived outcomes, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
       "recipe_id": "session_recall_kg_chain",
       "path": "recipes/session_recall_kg_chain.json",
       "description": "Index raw synthetic sessions from an isolated declared root with zero summarization, verify recall receipts, run fail-closed secret-scan gating, detect stale corpus edits, and fuse ref-and-digest-only KG triples (never passage text).",
@@ -16865,5 +16877,5 @@
       }
     }
   ],
-  "landscape_sha256": "9654c59dd657284526ef3f942940cc3372760dd46adf375301f024242fa07b8a"
+  "landscape_sha256": "1c9b2af06f0c046c2a19ecb8429e5171291228d1598d28dbd6c896ec95e8a37d"
 }

@@ -1,0 +1,153 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "semantic_wait_executor_kg_chain",
+  "description": "Evaluate offline Trend3 #5 semantic waits & deterministic executor (wait, observation, route, target, and steering denominators, timeout bounds, shape-derived outcomes, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify semantic-wait-executor invariants (reconciled wait/observation/route/steering denominators, bound targets with no invented coordinates, stale run-digest rejection, clear local vs ambiguous model routing, pending/widening steering gates, secret/path demotion, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "semantic-wait-executor",
+      "trend3",
+      "semantic-waits",
+      "deterministic-executor",
+      "weak-model",
+      "steering",
+      "route-denominator",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-31T12:30:00Z",
+    "last_receipt_id": "compb:6027042102c346f60893f265ecfc09687228911f746a3c8e725b1100087cfc68",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "semantic_wait_executor",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "semantic-wait-executor",
+        "conn:portal-hub-semantic-wait-executor-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "semantic_wait_executor_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "semantic-wait-executor",
+        "conn:portal-hub-semantic-wait-executor-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #5 semantic wait executor verdicts, all four denominators, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.semantic_wait_executor.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "swe_triples": {
+          "from": "semantic_wait_executor.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #5 semantic wait executor verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}

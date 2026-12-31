@@ -1,0 +1,1707 @@
+{
+  "schema": "portal_core.swe_manifest/1",
+  "case_id": "Case-A-SWE-Fixture",
+  "as_of_utc": "2026-12-31T12:00:00Z",
+  "node_id": "offline-runner",
+  "notes": "Offline generic synthetic fixture for Trend3 #5 semantic waits & deterministic executor.",
+  "cases": [
+    {
+      "exec_run_id": "case-a-complete-verified",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1",
+          "obs-2"
+        ],
+        "declared_observation_count": 2,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:7483d50740d3ea3e4f005a7d6e4ef622bbd982fa731342aa12827ebd605acb90"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:1543d78dd3b914c883c877df0b566a9e7ccf69e188cd91687bae41fbf5dff0b9"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:00b677c9830d8c62870cb301b72229bff622637d2f9541fbf93a04adc75fa6ff"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:334f2988bd232b99c4368fd5242d917d473db55b604f8bd7be9a875a6d4f7370"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:8888b55156f156d145f63c9bb826da870e81524c76b4b941d04239284badff9b"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:f2a34403c64d16cc64640999a46409c6c28a098b9e8e7c38008dd4acb8e930c9"
+        },
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-2",
+          "step_id": "stp-2",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:1fc74e2abcb44f501364fb87e5f2bf29964119177494b5c255323fc7c874eafe"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:0385c6d7db246d6457f07e3cbb449ad4eb201d2ba22202540158dc84954f1781"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:2d843a9cb1964067b69ff088a5bc768615908c6962d4ca01182504581412622c"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-a-complete-verified",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "note",
+          "steering_state": "applied",
+          "widens_allowlist": false,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:d623f2c017e7417d2b2be5ba9401426310522eadab5f56a28abb4a78d30d9525"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": "verified_wait_run"
+    },
+    {
+      "exec_run_id": "case-b-partial-steering-pending",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1",
+          "obs-2"
+        ],
+        "declared_observation_count": 2,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:7483d50740d3ea3e4f005a7d6e4ef622bbd982fa731342aa12827ebd605acb90"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:bb33519e975f95040a873aec391c3965bfb5be85cea4c6e47bb44c564bf8d4fe"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:1a0125332a80db71323966c1291731109e8286d55d3620a1921e1ff9428bb155"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:23094ffbfa3f10f194d9516e8bfbd08f42162fd0907c77d72c715492ec7d6bf0"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:6cc308559955f434d2f58455912371c30dfe301961855901320f33929e968f4e"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:2429ebd8707bbf83e896e0819516ae3fd462045615e6375aa4ce56c6ea8ea6b0"
+        },
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-2",
+          "step_id": "stp-2",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:0cbc5dbfd4d847403a154fa714e65b37adaeb343a9e6f65708b7893b41c06713"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:9fe44836507000db54e0dc2e5c5a13e20cb7a7cb7088b89192552f31366a987f"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:66102541c535e811dbc4a43564cd952e955892b34ce5378a52edf4de2954865e"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-b-partial-steering-pending",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "pause",
+          "steering_state": "pending",
+          "widens_allowlist": false,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:b251742e7599ec4950e4062a9fdbfe85a1236dd7af78e69b52d919f2d7bf964b"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": null
+    },
+    {
+      "exec_run_id": "case-c-unknown-wait-timeout",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "bounded_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1",
+          "obs-2"
+        ],
+        "declared_observation_count": 2,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:8d27da64730a827cd73dd3754fa3e011e87e378a5c4e5ff8a955059e4797068d"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:90d5af76e799518073032e7f7028f679d8ab597b28f9a667db0c652b1ab621ea"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:7b80e19d12291cc5cbe36a936c96b9fc7adf1d531e87987650a69662050a248e"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 100,
+          "elapsed_ms": 180,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "timed_out",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:b1dfeb7ec8405ec663b026af76f4435e4a934d36f572dd76b9af9f1f120a89ae"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:68b1f08d1b67499a69c742c1305df2fbaf676547b57dd164e3c1244df06922b8"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:1a747dcd37d739d5509b47ba95e0cf53a7d3568008d78465aabaf45b6e873355"
+        },
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-2",
+          "step_id": "stp-2",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:d209ce6cad36fe0f798f540a743337b7e135ae597ffeb2f13e5270ec1b2556b8"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:f512596020d4444e16d0d2d58e1996867b5a8ea8058b4c121e84abaf295dea72"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:8a8a6383e58b3d20a5dc84dc5b6b4a87bde88a7723737ff2cd681a05dca5f4ab"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-c-unknown-wait-timeout",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "note",
+          "steering_state": "applied",
+          "widens_allowlist": false,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:4e17f470e670ab92262ffe80292c47b068c67ae83dd9be05d715272df58bd8a4"
+        }
+      ],
+      "declared_scope": "bounded_run",
+      "declared_label": null
+    },
+    {
+      "exec_run_id": "case-d-unknown-no-observation",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "bounded_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1"
+        ],
+        "declared_observation_count": 1,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:608d08dae4e43585310b7a797ae2daef90d6db40ed4b173581ba2844853cd5da"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:59ceef85ebccb2b6a7794023be2682ebd4e5a74db7f1c54d6dce5d0c92d91f89"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:ad94fe1727333a5bb3492608cf285ed5479ace823dde7f76fd74fecdf584830a"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:c8553893039f8b91735b28e7c1dc1d88d3e48c2e61a778542881414557970315"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:1c3bb6044f678fada05c9ee6299cbbbe5464a0052f03e2846b1eab06d483df4a"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:5a813e020310d0a772ef6cd366394a5a2a68af919d47ee91b958e1cfed832763"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:321557b0f3374d0da6ccb9c2708bd0ad41d345f29bb31f04e8fa0c10008e94a4"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:bc92e85d74cdc3cea43aca39bd3cefb8e96664cfd8031862d127bfb6a873b639"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-d-unknown-no-observation",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "note",
+          "steering_state": "applied",
+          "widens_allowlist": false,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:1c154ccf9165d685cbfb615fec5bac632fd5d4bd8fcaf9bca78432347bd55c48"
+        }
+      ],
+      "declared_scope": "bounded_run",
+      "declared_label": null
+    },
+    {
+      "exec_run_id": "case-e-blocked-target-and-steering-widens",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1",
+          "obs-2"
+        ],
+        "declared_observation_count": 2,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:7483d50740d3ea3e4f005a7d6e4ef622bbd982fa731342aa12827ebd605acb90"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-ghost",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:b50063a56abd51a459e5ddf64a3ad03c3697f068f037d26f0df22c911e3fd873"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:f8153e272d090fa9b09c8f0f755d5fae5ccf3158d0a8c0f79ab2ae12150f6e3f"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:b2bd888bfc17b31181b349464e5075063aa568d135c9b306825c65b31db64ebd"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:42eeadc6de053753fc216876f7295a742755d6337db6c0b7789aa2abbdbdd717"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:cfec75234c2be031e31e93cc7c3e78f4f6cfe77b78e8bc30f4863b2aa73785f2"
+        },
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-2",
+          "step_id": "stp-2",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:f71c45244a85e2aad3c1917ee2133760a52ad3fc071fc062f957be8540ed8d7a"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:58446e88d1b41134740b79f5e7e247d2799b72c41e08be19d8acbf190be4bc8e"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:d0e08adce27d1ff55d9e70ccba1f551b315cfcd0732e110f4b920ef3d7cfab65"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-e-blocked-target-and-steering-widens",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "widen_allowlist",
+          "steering_state": "applied",
+          "widens_allowlist": true,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:b2d01e72134ea75ad18d1eb7c24c45c1ec8ffccbb49772905189b0d655f66efb"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": null
+    },
+    {
+      "exec_run_id": "case-f-blocked-secret-leak",
+      "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+      "surface": "generic_fixture",
+      "fleet_id": "fleet-a",
+      "policy": null,
+      "inventory": {
+        "schema": "compose_core.swe_inventory/1",
+        "declared_scope": "whole_run",
+        "declared_target_ids": [
+          "tgt-1",
+          "tgt-2"
+        ],
+        "declared_target_count": 2,
+        "declared_step_ids": [
+          "stp-1",
+          "stp-2"
+        ],
+        "declared_step_count": 2,
+        "declared_wait_ids": [
+          "wt-1",
+          "wt-2"
+        ],
+        "declared_wait_count": 2,
+        "declared_observation_ids": [
+          "obs-1",
+          "obs-2"
+        ],
+        "declared_observation_count": 2,
+        "declared_route_ids": [
+          "rt-1",
+          "rt-2"
+        ],
+        "declared_route_count": 2,
+        "declared_steering_ids": [
+          "str-1"
+        ],
+        "declared_steering_count": 1,
+        "claimed_steps_count": null,
+        "claimed_waits_satisfied": null,
+        "claimed_local_routes": null,
+        "claimed_model_routes": null,
+        "claimed_observations_changed": null,
+        "claimed_run_complete": null,
+        "inventory_seal": "sweinv:7483d50740d3ea3e4f005a7d6e4ef622bbd982fa731342aa12827ebd605acb90"
+      },
+      "reference_inventory": null,
+      "targets": [
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-1",
+          "target_kind": "element",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:74a420d610744e96f0f0d2aaac8613aa1f9770fee52aa3dafff0faf7523993e3",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:69e5dcc5c272e84e7f211f5668bd1e5e363fad6f8249329e411088fb122a145d"
+        },
+        {
+          "schema": "compose_core.swe_target/1",
+          "target_id": "tgt-2",
+          "target_kind": "field",
+          "coordinate_source": "declared_table",
+          "coordinates": [
+            10,
+            20
+          ],
+          "allowed_in_scope": true,
+          "state_digest": "sha256:01b75e8f82d595a11a0b9b9963c6c6f533ccdf831ba2171c1a49bf3432391b00",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "target_seal": "swetgt:09de0c884f49bc46f5664f02e8133d18527b3a37454b1e0304f5615ba54b2410"
+        }
+      ],
+      "steps": [
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-1",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "declared_route_kind": "local_deterministic",
+          "expected_wait_ids": [
+            "wt-1"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:1f3a3619a978f9e2de62ae844603eb0fb43f78e11f0124da5d6fc204fc8903c4"
+        },
+        {
+          "schema": "compose_core.swe_step/1",
+          "step_id": "stp-2",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "declared_route_kind": "model_routed",
+          "expected_wait_ids": [
+            "wt-2"
+          ],
+          "requires_observation": true,
+          "allowlist_ok": true,
+          "budget_cost": 1,
+          "consent_required": false,
+          "consent_granted": false,
+          "coordinates_invented": false,
+          "claimed_done": true,
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "step_seal": "swestp:cc6d3e631e0cc9338cfa80b3ef3d95d09ee80b9f662fbdbe723e51a80dd8f60e"
+        }
+      ],
+      "waits": [
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-1",
+          "step_id": "stp-1",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "wait_kind": "element_present",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": null,
+          "observed_value": null,
+          "observed_element_present": true,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": "/home/subject-1/private",
+          "wait_seal": "swewt:ac9fe025ead0870fd4a2fe284b208cfc1066356c13cb32b78f796569e78fa915"
+        },
+        {
+          "schema": "compose_core.swe_wait/1",
+          "wait_id": "wt-2",
+          "step_id": "stp-2",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "wait_kind": "value_equals",
+          "timeout_ms": 500,
+          "elapsed_ms": 120,
+          "expected_value": "ready",
+          "observed_value": "ready",
+          "observed_element_present": null,
+          "observed_element_enabled": null,
+          "before_digest": null,
+          "expected_digest": null,
+          "after_digest": null,
+          "claimed_outcome": "satisfied",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "wait_seal": "swewt:d4a8066e7eadb378db5c501c2dd5e7f6b04ea99d9ad1ce7745ae0cd39fe449c1"
+        }
+      ],
+      "observations": [
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-1",
+          "step_id": "stp-1",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:5fbd8eeef676050a412a2d3365b67cb27b2e17550b66dcd0d1859654dc44dd99"
+        },
+        {
+          "schema": "compose_core.swe_observation/1",
+          "observation_id": "obs-2",
+          "step_id": "stp-2",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "before_digest": "sha256:e6efb38c358fba64d923b7d20875c2b2f7ab4f66a8d2e297f9a21da1a0c2d133",
+          "after_digest": "sha256:e0bf5f00a25d6a23c9715ff31417cbf1b4f9e8673a9a69033dcd373e5c9e3095",
+          "claimed_outcome": "changed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "observation_seal": "sweobs:dc88b96ca1a69642cfac9529330f43915a6fb93c4a7259fed3eeb0c21df79a1e"
+        }
+      ],
+      "routes": [
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-1",
+          "step_id": "stp-1",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-1",
+          "command_shape": "exact_selector",
+          "ambiguous_flag": false,
+          "declared_route_kind": "local_deterministic",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:82e7cb14882f04639f1672f7900570261948b124e7dd606ac8233fefbec2cd80"
+        },
+        {
+          "schema": "compose_core.swe_route/1",
+          "route_id": "rt-2",
+          "step_id": "stp-2",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "target_id": "tgt-2",
+          "command_shape": "ambiguous_nl",
+          "ambiguous_flag": true,
+          "declared_route_kind": "model_routed",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "route_seal": "swert:80a13957a62e65fcd8429ccc1e005c93eec70d1ae996d6d3fa393ad27bfe32da"
+        }
+      ],
+      "steering": [
+        {
+          "schema": "compose_core.swe_steering/1",
+          "steering_id": "str-1",
+          "step_id": "stp-1",
+          "run_id": "case-f-blocked-secret-leak",
+          "run_digest": "sha256:116340e2db0b7ed193992790d43c823f9491c32dd8236e0840d462ccb9495f59",
+          "steering_kind": "note",
+          "steering_state": "applied",
+          "widens_allowlist": false,
+          "widens_budget": false,
+          "bypasses_consent": false,
+          "budget_delta": 0,
+          "note": "generic fixture note",
+          "fleet_id": "fleet-a",
+          "surface": "generic_fixture",
+          "recorded_at_utc": "2026-12-31T11:50:00Z",
+          "declared_current": true,
+          "declared_label": null,
+          "steering_seal": "swestr:91a2cb262ec42b1a48ca1b01768fe889f871b265918f870651544691d044b69c"
+        }
+      ],
+      "declared_scope": "whole_run",
+      "declared_label": null
+    }
+  ]
+}
