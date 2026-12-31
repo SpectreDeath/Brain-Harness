@@ -2485,7 +2485,8 @@
         "cited-context-compiler",
         "contract-strength-mutation",
         "finding-accuracy-ledger",
-        "semantic-wait-executor"
+        "semantic-wait-executor",
+        "inverse-journal-snapback"
       ],
       "domain_tags": [
         "portal",
@@ -9578,6 +9579,17 @@
       "description": "Wrap untrusted web extracts, tool outputs, files, and benign controls into SHA-256 sealed data-not-instructions envelopes with deterministic injection/encoding scans, quarantine metadata, and duplicate provenance preservation, then fuse typed triples into the Knowledge Graph. Classifier only (not a security sandbox).",
       "harnesses": [
         "harness-runtime-governor",
+        "harness-knowledge-graph",
+        "harness-knowledge-graph"
+      ]
+    },
+    {
+      "recipe_id": "inverse_journal_snapback_kg_chain",
+      "path": "recipes/inverse_journal_snapback_kg_chain.json",
+      "description": "Evaluate offline Trend3 #6 per-step inverse journal + snap-back (journal, inverse, consent, snap-back, and observation denominators, shape-derived reversibility, cross-record binding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+      "harnesses": [
+        "harness-portal-hub",
+        "harness-portal-hub",
         "harness-knowledge-graph",
         "harness-knowledge-graph"
       ]
@@ -16877,5 +16889,5 @@
       }
     }
   ],
-  "landscape_sha256": "1c9b2af06f0c046c2a19ecb8429e5171291228d1598d28dbd6c896ec95e8a37d"
+  "landscape_sha256": "45dfe601fac61c5ab9f92aa226f64fcdba9fe7fc9ce0d4f39627b4d541f3d1e1"
 }

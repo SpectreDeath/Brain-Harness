@@ -1,0 +1,153 @@
+{
+  "schema": "compose_core.recipe/1",
+  "recipe_id": "inverse_journal_snapback_kg_chain",
+  "description": "Evaluate offline Trend3 #6 per-step inverse journal + snap-back (journal, inverse, consent, snap-back, and observation denominators, shape-derived reversibility, cross-record binding, closed-set scope/polarity, shared verdict_shape_guard) across portal_hub, model_gateway, and policy_compile surfaces, fusing source-rederived verdicts and counts into the Knowledge Graph.",
+  "meta": {
+    "tier": "canonical",
+    "version": "1.0.0",
+    "intent": "Verify inverse-journal snap-back invariants (pre-execution journaled inverses by value, scope containment, irreversible-shape consent binding, reverse-order revert reconciliation, pre/restored digest matching, accessibility-first observation coverage with named screenshot fallback cost, stale replay rejection, secret/path demotion, closed-set scope/polarity) and fuse verdicts/counts verbatim into KG triples with absence_claimable=false.",
+    "tags": [
+      "inverse-journal-snapback",
+      "trend3",
+      "inverse-journal",
+      "snap-back",
+      "reversible-actions",
+      "consent-binding",
+      "accessibility-tree",
+      "inventory-completeness",
+      "metamorphic",
+      "closed-set-polarity",
+      "portal-hub",
+      "model-gateway",
+      "policy-compile",
+      "knowledge-graph"
+    ],
+    "owner": "compose-fleet",
+    "last_verified_utc": "2026-12-31T13:30:00Z",
+    "last_receipt_id": "compb:47b75ad99d6e7f7a3e21e9fc1d07902482d8bfb8f1151daa3191036ae910290d",
+    "supersedes": null
+  },
+  "steps": [
+    {
+      "id": "inverse_journal_snapback",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "inverse-journal-snapback",
+        "conn:portal-hub-inverse-journal-snapback-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "complete"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "extract": {
+        "kg_triples": {
+          "path": "kg_triples",
+          "port": "kg_triples/1"
+        }
+      }
+    },
+    {
+      "id": "inverse_journal_snapback_summary",
+      "harness": "harness-portal-hub",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "conn.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed",
+          "access",
+          "integrity",
+          "conflict"
+        ]
+      },
+      "args": [
+        "inverse-journal-snapback",
+        "conn:portal-hub-inverse-journal-snapback-manifest-json",
+        "--as-of",
+        "2026-12-31T12:00:00Z",
+        "--detail",
+        "summary"
+      ],
+      "stdout_port": "pipeline_report/1",
+      "terminal": true,
+      "terminal_reason": "Terminal summary view of Trend3 #6 inverse journal snap-back verdicts, all five denominators, screenshot fallback costs, and seal verification."
+    },
+    {
+      "id": "kg_fuse",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "fuse",
+        "${steps.inverse_journal_snapback.outputs.kg_triples}"
+      ],
+      "inputs": {
+        "ijs_triples": {
+          "from": "inverse_journal_snapback.kg_triples",
+          "port": "kg_triples/1"
+        }
+      },
+      "stdout_port": "envelope/1"
+    },
+    {
+      "id": "kg_export",
+      "harness": "harness-knowledge-graph",
+      "needs": {
+        "services": [
+          "subprocess.exec",
+          "fs.read"
+        ]
+      },
+      "fails": {
+        "errors": [
+          "io",
+          "malformed"
+        ]
+      },
+      "args": [
+        "export-triples",
+        "${steps.kg_fuse.outputs.stdout}"
+      ],
+      "inputs": {
+        "fused_envelope": {
+          "from": "kg_fuse.stdout",
+          "port": "envelope/1"
+        }
+      },
+      "stdout_port": "kg_triples/1",
+      "terminal": true,
+      "terminal_reason": "Terminal fused source-rederived Trend3 #6 inverse journal snap-back verdicts, counts, and absence_claimable=false KG triples."
+    }
+  ],
+  "effects_strict": true
+}
