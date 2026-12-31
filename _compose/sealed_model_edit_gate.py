@@ -1709,18 +1709,44 @@ def evaluate_sealed_model_edit_gate(
         if eff_model_dig is not None and rec["model_digest"] is not None and rec["model_digest"] != eff_model_dig:
             stale_records.append(f"stale_prior_model_digest:{kind}:{rid}")
 
+    # Check edit timestamps and bound record freshness on event timestamps too
+    def _check_event_ts(dt: datetime | None, field: str, kind: str, rid: str) -> None:
+        if dt is None:
+            return
+        if as_of_dt is not None and dt > as_of_dt:
+            stale_records.append(f"future_event_timestamp:{kind}:{rid}:{field}")
+        if window_anchor_dt is not None and (window_anchor_dt - dt).total_seconds() > max_age_sec:
+            stale_records.append(f"stale_ancient_event_timestamp:{kind}:{rid}:{field}")
+
     for ed in norm_edits:
         _check_rec_binding(ed, "edit", ed["edit_id"])
+        if ed["proposed_at_utc"] is None:
+            unknown_reasons.append(f"edit_missing_proposed_timestamp:{ed['edit_id']}")
+        if ed["applied_at_utc"] is None:
+            unknown_reasons.append(f"edit_missing_applied_timestamp:{ed['edit_id']}")
+        _check_event_ts(ed["proposed_at_utc"], "proposed_at_utc", "edit", ed["edit_id"])
+        _check_event_ts(ed["applied_at_utc"], "applied_at_utc", "edit", ed["edit_id"])
     for fc in norm_fcs:
         _check_rec_binding(fc, "forecast", fc["forecast_id"])
+        _check_event_ts(fc["forecast_at_utc"], "forecast_at_utc", "forecast", fc["forecast_id"])
     for si in norm_sis:
         _check_rec_binding(si, "sealed_item", si["sealed_item_id"])
+        _check_event_ts(si["committed_at_utc"], "committed_at_utc", "sealed_item", si["sealed_item_id"])
     for gr in norm_grades:
         _check_rec_binding(gr, "grade", gr["grade_id"])
+        if gr["graded_at_utc"] is None:
+            unknown_reasons.append(f"grade_missing_timestamp:{gr['grade_id']}")
+        _check_event_ts(gr["graded_at_utc"], "graded_at_utc", "grade", gr["grade_id"])
     for ct in norm_ctls:
         _check_rec_binding(ct, "control", ct["control_id"])
+        if ct["ran_at_utc"] is None:
+            unknown_reasons.append(f"control_missing_timestamp:{ct['control_id']}")
+        _check_event_ts(ct["ran_at_utc"], "ran_at_utc", "control", ct["control_id"])
     for rs in norm_rest:
         _check_rec_binding(rs, "restore", rs["restore_id"])
+        if rs["restored_at_utc"] is None:
+            unknown_reasons.append(f"restore_missing_timestamp:{rs['restore_id']}")
+        _check_event_ts(rs["restored_at_utc"], "restored_at_utc", "restore", rs["restore_id"])
 
     # Scope resolution
     inv_scope = inv_dict["declared_scope"] if inv_dict else None
@@ -2056,6 +2082,7 @@ def evaluate_sealed_model_edit_gate(
     ctls_by_edit: dict[str, list[dict[str, Any]]] = {}
     valid_ctl_kinds_by_edit_loop: dict[tuple[str, int], set[str]] = {}
     ctl_outcomes_by_edit_kind: dict[tuple[str, str], set[str]] = {}
+    seen_ctl_digests: dict[str, tuple[str, str]] = {}
 
     for ct in sorted(norm_ctls, key=lambda x: x["canon_id"]):
         cid = ct["control_id"]
@@ -2103,6 +2130,18 @@ def evaluate_sealed_model_edit_gate(
         if ct["control_digest"] is None:
             unknown_reasons.append(f"control_missing_digest:{cid}")
             bind_ok = False
+        else:
+            cdig = ct["control_digest"]
+            if cdig in seen_ctl_digests:
+                first_cid, first_ck = seen_ctl_digests[cdig]
+                if first_ck != ck:
+                    duplicate_items.append(f"duplicate_control_digest_across_kinds:{cid}:{first_cid}")
+                    contradictions.append(f"control_digest_relabelled_across_kinds:{cid}:{first_ck}_vs_{ck}")
+                else:
+                    duplicate_items.append(f"duplicate_control_digest:{cid}:{first_cid}")
+                bind_ok = False
+            else:
+                seen_ctl_digests[cdig] = (cid, ck)
         if ct["loop_count"] is None:
             loop_violations.append(f"control_missing_loop_count:{cid}")
             bind_ok = False
@@ -2265,6 +2304,101 @@ def evaluate_sealed_model_edit_gate(
         "unknown": rs_unk,
         "reconciled": (rs_proven + rs_unproven + rs_mismatch + rs_cross + rs_degen_qe + rs_unk) == len(norm_rest),
     }
+
+    # ------------------------------------------------------------------
+    # 6b) Full causal temporal-order reconciliation & forecast sign/band
+    # ------------------------------------------------------------------
+    # Strict stage order: commitment (0) < proposal (1) < forecast (2)
+    # < applied (3) < grade/control (4) < restore (5) < promotion/as_of (6).
+    for ed in sorted(norm_edits, key=lambda x: x["canon_id"]):
+        eid = ed["edit_id"]
+        ecid = ed["canon_id"]
+        chain_events: list[tuple[int, str, str, datetime]] = []
+        bound_si_canons = {
+            gr["sealed_item_canon_id"]
+            for gr in grades_by_edit.get(ecid, [])
+            if gr["sealed_item_canon_id"] in si_by_canon
+        }
+        for sicid in sorted(bound_si_canons):
+            si = si_by_canon[sicid]
+            if si["committed_at_utc"] is not None:
+                chain_events.append((0, "commitment", si["sealed_item_id"], si["committed_at_utc"]))
+        if ed["proposed_at_utc"] is not None:
+            chain_events.append((1, "proposal", eid, ed["proposed_at_utc"]))
+        for fc in fcs_by_edit.get(ecid, []):
+            if fc["forecast_at_utc"] is not None:
+                chain_events.append((2, "forecast", fc["forecast_id"], fc["forecast_at_utc"]))
+        if ed["applied_at_utc"] is not None:
+            chain_events.append((3, "applied", eid, ed["applied_at_utc"]))
+        for gr in grades_by_edit.get(ecid, []):
+            if gr["graded_at_utc"] is not None:
+                chain_events.append((4, "grade", gr["grade_id"], gr["graded_at_utc"]))
+        for ct in ctls_by_edit.get(ecid, []):
+            if ct["ran_at_utc"] is not None:
+                chain_events.append((4, "control", ct["control_id"], ct["ran_at_utc"]))
+        for rs in restores_by_edit.get(ecid, []):
+            if rs["restored_at_utc"] is not None:
+                chain_events.append((5, "restore", rs["restore_id"], rs["restored_at_utc"]))
+        if as_of_dt is not None and ed["declared_status"] == "promoted":
+            chain_events.append((6, "promotion", eid, as_of_dt))
+
+        for i in range(len(chain_events)):
+            r_a, st_a, id_a, dt_a = chain_events[i]
+            for j in range(i + 1, len(chain_events)):
+                r_b, st_b, id_b, dt_b = chain_events[j]
+                if r_a >= r_b:
+                    continue
+                if dt_a > dt_b:
+                    msg = f"temporal_inversion:{st_b}_before_{st_a}:{eid}:{id_a}:{id_b}"
+                    if st_b == "control" or st_a == "control":
+                        control_violations.append(msg)
+                    elif st_b == "restore" or st_a == "restore":
+                        restore_violations.append(msg)
+                    elif st_b == "grade" or st_a == "commitment":
+                        sealed_violations.append(msg)
+                    else:
+                        proposal_violations.append(msg)
+                elif dt_a == dt_b:
+                    unknown_reasons.append(f"temporal_order_ambiguous:{st_a}_eq_{st_b}:{eid}:{id_a}:{id_b}")
+
+        # Forecast sign / magnitude-band reconciliation against deterministic grades
+        for fc in fcs_by_edit.get(ecid, []):
+            fid = fc["forecast_id"]
+            pg_num = fc["predicted_gain_num"]
+            pg_den = fc["predicted_gain_den"]
+            if pg_num is None or pg_den is None:
+                unknown_reasons.append(f"forecast_missing_predicted_gain:{fid}")
+                continue
+            if pg_num > pg_den:
+                msg = f"forecast_gain_exceeds_unit_bound:{fid}"
+                contradictions.append(msg)
+                proposal_violations.append(msg)
+                continue
+            for gr in grades_by_edit.get(ecid, []):
+                gid = gr["grade_id"]
+                if gr["grader_kind"] not in _DETERMINISTIC_GRADER_KINDS:
+                    continue
+                if gr["score_num"] is None or gr["score_den"] is None:
+                    continue
+                g_pass = _frac_ge(gr["score_num"], gr["score_den"], pt_num, pt_den)
+                if not g_pass:
+                    continue
+                if pg_num < 0:
+                    msg = f"forecast_negative_gain_contradicts_pass:{fid}:{gid}"
+                    contradictions.append(msg)
+                    proposal_violations.append(msg)
+                elif pg_num == 0:
+                    msg = f"forecast_zero_gain_contradicts_pass:{fid}:{gid}"
+                    contradictions.append(msg)
+                    proposal_violations.append(msg)
+                elif _frac_gt(pg_num, pg_den, gr["score_num"], gr["score_den"]):
+                    msg = f"forecast_gain_exceeds_measured_score:{fid}:{gid}"
+                    contradictions.append(msg)
+                    proposal_violations.append(msg)
+                elif _frac_gt(gr["score_num"], gr["score_den"], pg_num * 20, pg_den):
+                    msg = f"forecast_gain_outside_measured_band:{fid}:{gid}"
+                    contradictions.append(msg)
+                    proposal_violations.append(msg)
 
     # ------------------------------------------------------------------
     # 7) Edit proposal denominator & loop-count completeness

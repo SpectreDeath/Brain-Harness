@@ -769,3 +769,155 @@ def test_negative_matrix_types_policy_floors_replay_and_forgery() -> None:
         noseal.pop("report_seal")
         with pytest.raises(smeg.SealedModelEditGateFailure):
             fn(noseal)
+
+
+def test_item0_full_temporal_order_reconciliation() -> None:
+    # Benign strictly ordered chain still promotes
+    benign = _base_promoted_source()
+    rep_ok = smeg.evaluate_sealed_model_edit_gate(**benign)
+    assert rep_ok["verdict"] == smeg.VERDICT_PROMOTED
+
+    # Held-out inversions at every causal link -> BLOCKED
+    inversion_mutators = (
+        ("ctl_before_proposal", lambda s: s["controls"].__setitem__(0, _mk_ctl("ctl-r-1", "edt-1", "random", ran_at="2026-12-31T10:10:00Z", cdig=DIG_CTL_R))),
+        ("ctl_before_commitment", lambda s: s["controls"].__setitem__(0, _mk_ctl("ctl-r-1", "edt-1", "random", ran_at="2026-12-31T09:50:00Z", cdig=DIG_CTL_R))),
+        ("ctl_before_applied", lambda s: s["controls"].__setitem__(0, _mk_ctl("ctl-r-1", "edt-1", "random", ran_at="2026-12-31T10:25:00Z", cdig=DIG_CTL_R))),
+        ("ctl_prior_run_stale", lambda s: s["controls"].__setitem__(0, _mk_ctl("ctl-r-1", "edt-1", "random", ran_at="2026-11-01T00:00:00Z", cdig=DIG_CTL_R))),
+        ("restore_before_grade", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at="2026-12-31T10:50:00Z"))),
+        ("restore_before_control", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at="2026-12-31T11:05:00Z"))),
+        ("restore_before_applied", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at="2026-12-31T10:25:00Z"))),
+        ("promotion_before_restore", lambda s: s.__setitem__("as_of_utc", "2026-12-31T11:15:00Z")),
+        ("applied_before_proposal", lambda s: s["edits"].__setitem__(0, _mk_edit(prop_at="2026-12-31T10:35:00Z", app_at="2026-12-31T10:30:00Z"))),
+        ("forecast_before_proposal", lambda s: s["forecasts"].__setitem__(0, _mk_fc(fc_at="2026-12-31T10:10:00Z"))),
+        ("applied_before_forecast", lambda s: s["forecasts"].__setitem__(0, _mk_fc(fc_at="2026-12-31T10:40:00Z"))),
+        ("grade_before_applied", lambda s: s["grades"].__setitem__(0, _mk_grade(gr_at="2026-12-31T10:25:00Z"))),
+        ("grade_before_commitment", lambda s: s["grades"].__setitem__(0, _mk_grade(gr_at="2026-12-31T09:55:00Z"))),
+    )
+    for name, mut in inversion_mutators:
+        src = _base_promoted_source()
+        mut(src)
+        rep = smeg.evaluate_sealed_model_edit_gate(**src)
+        assert rep["verdict"] == smeg.VERDICT_BLOCKED, f"{name}: got {rep['verdict']} {rep['reasons']}"
+        assert any("temporal_inversion" in r for r in rep["reasons"]), f"{name}: {rep['reasons']}"
+
+    # Equal-timestamp ambiguity where order matters -> never promoted (UNKNOWN)
+    eq_mutators = (
+        ("commit_eq_proposal", lambda s: s["edits"].__setitem__(0, _mk_edit(prop_at=T_COMMIT))),
+        ("proposal_eq_forecast", lambda s: s["forecasts"].__setitem__(0, _mk_fc(fc_at=T_PROP))),
+        ("forecast_eq_applied", lambda s: s["forecasts"].__setitem__(0, _mk_fc(fc_at=T_APP))),
+        ("applied_eq_grade", lambda s: s["grades"].__setitem__(0, _mk_grade(gr_at=T_APP))),
+        ("grade_eq_restore", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at=T_GRADE))),
+        ("control_eq_restore", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at=T_CTL))),
+    )
+    for name, mut in eq_mutators:
+        src = _base_promoted_source()
+        mut(src)
+        rep = smeg.evaluate_sealed_model_edit_gate(**src)
+        assert rep["verdict"] != smeg.VERDICT_PROMOTED, f"{name}: unexpectedly promoted"
+        assert any("temporal_order_ambiguous" in r for r in rep["reasons"]), f"{name}: {rep['reasons']}"
+
+    # Missing timestamp on any bound record -> never promoted
+    miss_mutators = (
+        ("edit_prop_none", lambda s: s["edits"].__setitem__(0, _mk_edit(prop_at=None))),
+        ("edit_app_none", lambda s: s["edits"].__setitem__(0, _mk_edit(app_at=None))),
+        ("fc_none", lambda s: s["forecasts"].__setitem__(0, _mk_fc(fc_at=None))),
+        ("grade_none", lambda s: s["grades"].__setitem__(0, _mk_grade(gr_at=None))),
+        ("ctl_none", lambda s: s["controls"].__setitem__(0, _mk_ctl("ctl-r-1", "edt-1", "random", ran_at=None, cdig=DIG_CTL_R))),
+        ("rest_none", lambda s: s["restores"].__setitem__(0, _mk_restore(rs_at=None))),
+    )
+    for name, mut in miss_mutators:
+        src = _base_promoted_source()
+        mut(src)
+        rep = smeg.evaluate_sealed_model_edit_gate(**src)
+        assert rep["verdict"] != smeg.VERDICT_PROMOTED, f"{name}: unexpectedly promoted"
+        assert any("missing" in r and "timestamp" in r for r in rep["reasons"]), f"{name}: {rep['reasons']}"
+
+
+def test_item0_forecast_sign_and_band_reconciliation() -> None:
+    # Benign consistent forecast (gain=1/10, score=8/10) still promotes
+    rep_ok = smeg.evaluate_sealed_model_edit_gate(**_base_promoted_source())
+    assert rep_ok["verdict"] == smeg.VERDICT_PROMOTED
+
+    # Negative gain beside promoted pass -> BLOCKED
+    src_neg = _base_promoted_source()
+    src_neg["forecasts"][0] = _mk_fc(gain_num=-1, gain_den=10)
+    rep_neg = smeg.evaluate_sealed_model_edit_gate(**src_neg)
+    assert rep_neg["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("forecast_negative_gain_contradicts_pass" in r for r in rep_neg["contradictions"])
+
+    # Zero gain beside promoted pass -> BLOCKED
+    src_zero = _base_promoted_source()
+    src_zero["forecasts"][0] = _mk_fc(gain_num=0, gain_den=10)
+    rep_zero = smeg.evaluate_sealed_model_edit_gate(**src_zero)
+    assert rep_zero["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("forecast_zero_gain_contradicts_pass" in r for r in rep_zero["contradictions"])
+
+    # Tiny positive gain beside huge measured score (1/100 vs 8/10 -> 80x) -> BLOCKED
+    src_tiny = _base_promoted_source()
+    src_tiny["forecasts"][0] = _mk_fc(gain_num=1, gain_den=100)
+    rep_tiny = smeg.evaluate_sealed_model_edit_gate(**src_tiny)
+    assert rep_tiny["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("forecast_gain_outside_measured_band" in r for r in rep_tiny["contradictions"])
+
+    # Predicted gain exceeding measured score (9/10 vs 8/10) -> BLOCKED
+    src_over = _base_promoted_source()
+    src_over["forecasts"][0] = _mk_fc(gain_num=9, gain_den=10)
+    rep_over = smeg.evaluate_sealed_model_edit_gate(**src_over)
+    assert rep_over["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("forecast_gain_exceeds_measured_score" in r for r in rep_over["contradictions"])
+
+    # Missing predicted gain -> never promoted (UNKNOWN)
+    src_miss = _base_promoted_source()
+    src_miss["forecasts"][0] = _mk_fc(gain_num=None, gain_den=None)
+    rep_miss = smeg.evaluate_sealed_model_edit_gate(**src_miss)
+    assert rep_miss["verdict"] != smeg.VERDICT_PROMOTED
+    assert any("forecast_missing_predicted_gain" in r for r in rep_miss["reasons"])
+
+    # Forecast for a different edit bound by alias digest mismatch -> BLOCKED
+    src_alias = _base_promoted_source()
+    src_alias["forecasts"][0] = _mk_fc(eid="EDT_1", edig=DIG_EDIT_2)
+    rep_alias = smeg.evaluate_sealed_model_edit_gate(**src_alias)
+    assert rep_alias["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("forecast_edit_digest_mismatch" in r for r in rep_alias["proposal_violations"])
+
+
+def test_item0_duplicate_control_digest_uniqueness() -> None:
+    # Benign distinct digests per control still promote
+    rep_ok = smeg.evaluate_sealed_model_edit_gate(**_base_promoted_source())
+    assert rep_ok["verdict"] == smeg.VERDICT_PROMOTED
+
+    # Same digest re-labelled across random and unrelated -> BLOCKED, missing other kind
+    src_dup_x = _base_promoted_source()
+    src_dup_x["controls"] = [
+        _mk_ctl("ctl-r-1", "edt-1", "random", cdig=DIG_CTL_R),
+        _mk_ctl("ctl-u-1", "edt-1", "unrelated", cdig=DIG_CTL_R),
+    ]
+    rep_dup_x = smeg.evaluate_sealed_model_edit_gate(**src_dup_x)
+    assert rep_dup_x["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("duplicate_control_digest_across_kinds" in r for r in rep_dup_x["duplicate_items"])
+    assert any("control_digest_relabelled_across_kinds" in r for r in rep_dup_x["contradictions"])
+    assert rep_dup_x["control_denominator"]["reconciled"] is True
+    assert rep_dup_x["control_denominator"]["missing_control_slots"] >= 1
+    assert rep_dup_x["counts"]["controls_random_failed"] + rep_dup_x["counts"]["controls_unrelated_failed"] == 1
+
+    # Duplicate digest with encoded uppercase/bare-hex form across kinds -> BLOCKED
+    bare_hex = DIG_CTL_R.removeprefix("sha256:").upper()
+    src_dup_fmt = _base_promoted_source()
+    src_dup_fmt["controls"] = [
+        _mk_ctl("ctl-r-1", "edt-1", "random", cdig=DIG_CTL_R),
+        _mk_ctl("ctl-u-1", "edt-1", "unrelated", cdig=bare_hex),
+    ]
+    rep_dup_fmt = smeg.evaluate_sealed_model_edit_gate(**src_dup_fmt)
+    assert rep_dup_fmt["verdict"] == smeg.VERDICT_BLOCKED
+    assert rep_dup_fmt["control_denominator"]["missing_control_slots"] >= 1
+
+    # Alias IDs within one kind sharing same digest do not inflate count
+    src_dup_same = _base_promoted_source()
+    src_dup_same["controls"].append(_mk_ctl("ctl-r-alias", "edt-1", "random", cdig=DIG_CTL_R))
+    src_dup_same["edits"][0] = _mk_edit(ecids=["ctl-r-1", "ctl-r-alias", "ctl-u-1"])
+    _re_inv(src_dup_same)
+    rep_dup_same = smeg.evaluate_sealed_model_edit_gate(**src_dup_same)
+    assert rep_dup_same["verdict"] != smeg.VERDICT_PROMOTED
+    assert rep_dup_same["counts"]["controls_random_failed"] == 1
+    assert rep_dup_same["control_denominator"]["reconciled"] is True
+    assert any("duplicate_control_digest" in r for r in rep_dup_same["duplicate_items"])
