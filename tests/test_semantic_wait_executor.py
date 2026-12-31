@@ -141,9 +141,9 @@ def _mk_wait(
     rec_at: str = T_REC,
     current: bool = True,
     label: str | None = None,
+    value_normalization: str | None = None,
 ) -> dict[str, Any]:
-    return _seal(
-        {
+    rec: dict[str, Any] = {
             "schema": swe.WAIT_SCHEMA,
             "wait_id": wid,
             "step_id": sid,
@@ -166,7 +166,11 @@ def _mk_wait(
             "recorded_at_utc": rec_at,
             "declared_current": current,
             "declared_label": label,
-        },
+        }
+    if value_normalization is not None:
+        rec["value_normalization"] = value_normalization
+    return _seal(
+        rec,
         swe.compute_wait_seal,
         "wait_seal",
     )
@@ -585,7 +589,7 @@ def test_metamorphic_surface_form_and_held_out_polarity() -> None:
     alt["targets"] = list(reversed(alt["targets"]))
     alt["waits"] = [
         _mk_wait("wt-3", "STP_2", "TGT_2", kind="state_digest_changed", obs_pres=None, b_dig=DIG_BEFORE, a_dig=b64_after, timeout_ms="1s", elapsed_ms="0.2s"),
-        _mk_wait("wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None, exp_val="ready", obs_val="READY", timeout_ms="1000 ms", elapsed_ms=250),
+        _mk_wait("wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None, exp_val="ready", obs_val="ready", timeout_ms="1000 ms", elapsed_ms=250),
         _mk_wait("wt-1", "STP_1", "TGT_1", kind="element_present", obs_pres=True, timeout_ms="0.5 s", elapsed_ms="100ms"),
     ]
     alt["observations"] = list(reversed(alt["observations"]))
@@ -711,3 +715,139 @@ def test_record_binding_secrets_policy_floors_type_coercion_and_forgery() -> Non
         src_r["waits"][0] = _mk_wait("wt-1", "stp-1", "tgt-1", **mod)
         rep_r = swe.evaluate_semantic_wait_executor(**src_r)
         assert rep_r["verdict"] == swe.VERDICT_BLOCKED, mod
+
+
+def test_item0_cross_record_binding_residuals() -> None:
+    # 1) Wait whose step_id points at a different step than the one expecting it
+    src_sw = _base_complete_source()
+    src_sw["waits"][0] = _mk_wait("wt-1", "stp-2", "tgt-2", kind="element_present", obs_pres=True)
+    src_sw["waits"][1] = _mk_wait("wt-2", "stp-1", "tgt-1", kind="value_equals", obs_pres=None, exp_val="ready", obs_val="ready")
+    rep_sw = swe.evaluate_semantic_wait_executor(**src_sw)
+    assert rep_sw["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_sw["wait_denominator"]["unknown"] >= 2
+    assert any("wait_step_backref_mismatch" in c for c in rep_sw["contradictions"])
+
+    # 2) Wait expected by two steps -> blocked & counted unknown in wait denominator
+    src_dup_exp = _base_complete_source()
+    src_dup_exp["steps"][1] = _mk_step("stp-2", "tgt-2", cshape="ambiguous_nl", drk="model_routed", exp_waits=["wt-1", "wt-2", "wt-3"])
+    rep_dup_exp = swe.evaluate_semantic_wait_executor(**src_dup_exp)
+    assert rep_dup_exp["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_dup_exp["wait_denominator"]["unknown"] == 1
+    assert any("wait_expected_by_multiple_steps:wt-1" in c for c in rep_dup_exp["contradictions"])
+
+    # 3) Orphan/extra wait in inventory not in any step's expected_wait_ids -> named unknown/blocked cell, never dropped
+    src_orp = _base_complete_source()
+    src_orp["waits"].append(_mk_wait("wt-extra", "stp-1", "tgt-1", kind="element_present", obs_pres=True))
+    _re_inv(src_orp)
+    rep_orp = swe.evaluate_semantic_wait_executor(**src_orp)
+    assert rep_orp["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_orp["wait_denominator"]["waits_total"] == 4
+    assert rep_orp["wait_denominator"]["unknown"] == 1
+    assert any("orphan_unexpected_wait:wt-extra" in g for g in rep_orp["ghost_records"])
+
+    # 4) Wait target differs from its owning step's target (incl. alias resolving to different record)
+    for bad_wt_tid in ("tgt-2", "TGT_2"):
+        src_wt_tgt = _base_complete_source()
+        src_wt_tgt["waits"][0] = _mk_wait("wt-1", "stp-1", bad_wt_tid, kind="element_present", obs_pres=True)
+        rep_wt_tgt = swe.evaluate_semantic_wait_executor(**src_wt_tgt)
+        assert rep_wt_tgt["verdict"] == swe.VERDICT_BLOCKED, bad_wt_tid
+        assert any("wait_target_mismatch_step_target:wt-1" in c for c in rep_wt_tgt["contradictions"])
+        assert rep_wt_tgt["wait_denominator"]["unknown"] == 1
+
+    # 5) Observation bound to a step whose target it contradicts (incl. null and alias mismatch)
+    for bad_obs_tid in ("tgt-2", "TGT_2", None):
+        src_obs_tgt = _base_complete_source()
+        src_obs_tgt["observations"][0] = _mk_obs("obs-1", "stp-1", bad_obs_tid)
+        rep_obs_tgt = swe.evaluate_semantic_wait_executor(**src_obs_tgt)
+        assert rep_obs_tgt["verdict"] == swe.VERDICT_BLOCKED, bad_obs_tid
+        assert rep_obs_tgt["observation_denominator"]["unknown"] == 1
+
+    # 6) Route bound to a step whose target it contradicts (incl. null and alias mismatch)
+    for bad_rt_tid in ("tgt-2", "TGT_2", None):
+        src_rt_tgt = _base_complete_source()
+        src_rt_tgt["routes"][0] = _mk_route("rt-1", "stp-1", bad_rt_tid)
+        rep_rt_tgt = swe.evaluate_semantic_wait_executor(**src_rt_tgt)
+        assert rep_rt_tgt["verdict"] == swe.VERDICT_BLOCKED, bad_rt_tid
+        assert rep_rt_tgt["route_denominator"]["unknown"] == 1
+
+    # 7) Benign fully cross-bound run still completes
+    src_ok = _base_complete_source()
+    rep_ok = swe.evaluate_semantic_wait_executor(**src_ok)
+    assert rep_ok["verdict"] == swe.VERDICT_COMPLETE
+
+
+def test_item0_value_equals_exact_and_declared_normalization() -> None:
+    # Default (no declared value_normalization) compares exact value; near-equal variants fail
+    for obs_val in (
+        "READY",          # case variant
+        " ready ",        # padding variant
+        "ready\n",        # trailing whitespace
+        "re\u200bady",    # zero-width char
+        "reаdy",          # Cyrillic 'а' confusable
+        "r_e_a_d_y",      # separator variant
+    ):
+        src_ne = _base_complete_source()
+        src_ne["waits"][1] = _mk_wait(
+            "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+            exp_val="ready", obs_val=obs_val, claimed="satisfied",
+        )
+        rep_ne = swe.evaluate_semantic_wait_executor(**src_ne)
+        assert rep_ne["verdict"] == swe.VERDICT_BLOCKED, repr(obs_val)
+        assert rep_ne["wait_denominator"]["timed_out"] == 1
+        assert any("wait_claimed_satisfied_actual_timed_out:wt-2" in c for c in rep_ne["contradictions"])
+
+    # Separator variant vs hyphen/underscore also fails exact comparison
+    src_sep = _base_complete_source()
+    src_sep["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="state-ready", obs_val="state_ready", claimed="satisfied",
+    )
+    rep_sep = swe.evaluate_semantic_wait_executor(**src_sep)
+    assert rep_sep["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_sep["wait_denominator"]["timed_out"] == 1
+
+    # Explicit declared value_normalization applies only what is declared
+    src_cf = _base_complete_source()
+    src_cf["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="Ready", obs_val="ready", value_normalization="casefold", claimed="satisfied",
+    )
+    assert swe.evaluate_semantic_wait_executor(**src_cf)["verdict"] == swe.VERDICT_COMPLETE
+
+    # casefold alone does NOT strip whitespace or fold separators
+    src_cf_pad = _base_complete_source()
+    src_cf_pad["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="Ready", obs_val=" ready ", value_normalization="casefold", claimed="satisfied",
+    )
+    assert swe.evaluate_semantic_wait_executor(**src_cf_pad)["verdict"] == swe.VERDICT_BLOCKED
+
+    # casefold_strip handles both padding and case
+    src_cfs = _base_complete_source()
+    src_cfs["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="Ready", obs_val=" ready ", value_normalization="casefold_strip", claimed="satisfied",
+    )
+    assert swe.evaluate_semantic_wait_executor(**src_cfs)["verdict"] == swe.VERDICT_COMPLETE
+
+    # Unknown value_normalization -> unknown cell, never satisfied
+    src_unk = _base_complete_source()
+    src_unk["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="ready", obs_val="ready", value_normalization="fuzzy_magic", claimed=None,
+    )
+    src_unk["declared_scope"] = "bounded_run"
+    src_unk["declared_label"] = None
+    _re_inv(src_unk, scope="bounded_run")
+    rep_unk = swe.evaluate_semantic_wait_executor(**src_unk)
+    assert rep_unk["verdict"] == swe.VERDICT_UNKNOWN
+    assert rep_unk["wait_denominator"]["unknown"] == 1
+    assert "unknown_wait_value_normalization" in rep_unk["unknown_kinds"]
+
+    # Benign exact match still satisfies
+    src_ex = _base_complete_source()
+    src_ex["waits"][1] = _mk_wait(
+        "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+        exp_val="Ready-State", obs_val="Ready-State", claimed="satisfied",
+    )
+    assert swe.evaluate_semantic_wait_executor(**src_ex)["verdict"] == swe.VERDICT_COMPLETE

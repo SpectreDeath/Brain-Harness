@@ -204,6 +204,15 @@ _WAIT_OUTCOME_ALIASES: dict[str, str] = {
     "unknown": "unknown",
 }
 
+VALUE_NORMALIZATIONS: frozenset[str] = frozenset({"exact", "casefold", "strip", "casefold_strip"})
+_VALUE_NORM_ALIASES: dict[str, str] = {
+    "exact": "exact",
+    "casefold": "casefold",
+    "strip": "strip",
+    "casefold_strip": "casefold_strip",
+    "strip_casefold": "casefold_strip",
+}
+
 OBSERVATION_OUTCOMES: frozenset[str] = frozenset({"changed", "unchanged", "missing", "unknown"})
 _OBS_OUTCOME_ALIASES: dict[str, str] = {
     "changed": "changed",
@@ -515,6 +524,7 @@ ALLOWED_WAIT_KEYS: frozenset[str] = frozenset(
         "elapsed_ms",
         "expected_value",
         "observed_value",
+        "value_normalization",
         "observed_element_present",
         "observed_element_enabled",
         "before_digest",
@@ -1262,6 +1272,16 @@ def _normalize_waits(
         e_ms = _parse_timeout_ms(raw.get("elapsed_ms"), f"waits[{idx}].elapsed_ms", max_ms=_MAX_TIMEOUT_MS_HARD, allow_zero=True)
         exp_val, _ = _sanitize_text_field(raw.get("expected_value"), f"waits[{idx}].expected_value", redactions)
         obs_val, _ = _sanitize_text_field(raw.get("observed_value"), f"waits[{idx}].observed_value", redactions)
+        vnorm_raw = raw.get("value_normalization")
+        if vnorm_raw is None:
+            vnorm, vnorm_unk = "exact", False
+        else:
+            vnorm, vnorm_unk = _normalize_enum_closed(
+                vnorm_raw,
+                f"waits[{idx}].value_normalization",
+                VALUE_NORMALIZATIONS,
+                _VALUE_NORM_ALIASES,
+            )
         obs_pres = (
             _require_strict_bool(raw.get("observed_element_present"), f"waits[{idx}].observed_element_present")
             if raw.get("observed_element_present") is not None
@@ -1283,7 +1303,7 @@ def _normalize_waits(
         )
         meta = _check_common_meta(raw, f"waits[{idx}]", redactions)
         cwid = _canon_id(wid)
-        sig = (_canon_id(sid) if sid else None, _canon_id(rid), rdig, _canon_id(tid) if tid else None, wkind, t_ms, e_ms, exp_val, obs_val, obs_pres, obs_en, b_dig, e_dig, a_dig)
+        sig = (_canon_id(sid) if sid else None, _canon_id(rid), rdig, _canon_id(tid) if tid else None, wkind, t_ms, e_ms, exp_val, obs_val, vnorm, obs_pres, obs_en, b_dig, e_dig, a_dig)
         if cwid in seen:
             if seen[cwid] != sig:
                 contra_dups.append(f"contradictory_duplicate_wait:{wid}")
@@ -1308,6 +1328,8 @@ def _normalize_waits(
                 "elapsed_ms": e_ms,
                 "expected_value": exp_val,
                 "observed_value": obs_val,
+                "value_normalization": vnorm,
+                "value_normalization_unknown": vnorm_unk,
                 "observed_element_present": obs_pres,
                 "observed_element_enabled": obs_en,
                 "before_digest": b_dig,
@@ -1538,6 +1560,19 @@ def _normalize_steering(
 # ---------------------------------------------------------------------------
 
 
+def _apply_value_normalization(val: str, norm: str) -> str:
+    """Apply only the explicitly declared value normalization to a wait value."""
+    if norm == "exact":
+        return val
+    if norm == "strip":
+        return val.strip()
+    if norm == "casefold":
+        return val.casefold()
+    if norm == "casefold_strip":
+        return val.strip().casefold()
+    raise SemanticWaitExecutorFailure("unknown_normalization", f"Unsupported value_normalization: {norm}")
+
+
 def _derive_wait_outcome(w: Mapping[str, Any]) -> str:
     """Derive wait outcome strictly from record shape and timeout value bounds."""
     if w["wait_kind_unknown"]:
@@ -1556,7 +1591,12 @@ def _derive_wait_outcome(w: Mapping[str, Any]) -> str:
     if wk == "value_equals":
         if w["expected_value"] is None or w["observed_value"] is None:
             return "unobserved"
-        return "satisfied" if _norm_token(w["observed_value"]) == _norm_token(w["expected_value"]) else "timed_out"
+        if w.get("value_normalization_unknown"):
+            return "unknown"
+        vnorm = w.get("value_normalization", "exact")
+        exp_cmp = _apply_value_normalization(w["expected_value"], vnorm)
+        obs_cmp = _apply_value_normalization(w["observed_value"], vnorm)
+        return "satisfied" if obs_cmp == exp_cmp else "timed_out"
     if wk == "state_digest_changed":
         if w["before_digest"] is None or w["after_digest"] is None:
             return "unobserved"
@@ -1817,6 +1857,7 @@ def evaluate_semantic_wait_executor(
 
     # Step target binding + allowlist/budget/consent checks
     total_budget_used = 0
+    expected_by_wait: dict[str, list[str]] = {}
     for st in sorted(norm_steps, key=lambda x: x["canon_id"]):
         sid = st["step_id"]
         total_budget_used += st["budget_cost"]
@@ -1844,8 +1885,14 @@ def evaluate_semantic_wait_executor(
                 target_violations.append(f"step_targets_disallowed_target:{sid}")
             if t_rec["coordinate_source"] == "invented_from_label":
                 target_violations.append(f"step_uses_invented_coordinates:{sid}")
-        # Expected waits bound to wait inventory
+        # Expected waits bound to wait inventory (bidirectional ownership map)
+        seen_wcid_in_step: set[str] = set()
         for wcid in st["expected_wait_canon"]:
+            if wcid in seen_wcid_in_step:
+                duplicate_items.append(f"duplicate_expected_wait_ref:{sid}:{wcid}")
+                continue
+            seen_wcid_in_step.add(wcid)
+            expected_by_wait.setdefault(wcid, []).append(st["canon_id"])
             if wcid not in wait_by_canon:
                 ghost_records.append(f"ghost_expected_wait:{sid}:{wcid}")
 
@@ -1867,11 +1914,28 @@ def evaluate_semantic_wait_executor(
         derived = _derive_wait_outcome(w)
         if w["wait_kind_unknown"]:
             unknown_kinds.append("unknown_wait_kind")
+        if w.get("value_normalization_unknown"):
+            unknown_kinds.append("unknown_wait_value_normalization")
+            derived = "unknown"
         if w["step_canon_id"] is None:
             ghost_records.append(f"unbound_wait_step:{wid}")
             derived = "unknown"
         elif w["step_canon_id"] not in step_by_canon:
             ghost_records.append(f"ghost_wait_step:{wid}")
+            derived = "unknown"
+        # Bidirectional wait <-> step binding (membership & back-reference agree)
+        exp_steps = expected_by_wait.get(w["canon_id"], [])
+        if not exp_steps:
+            ghost_records.append(f"orphan_unexpected_wait:{wid}")
+            wait_violations.append(f"orphan_unexpected_wait:{wid}")
+            derived = "unknown"
+        elif len(exp_steps) > 1:
+            contradictions.append(f"wait_expected_by_multiple_steps:{wid}")
+            wait_violations.append(f"wait_expected_by_multiple_steps:{wid}")
+            derived = "unknown"
+        elif w["step_canon_id"] is not None and w["step_canon_id"] != exp_steps[0]:
+            contradictions.append(f"wait_step_backref_mismatch:{wid}")
+            wait_violations.append(f"wait_step_backref_mismatch:{wid}")
             derived = "unknown"
         if w["target_canon_id"] is None:
             ghost_records.append(f"unbound_wait_target:{wid}")
@@ -1880,6 +1944,12 @@ def evaluate_semantic_wait_executor(
         elif w["target_canon_id"] not in tgt_by_canon:
             ghost_records.append(f"ghost_wait_target:{wid}")
             derived = "unknown"
+        elif w["step_canon_id"] in step_by_canon:
+            st_rec = step_by_canon[w["step_canon_id"]]
+            if st_rec["target_canon_id"] is not None and w["target_canon_id"] != st_rec["target_canon_id"]:
+                contradictions.append(f"wait_target_mismatch_step_target:{wid}")
+                wait_violations.append(f"wait_target_mismatch_step_target:{wid}")
+                derived = "unknown"
         if w["claimed_outcome"] is not None:
             if w["claimed_outcome_unknown"]:
                 unknown_kinds.append("unknown_wait_claimed_outcome")
@@ -1936,9 +2006,20 @@ def evaluate_semantic_wait_executor(
             derived = "unknown"
         else:
             obs_by_step.setdefault(obs["step_canon_id"], []).append((obs, derived))
-        if obs["target_canon_id"] is not None and obs["target_canon_id"] not in tgt_by_canon:
+        if obs["target_canon_id"] is None:
+            if obs["step_canon_id"] in step_by_canon and step_by_canon[obs["step_canon_id"]]["target_canon_id"] is not None:
+                ghost_records.append(f"unbound_observation_target:{oid}")
+                observation_violations.append(f"unbound_observation_target:{oid}")
+                derived = "unknown"
+        elif obs["target_canon_id"] not in tgt_by_canon:
             ghost_records.append(f"ghost_observation_target:{oid}")
             derived = "unknown"
+        elif obs["step_canon_id"] in step_by_canon:
+            st_rec = step_by_canon[obs["step_canon_id"]]
+            if st_rec["target_canon_id"] is not None and obs["target_canon_id"] != st_rec["target_canon_id"]:
+                contradictions.append(f"observation_target_mismatch_step_target:{oid}")
+                observation_violations.append(f"observation_target_mismatch_step_target:{oid}")
+                derived = "unknown"
         if obs["claimed_outcome"] is not None:
             if obs["claimed_outcome_unknown"]:
                 unknown_kinds.append("unknown_observation_claimed_outcome")
@@ -1994,8 +2075,22 @@ def evaluate_semantic_wait_executor(
         if rt["declared_route_kind_unknown"]:
             unknown_kinds.append("unknown_route_declared_kind")
         target_ok = rt["target_canon_id"] is not None and rt["target_canon_id"] in tgt_by_canon
+        target_matches_step = True
+        if scid in step_by_canon:
+            st_rec = step_by_canon[scid]
+            if rt["target_canon_id"] is None:
+                if st_rec["target_canon_id"] is not None:
+                    ghost_records.append(f"unbound_route_target:{rtid}")
+                    route_violations.append(f"unbound_route_target:{rtid}")
+                    target_matches_step = False
+            elif st_rec["target_canon_id"] is not None and rt["target_canon_id"] != st_rec["target_canon_id"]:
+                contradictions.append(f"route_target_mismatch_step_target:{rtid}")
+                route_violations.append(f"route_target_mismatch_step_target:{rtid}")
+                target_matches_step = False
         if scid is None or scid not in step_by_canon:
             ghost_records.append(f"ghost_route_step:{rtid}")
+            derived_rk = "unknown"
+        elif not target_matches_step:
             derived_rk = "unknown"
         elif rt["command_shape_unknown"]:
             derived_rk = "unknown"
