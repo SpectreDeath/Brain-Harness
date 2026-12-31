@@ -77,6 +77,7 @@ def _mk_step(
     cshape: str = "exact_selector",
     drk: str = "local_deterministic",
     exp_waits: list[str] | None = None,
+    exp_steering: list[str] | None = None,
     req_obs: bool = True,
     allow_ok: bool = True,
     bcost: int = 1,
@@ -100,6 +101,7 @@ def _mk_step(
             "command_shape": cshape,
             "declared_route_kind": drk,
             "expected_wait_ids": ["wt-1"] if exp_waits is None else exp_waits,
+            "expected_steering_ids": [] if exp_steering is None else exp_steering,
             "requires_observation": req_obs,
             "allowlist_ok": allow_ok,
             "budget_cost": bcost,
@@ -365,8 +367,8 @@ def _base_complete_source() -> dict[str, Any]:
         _mk_target("tgt-2", kind="field", sdig=DIG_TGT_2),
     ]
     steps = [
-        _mk_step("stp-1", "tgt-1", cshape="exact_selector", drk="local_deterministic", exp_waits=["wt-1"]),
-        _mk_step("stp-2", "tgt-2", cshape="ambiguous_nl", drk="model_routed", exp_waits=["wt-2", "wt-3"]),
+        _mk_step("stp-1", "tgt-1", cshape="exact_selector", drk="local_deterministic", exp_waits=["wt-1"], exp_steering=["str-1"]),
+        _mk_step("stp-2", "tgt-2", cshape="ambiguous_nl", drk="model_routed", exp_waits=["wt-2", "wt-3"], exp_steering=[]),
     ]
     waits = [
         _mk_wait("wt-1", "stp-1", "tgt-1", kind="element_present", obs_pres=True, timeout_ms=500, elapsed_ms=100),
@@ -440,7 +442,7 @@ def test_wait_observation_route_target_steering_denominators() -> None:
     for sc in ("whole_run", "wholerun", "fullrunscope", "bounded_run", "partial_run"):
         src_zw = _base_complete_source()
         src_zw["waits"] = []
-        src_zw["steps"][0] = _mk_step("stp-1", "tgt-1", exp_waits=[])
+        src_zw["steps"][0] = _mk_step("stp-1", "tgt-1", exp_waits=[], exp_steering=["str-1"])
         src_zw["steps"][1] = _mk_step("stp-2", "tgt-2", cshape="ambiguous_nl", drk="model_routed", exp_waits=[])
         src_zw["declared_scope"] = sc
         src_zw["declared_label"] = None
@@ -851,3 +853,154 @@ def test_item0_value_equals_exact_and_declared_normalization() -> None:
         exp_val="Ready-State", obs_val="Ready-State", claimed="satisfied",
     )
     assert swe.evaluate_semantic_wait_executor(**src_ex)["verdict"] == swe.VERDICT_COMPLETE
+
+
+def test_item0_trend3_7_steering_binding_residuals() -> None:
+    """Permanent negative tests for Trend3 #7 Item 0 #1 (steering step binding)."""
+    # 1. Steering with step_id=None must NEVER complete as global/unscoped steering
+    src_null = _base_complete_source()
+    src_null["steering"][0] = _mk_steering("str-1", None, kind="note", state="applied")
+    rep_null = swe.evaluate_semantic_wait_executor(**src_null)
+    assert rep_null["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_null["steering_denominator"]["unknown"] == 1
+    assert any("unbound_steering_step" in x for x in rep_null["ghost_records"])
+
+    # 2. Steering expected by stp-1 but bound to stp-2 (backref mismatch)
+    src_wrong = _base_complete_source()
+    src_wrong["steering"][0] = _mk_steering("str-1", "stp-2", kind="note", state="applied")
+    rep_wrong = swe.evaluate_semantic_wait_executor(**src_wrong)
+    assert rep_wrong["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_wrong["steering_denominator"]["unknown"] == 1
+    assert any("steering_step_backref_mismatch" in x for x in rep_wrong["contradictions"])
+
+    # 3. Steering in inventory and steering list, but in NO step's expected set
+    src_orphan = _base_complete_source()
+    src_orphan["steering"].append(_mk_steering("str-orphan", "stp-2", kind="note", state="applied"))
+    _re_inv(src_orphan, scope="whole_run")
+    rep_orphan = swe.evaluate_semantic_wait_executor(**src_orphan)
+    assert rep_orphan["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_orphan["steering_denominator"]["unknown"] == 1
+    assert any("orphan_unexpected_steering" in x for x in rep_orphan["ghost_records"])
+
+    # 4. Duplicate steering for one step with contradictory directives
+    src_dup = _base_complete_source()
+    src_dup["steps"][0] = _mk_step(
+        "stp-1", "tgt-1", cshape="exact_selector", drk="local_deterministic",
+        exp_waits=["wt-1"], exp_steering=["str-1", "str-2"],
+    )
+    src_dup["steering"].append(_mk_steering("str-2", "stp-1", kind="cancel", state="pending"))
+    _re_inv(src_dup, scope="whole_run")
+    rep_dup = swe.evaluate_semantic_wait_executor(**src_dup)
+    assert rep_dup["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_dup["steering_denominator"]["unknown"] == 2
+    assert any("contradictory_step_steering" in x for x in rep_dup["contradictions"])
+
+    # 5. Steering bound to step whose target_id it contradicts
+    src_tgt = _base_complete_source()
+    raw_st = dict(src_tgt["steering"][0])
+    raw_st["target_id"] = "tgt-2"  # stp-1 owns tgt-1
+    raw_st["steering_seal"] = swe.compute_steering_seal(raw_st)
+    src_tgt["steering"][0] = raw_st
+    rep_tgt = swe.evaluate_semantic_wait_executor(**src_tgt)
+    assert rep_tgt["verdict"] == swe.VERDICT_BLOCKED
+    assert rep_tgt["steering_denominator"]["unknown"] == 1
+    assert any("steering_target_mismatch_step_target" in x for x in rep_tgt["contradictions"])
+
+    # 6. Steering with explicit target_id=None rejected as unbound
+    src_ntgt = _base_complete_source()
+    raw_st2 = dict(src_ntgt["steering"][0])
+    raw_st2["target_id"] = None
+    raw_st2["steering_seal"] = swe.compute_steering_seal(raw_st2)
+    src_ntgt["steering"][0] = raw_st2
+    rep_ntgt = swe.evaluate_semantic_wait_executor(**src_ntgt)
+    assert rep_ntgt["verdict"] == swe.VERDICT_BLOCKED
+    assert any("unbound_steering_target" in x for x in rep_ntgt["ghost_records"])
+
+    # 7. Benign steering with matching target_id and expected_steering_ids still completes
+    src_ok = _base_complete_source()
+    raw_ok = dict(src_ok["steering"][0])
+    raw_ok["target_id"] = "tgt-1"
+    raw_ok["steering_seal"] = swe.compute_steering_seal(raw_ok)
+    src_ok["steering"][0] = raw_ok
+    rep_ok = swe.evaluate_semantic_wait_executor(**src_ok)
+    assert rep_ok["verdict"] == swe.VERDICT_COMPLETE
+    assert rep_ok["steering_denominator"]["applied"] == 1
+
+
+def test_item0_trend3_7_weaker_degenerate_shapes() -> None:
+    """Permanent negative tests for Trend3 #7 Item 0 #2 (degenerate shapes)."""
+    # 1. Empty-string and whitespace-only value_equals must NOT satisfy unless explicitly allowed
+    for ev, ov in (("", ""), ("   ", "   "), ("", "   ")):
+        src_e = _base_complete_source()
+        src_e["declared_scope"] = "bounded_run"
+        src_e["declared_label"] = None
+        src_e["waits"][1] = _mk_wait(
+            "wt-2", "stp-2", "tgt-2", kind="value_equals", obs_pres=None,
+            exp_val=ev, obs_val=ov, claimed=None,
+        )
+        _re_inv(src_e, scope="bounded_run")
+        rep_e = swe.evaluate_semantic_wait_executor(**src_e)
+        assert rep_e["verdict"] != swe.VERDICT_COMPLETE
+        assert rep_e["wait_denominator"]["unknown"] == 1
+        assert any("degenerate_empty_wait_value" in x for x in rep_e["reasons"])
+
+    # 2. claimed_done=False beside whole_run/complete claim -> BLOCKED contradiction
+    src_cd = _base_complete_source()
+    src_cd["steps"][0] = _mk_step(
+        "stp-1", "tgt-1", cshape="exact_selector", drk="local_deterministic",
+        exp_waits=["wt-1"], exp_steering=["str-1"], cl_done=False,
+    )
+    rep_cd = swe.evaluate_semantic_wait_executor(**src_cd)
+    assert rep_cd["verdict"] == swe.VERDICT_BLOCKED
+    assert any("step_claimed_done_false_contradicts_claim" in x for x in rep_cd["contradictions"])
+
+    # 3. Target state_digest=None -> never complete
+    src_td = _base_complete_source()
+    src_td["targets"][0] = _mk_target("tgt-1", kind="element", sdig=None)
+    rep_td = swe.evaluate_semantic_wait_executor(**src_td)
+    assert rep_td["verdict"] != swe.VERDICT_COMPLETE
+    assert rep_td["counts"]["targets_unknown"] == 1
+    assert any("target_missing_state_digest" in x for x in rep_td["reasons"])
+
+    # 4. Ancient recorded_at_utc (2020) presented current -> stale / BLOCKED
+    src_old = _base_complete_source()
+    src_old["observations"][0] = _mk_obs(
+        "obs-1", "stp-1", "tgt-1", b_dig=DIG_BEFORE, a_dig=DIG_AFTER,
+        claimed="changed", rec_at="2020-01-01T00:00:00Z",
+    )
+    rep_old = swe.evaluate_semantic_wait_executor(**src_old)
+    assert rep_old["verdict"] == swe.VERDICT_BLOCKED
+    assert any("stale_ancient_recorded_at" in x for x in rep_old["stale_records"])
+
+    # 5. Inventory claimed_run_complete=False beside whole_run scope -> BLOCKED contradiction
+    src_invf = _base_complete_source()
+    src_invf["inventory"] = _mk_inv(
+        src_invf["targets"], src_invf["steps"], src_invf["waits"],
+        src_invf["observations"], src_invf["routes"], src_invf["steering"],
+        scope="whole_run", claimed_done=False,
+    )
+    rep_invf = swe.evaluate_semantic_wait_executor(**src_invf)
+    assert rep_invf["verdict"] == swe.VERDICT_BLOCKED
+    assert "claimed_run_complete_false_contradicts_claim" in rep_invf["contradictions"]
+
+    # 6. Policy cannot weaken max_record_age_seconds beyond default 7-day floor
+    with pytest.raises(swe.SemanticWaitExecutorFailure) as exc:
+        swe.evaluate_semantic_wait_executor(
+            **_base_complete_source() | {
+                "policy": {
+                    "schema": swe.POLICY_SCHEMA,
+                    "max_record_age_seconds": 86_400 * 365 * 10,
+                }
+            }
+        )
+    assert exc.value.code == "out_of_bounds"
+
+    # 7. Benign control with empty_value_match explicitly declared still completes
+    src_b = _base_complete_source()
+    raw_w = dict(src_b["waits"][1])
+    raw_w["expected_value"] = ""
+    raw_w["observed_value"] = ""
+    raw_w["allow_empty_value_match"] = True
+    raw_w["wait_seal"] = swe.compute_wait_seal(raw_w)
+    src_b["waits"][1] = raw_w
+    assert swe.evaluate_semantic_wait_executor(**src_b)["verdict"] == swe.VERDICT_COMPLETE

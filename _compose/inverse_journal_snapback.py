@@ -188,6 +188,21 @@ _SCOPE_LEVEL_ALIASES: dict[str, str] = {
 REVERSIBLE_ACTION_KINDS: frozenset[str] = frozenset(
     {"edit_draft", "set_local_field", "toggle_flag", "stage_item", "create_temp", "read_only"}
 )
+# Closed vocabulary of verb tokens permitted for reversible actions.
+# Any verb containing a token outside this closed set (even if absent from
+# _IRREVERSIBLE_VERB_TOKENS) is treated as unknown_irreversible and requires
+# step-bound consent.
+_REVERSIBLE_VERB_TOKENS: frozenset[str] = frozenset(
+    {
+        "edit", "update", "draft", "set", "local", "field", "toggle", "flag",
+        "stage", "item", "create", "temp", "read", "only", "view", "get",
+        "list", "inspect", "noop", "check", "format", "rename", "copy",
+        "buffer", "cache", "preview", "val", "value", "prop", "attr", "note",
+    }
+)
+_WILDCARD_SCOPE_TOKENS: frozenset[str] = frozenset(
+    {"*", "**", "all", "any", "everything", "global", "whole", "entire", "fleet", "universe"}
+)
 IRREVERSIBLE_ACTION_KINDS: frozenset[str] = frozenset(
     {
         "send",
@@ -426,6 +441,7 @@ ALLOWED_STEP_KEYS: frozenset[str] = frozenset(
         "expected_journal_id",
         "expected_inverse_id",
         "expected_consent_id",
+        "expected_revert_id",
         "requires_observation",
         "executed",
         "planned_at_utc",
@@ -894,6 +910,38 @@ def _is_favourable_label(raw_lbl: str | None) -> bool:
     return bool(_IJS_AFFIRMED_LABEL_RE.match(tok))
 
 
+def _normalize_scope_level(val: Any, field: str) -> tuple[str, bool]:
+    """Normalize scope_level closing whole-scope/fleet synonyms & concatenations."""
+    if val is None:
+        return "unknown", True
+    s = _require_strict_str(val, field)
+    canon, is_unk = _normalize_enum_closed(s, field, SCOPE_LEVELS, _SCOPE_LEVEL_ALIASES)
+    if not is_unk and canon != "unknown":
+        return canon, False
+    compact = re.sub(r"[^a-z0-9]", "", s.lower())
+    if "fleet" in compact or "global" in compact or "universe" in compact:
+        return "fleet_wide", False
+    if _is_whole_scope_claim(s) or _CONCAT_WHOLE_SCOPE_RE.match(compact):
+        return "whole_run", False
+    if "multi" in compact and "step" in compact:
+        return "multi_step", False
+    return "unknown", True
+
+
+def _scope_tags_widen(child_tags: Sequence[str], parent_tags: Sequence[str]) -> tuple[bool, str | None]:
+    """Check whether child scope_tags widen beyond parent scope_tags (incl. wildcards)."""
+    for tag in child_tags:
+        if tag in _WILDCARD_SCOPE_TOKENS or "*" in tag or tag.endswith("_all") or tag.startswith("all_"):
+            return True, "wildcard_scope_tag"
+    if parent_tags:
+        if not set(child_tags).issubset(set(parent_tags)):
+            return True, "superset_scope_tags"
+        return False, None
+    if child_tags:
+        return True, "unbound_scope_tags"
+    return False, None
+
+
 def _derive_step_reversibility(
     action_kind: str,
     action_kind_unknown: bool,
@@ -901,14 +949,29 @@ def _derive_step_reversibility(
     declared_rev: str,
     declared_rev_unknown: bool,
 ) -> tuple[str, list[str]]:
-    """Derive reversibility strictly by shape; unknown = irreversible until proven."""
+    """Derive reversibility strictly through a closed set; unknown = irreversible."""
     notes: list[str] = []
     verb_tokens: set[str] = set()
+    verb_canon: str | None = None
     if action_verb:
         spaced = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", action_verb)
-        verb_tokens = {p for p in _norm_token(spaced).split("_") if p}
-    shape_irrev = (action_kind in IRREVERSIBLE_ACTION_KINDS) or bool(verb_tokens & _IRREVERSIBLE_VERB_TOKENS)
-    shape_rev = (action_kind in REVERSIBLE_ACTION_KINDS) and not shape_irrev
+        verb_canon = _norm_token(spaced)
+        verb_tokens = {p for p in verb_canon.split("_") if p}
+    verb_hits_irrev = bool(verb_tokens & _IRREVERSIBLE_VERB_TOKENS)
+    verb_is_closed_rev = True
+    if action_verb:
+        mapped_verb = _ACTION_KIND_ALIASES.get(verb_canon or "")
+        if verb_hits_irrev:
+            verb_is_closed_rev = False
+        elif mapped_verb in REVERSIBLE_ACTION_KINDS:
+            verb_is_closed_rev = True
+        elif verb_tokens and verb_tokens.issubset(_REVERSIBLE_VERB_TOKENS):
+            verb_is_closed_rev = True
+        else:
+            verb_is_closed_rev = False
+
+    shape_irrev = (action_kind in IRREVERSIBLE_ACTION_KINDS) or verb_hits_irrev
+    shape_rev = (action_kind in REVERSIBLE_ACTION_KINDS) and not shape_irrev and verb_is_closed_rev
 
     if declared_rev == "reversible" and shape_irrev:
         notes.append("contradiction_declared_reversible_actual_irreversible")
@@ -918,6 +981,9 @@ def _derive_step_reversibility(
         return "unknown_irreversible", notes
     if shape_irrev or declared_rev == "irreversible":
         return "irreversible", notes
+    if action_kind in REVERSIBLE_ACTION_KINDS and not verb_is_closed_rev:
+        notes.append("unknown_action_verb_treated_irreversible")
+        return "unknown_irreversible", notes
     if shape_rev and declared_rev == "reversible":
         return "reversible", notes
     notes.append("ambiguous_reversibility_treated_irreversible")
@@ -1101,13 +1167,12 @@ def _normalize_steps(
         drev, drev_unk = _normalize_enum_closed(
             raw.get("declared_reversibility"), f"steps[{idx}].declared_reversibility", REVERSIBILITY_CLASSES, _REVERSIBILITY_ALIASES
         )
-        slvl, slvl_unk = _normalize_enum_closed(
-            raw.get("scope_level"), f"steps[{idx}].scope_level", SCOPE_LEVELS, _SCOPE_LEVEL_ALIASES
-        )
+        slvl, slvl_unk = _normalize_scope_level(raw.get("scope_level"), f"steps[{idx}].scope_level")
         stags = _normalize_scope_tags(raw.get("scope_tags"), f"steps[{idx}].scope_tags", redactions)
         ejid = _validate_id(raw.get("expected_journal_id"), f"steps[{idx}].expected_journal_id", redactions) if raw.get("expected_journal_id") is not None else None
         eiid = _validate_id(raw.get("expected_inverse_id"), f"steps[{idx}].expected_inverse_id", redactions) if raw.get("expected_inverse_id") is not None else None
         ecid = _validate_id(raw.get("expected_consent_id"), f"steps[{idx}].expected_consent_id", redactions) if raw.get("expected_consent_id") is not None else None
+        ervid = _validate_id(raw.get("expected_revert_id"), f"steps[{idx}].expected_revert_id", redactions) if raw.get("expected_revert_id") is not None else None
         req_obs = _require_strict_bool(raw.get("requires_observation", False), f"steps[{idx}].requires_observation")
         executed = _require_strict_bool(raw.get("executed"), f"steps[{idx}].executed")
         plan_dt = _parse_iso_utc(raw.get("planned_at_utc"), f"steps[{idx}].planned_at_utc")
@@ -1122,6 +1187,7 @@ def _normalize_steps(
             _canon_id(ejid) if ejid else None,
             _canon_id(eiid) if eiid else None,
             _canon_id(ecid) if ecid else None,
+            _canon_id(ervid) if ervid else None,
             executed, plan_dt, exec_dt, pre_dig, post_dig,
         )
         if csid in seen:
@@ -1155,6 +1221,8 @@ def _normalize_steps(
                 "expected_inverse_canon": _canon_id(eiid) if eiid is not None else None,
                 "expected_consent_id": ecid,
                 "expected_consent_canon": _canon_id(ecid) if ecid is not None else None,
+                "expected_revert_id": ervid,
+                "expected_revert_canon": _canon_id(ervid) if ervid is not None else None,
                 "requires_observation": req_obs,
                 "executed": executed,
                 "planned_at_utc": plan_dt,
@@ -1199,9 +1267,7 @@ def _normalize_journals(
         rid = _validate_id(raw.get("run_id"), f"journals[{idx}].run_id", redactions)
         rdig = _normalize_digest(raw.get("run_digest"), f"journals[{idx}].run_digest", allow_null=True)
         tid = _validate_id(raw.get("target_id"), f"journals[{idx}].target_id", redactions) if raw.get("target_id") is not None else None
-        slvl, slvl_unk = _normalize_enum_closed(
-            raw.get("scope_level"), f"journals[{idx}].scope_level", SCOPE_LEVELS, _SCOPE_LEVEL_ALIASES
-        )
+        slvl, slvl_unk = _normalize_scope_level(raw.get("scope_level"), f"journals[{idx}].scope_level")
         stags = _normalize_scope_tags(raw.get("scope_tags"), f"journals[{idx}].scope_tags", redactions)
         pre_dig = _normalize_digest(raw.get("pre_state_digest"), f"journals[{idx}].pre_state_digest", allow_null=True)
         inv_dig = _normalize_digest(raw.get("inverse_digest"), f"journals[{idx}].inverse_digest", allow_null=True)
@@ -1283,9 +1349,7 @@ def _normalize_inverses(
         ikind, ikind_unk = _normalize_enum_closed(
             raw.get("inverse_kind"), f"inverses[{idx}].inverse_kind", INVERSE_KINDS, _INVERSE_KIND_ALIASES
         )
-        slvl, slvl_unk = _normalize_enum_closed(
-            raw.get("scope_level"), f"inverses[{idx}].scope_level", SCOPE_LEVELS, _SCOPE_LEVEL_ALIASES
-        )
+        slvl, slvl_unk = _normalize_scope_level(raw.get("scope_level"), f"inverses[{idx}].scope_level")
         stags = _normalize_scope_tags(raw.get("scope_tags"), f"inverses[{idx}].scope_tags", redactions)
         inv_dig = _normalize_digest(raw.get("inverse_digest"), f"inverses[{idx}].inverse_digest", allow_null=True)
         dpre = _require_strict_bool(raw.get("declared_pre_journaled"), f"inverses[{idx}].declared_pre_journaled") if raw.get("declared_pre_journaled") is not None else None
@@ -1363,9 +1427,7 @@ def _normalize_consents(
         ak, ak_unk = _normalize_enum_closed(
             raw.get("action_kind"), f"consents[{idx}].action_kind", ACTION_KINDS, _ACTION_KIND_ALIASES
         )
-        slvl, slvl_unk = _normalize_enum_closed(
-            raw.get("scope_level"), f"consents[{idx}].scope_level", SCOPE_LEVELS, _SCOPE_LEVEL_ALIASES
-        )
+        slvl, slvl_unk = _normalize_scope_level(raw.get("scope_level"), f"consents[{idx}].scope_level")
         blanket = _require_strict_bool(raw.get("blanket", False), f"consents[{idx}].blanket")
         granted = _require_strict_bool(raw.get("granted"), f"consents[{idx}].granted")
         gdt = _parse_iso_utc(raw.get("granted_at_utc"), f"consents[{idx}].granted_at_utc") if raw.get("granted_at_utc") is not None else None
@@ -1596,6 +1658,10 @@ def _derive_revert_outcome(rv: Mapping[str, Any], step: Mapping[str, Any] | None
             return "failed"
         if rv["pre_state_digest"] is not None and step["pre_state_digest"] is not None and rv["pre_state_digest"] != step["pre_state_digest"]:
             return "failed"
+    else:
+        return "unknown"
+    if rv["restored_state_digest"] is None:
+        return "unknown"
     if rv["revert_succeeded"] is None:
         return "unknown"
     return "reverted"
@@ -1885,6 +1951,16 @@ def evaluate_inverse_journal_snapback(
                     contradictions.append(f"journal_inverse_digest_mismatch:{jid}")
             if st_rec["pre_state_digest"] is not None and jrn["pre_state_digest"] is not None and st_rec["pre_state_digest"] != jrn["pre_state_digest"]:
                 contradictions.append(f"journal_pre_state_digest_mismatch:{jid}")
+            if jrn["pre_state_digest"] is None:
+                unknown_reasons.append(f"journal_missing_pre_state_digest:{jid}")
+            # Scope containment: journal cannot widen scope beyond owning step
+            if jrn["scope_level_unknown"] or st_rec["scope_level_unknown"]:
+                unknown_reasons.append(f"journal_or_step_scope_unknown:{jid}")
+            elif SCOPE_LEVEL_RANK[jrn["scope_level"]] > SCOPE_LEVEL_RANK[st_rec["scope_level"]]:
+                journal_violations.append(f"journal_widens_scope_level:{jid}")
+            j_widen, j_wreason = _scope_tags_widen(jrn["scope_tags"], st_rec["scope_tags"])
+            if j_widen:
+                journal_violations.append(f"journal_{j_wreason}:{jid}")
         if jrn["inverse_canon_id"] is not None and jrn["inverse_canon_id"] not in inv_by_canon:
             journal_violations.append(f"journal_references_missing_inverse:{jid}")
 
@@ -1937,11 +2013,9 @@ def evaluate_inverse_journal_snapback(
         elif inv_rank > step_rank:
             inverse_violations.append(f"inverse_widens_scope_level:{iid}")
             widened = True
-        if st_rec["scope_tags"] and not set(inv["scope_tags"]).issubset(set(st_rec["scope_tags"])):
-            inverse_violations.append(f"inverse_widens_scope_tags:{iid}")
-            widened = True
-        elif not st_rec["scope_tags"] and inv["scope_tags"]:
-            inverse_violations.append(f"inverse_adds_unbound_scope_tags:{iid}")
+        i_widen, i_wreason = _scope_tags_widen(inv["scope_tags"], st_rec["scope_tags"])
+        if i_widen:
+            inverse_violations.append(f"inverse_{i_wreason}:{iid}")
             widened = True
         if widened:
             inv_scope_widened += 1
@@ -1954,6 +2028,29 @@ def evaluate_inverse_journal_snapback(
             stale_records.append(f"stale_inverse_digest:{iid}")
             inv_unk += 1
             continue
+        # No-op inverse detection: degenerate unless explicitly read_only + noop_read
+        is_declared_noop_read = (st_rec["action_kind"] == "read_only" and inv["inverse_kind"] == "noop_read")
+        if inv["inverse_kind"] == "noop_read" and st_rec["action_kind"] != "read_only":
+            inverse_violations.append(f"noop_inverse_on_mutating_step:{iid}")
+            inv_unk += 1
+            continue
+        if not is_declared_noop_read:
+            if st_rec["post_state_digest"] is not None and inv["inverse_digest"] == st_rec["post_state_digest"]:
+                unknown_reasons.append(f"noop_inverse_digest_equals_post_state:{iid}")
+                inv_unk += 1
+                continue
+            if st_rec["pre_state_digest"] is not None and inv["inverse_digest"] == st_rec["pre_state_digest"]:
+                unknown_reasons.append(f"noop_inverse_digest_equals_pre_state:{iid}")
+                inv_unk += 1
+                continue
+            if (
+                st_rec["pre_state_digest"] is not None
+                and st_rec["post_state_digest"] is not None
+                and st_rec["pre_state_digest"] == st_rec["post_state_digest"]
+            ):
+                unknown_reasons.append(f"noop_step_unchanged_state_digest:{iid}")
+                inv_unk += 1
+                continue
         # Pre-execution ordering by VALUE (timestamps & sequence numbers)
         post_exec = False
         if st_rec["executed"]:
@@ -2001,6 +2098,14 @@ def evaluate_inverse_journal_snapback(
             jrn_not_exec += 1
             step_has_valid_pre_inverse[scid] = False
             continue
+        if st["expected_journal_canon"] is None:
+            unknown_reasons.append(f"step_missing_expected_journal_id:{sid}")
+        if st["expected_inverse_canon"] is None:
+            unknown_reasons.append(f"step_missing_expected_inverse_id:{sid}")
+        if st["pre_state_digest"] is None:
+            unknown_reasons.append(f"step_missing_pre_state_digest:{sid}")
+        if st["post_state_digest"] is None:
+            unknown_reasons.append(f"step_missing_post_state_digest:{sid}")
         if len(s_jrns) != 1 or len(s_invs) != 1:
             jrn_no_pre += 1
             step_has_valid_pre_inverse[scid] = False
@@ -2017,7 +2122,12 @@ def evaluate_inverse_journal_snapback(
             step_has_valid_pre_inverse[scid] = False
             continue
         pre_ok = (
-            jrn_rec["inverse_canon_id"] == inv_rec["canon_id"]
+            st["expected_journal_canon"] is not None
+            and st["expected_inverse_canon"] is not None
+            and st["pre_state_digest"] is not None
+            and st["post_state_digest"] is not None
+            and jrn_rec["pre_state_digest"] is not None
+            and jrn_rec["inverse_canon_id"] == inv_rec["canon_id"]
             and inv_rec["journal_canon_id"] == jrn_rec["canon_id"]
             and jrn_rec["inverse_digest"] is not None
             and inv_rec["inverse_digest"] == jrn_rec["inverse_digest"]
@@ -2025,13 +2135,13 @@ def evaluate_inverse_journal_snapback(
             and inv_rec["recorded_at_utc"] <= st["executed_at_utc"]
             and jrn_rec["journal_seq"] <= st["step_seq"]
             and inv_rec["inverse_seq"] <= st["step_seq"]
+            and not jrn_rec["scope_level_unknown"]
             and not inv_rec["scope_level_unknown"]
             and not st["scope_level_unknown"]
+            and SCOPE_LEVEL_RANK[jrn_rec["scope_level"]] <= SCOPE_LEVEL_RANK[st["scope_level"]]
             and SCOPE_LEVEL_RANK[inv_rec["scope_level"]] <= SCOPE_LEVEL_RANK[st["scope_level"]]
-            and (
-                (bool(st["scope_tags"]) and set(inv_rec["scope_tags"]).issubset(set(st["scope_tags"])))
-                or (not st["scope_tags"] and not inv_rec["scope_tags"])
-            )
+            and not _scope_tags_widen(jrn_rec["scope_tags"], st["scope_tags"])[0]
+            and not _scope_tags_widen(inv_rec["scope_tags"], st["scope_tags"])[0]
             and (
                 st["target_canon_id"] is None
                 or (
@@ -2040,6 +2150,15 @@ def evaluate_inverse_journal_snapback(
                 )
             )
             and not inv_rec["inverse_kind_unknown"]
+            and (
+                (st["action_kind"] == "read_only" and inv_rec["inverse_kind"] == "noop_read")
+                or (
+                    inv_rec["inverse_kind"] != "noop_read"
+                    and inv_rec["inverse_digest"] != st["post_state_digest"]
+                    and inv_rec["inverse_digest"] != st["pre_state_digest"]
+                    and st["pre_state_digest"] != st["post_state_digest"]
+                )
+            )
         )
         if pre_ok:
             jrn_pre_exec += 1
@@ -2109,6 +2228,8 @@ def evaluate_inverse_journal_snapback(
         step_cons = consents_by_step.get(scid, [])
         if st["expected_consent_canon"] is not None and st["expected_consent_canon"] not in con_by_canon:
             ghost_records.append(f"ghost_expected_consent:{sid}")
+        if st["executed"] and st["expected_consent_canon"] is None:
+            unknown_reasons.append(f"step_missing_expected_consent_id:{sid}")
         if not step_cons:
             cons_missing += 1
             if st["executed"]:
@@ -2139,6 +2260,8 @@ def evaluate_inverse_journal_snapback(
         if con["consent_digest"] is None:
             bad_con = True
             unknown_reasons.append(f"consent_missing_digest:{sid}")
+        if st["executed"] and st["expected_consent_canon"] is None:
+            bad_con = True
         if st["executed"]:
             if st["executed_at_utc"] is None or con["granted_at_utc"] is None:
                 bad_con = True
@@ -2175,13 +2298,43 @@ def evaluate_inverse_journal_snapback(
             if not step_has_valid_pre_inverse.get(sb_target_cid, False) and step_by_canon[sb_target_cid]["executed"]:
                 snapback_violations.append(f"snap_back_target_without_pre_inverse:{sb_target_raw}")
 
+    executed_steps = [s for s in reversed(ordered_steps) if s["executed"]]
     if sb_req and ordered_steps:
         if target_step_seq is not None:
-            steps_to_revert = [s for s in reversed(ordered_steps) if s["executed"] and s["step_seq"] >= target_step_seq]
+            steps_to_revert = [s for s in executed_steps if s["step_seq"] >= target_step_seq]
         else:
-            steps_to_revert = [s for s in reversed(ordered_steps) if s["executed"]]
+            steps_to_revert = list(executed_steps)
     else:
         steps_to_revert = []
+
+    steps_to_revert_canon = {s["canon_id"] for s in steps_to_revert}
+    subset_of_executed = len(steps_to_revert) < len(executed_steps)
+    if whole_scope_claimed:
+        if not sb_req:
+            snapback_violations.append("whole_run_claim_without_snapback_requested")
+        if subset_of_executed:
+            for skipped in executed_steps:
+                if skipped["canon_id"] not in steps_to_revert_canon:
+                    snapback_violations.append(f"subset_reverted_presented_as_whole_run:{skipped['step_id']}")
+        if reference_inventory is not None:
+            ref_sids = _validate_id_list(reference_inventory.get("step_ids"), "reference_inventory.step_ids", redactions)
+            if ref_sids is not None and not {_canon_id(x) for x in ref_sids}.issubset(set(step_by_canon.keys())):
+                snapback_violations.append("subset_steps_presented_as_whole_run")
+
+    any_expected_revert_declared = any(s["expected_revert_canon"] is not None for s in ordered_steps)
+    expected_by_revert: dict[str, list[str]] = {}
+    for st in ordered_steps:
+        if st["expected_revert_canon"] is not None:
+            expected_by_revert.setdefault(st["expected_revert_canon"], []).append(st["canon_id"])
+            if st["expected_revert_canon"] not in rv_by_canon:
+                ghost_records.append(f"ghost_expected_revert:{st['step_id']}")
+                unknown_reasons.append(f"ghost_expected_revert:{st['step_id']}")
+
+    decl_target_canon_set: set[str] | None = (
+        {_canon_id(x) for x in inv_dict["declared_target_ids"]}
+        if (inv_dict is not None and inv_dict["declared_target_ids"] is not None)
+        else None
+    )
 
     reverts_by_step: dict[str, list[dict[str, Any]]] = {}
     rv_reverted = rv_partial = rv_failed = rv_not_rev = rv_invalid = rv_unk = 0
@@ -2202,10 +2355,49 @@ def evaluate_inverse_journal_snapback(
         derived = _derive_revert_outcome(rv, st_rec)
         if not st_rec["executed"]:
             snapback_violations.append(f"revert_of_unexecuted_step:{rvid}")
-        if rv["target_canon_id"] is not None and st_rec["target_canon_id"] is not None and rv["target_canon_id"] != st_rec["target_canon_id"]:
+        elif sb_req and scid not in steps_to_revert_canon:
+            snapback_violations.append(f"unexpected_revert_outside_snapback_scope:{rvid}")
+            derived = "invalid_revert"
+        # Bidirectional expected_revert_id binding when declared
+        if any_expected_revert_declared:
+            exp_r_steps = expected_by_revert.get(rv["canon_id"], [])
+            if not exp_r_steps:
+                ghost_records.append(f"orphan_unexpected_revert:{rvid}")
+                snapback_violations.append(f"orphan_unexpected_revert:{rvid}")
+                derived = "invalid_revert"
+            elif len(exp_r_steps) > 1:
+                contradictions.append(f"revert_expected_by_multiple_steps:{rvid}")
+                snapback_violations.append(f"revert_expected_by_multiple_steps:{rvid}")
+                derived = "invalid_revert"
+            elif exp_r_steps[0] != scid:
+                contradictions.append(f"revert_step_backref_mismatch:{rvid}")
+                snapback_violations.append(f"revert_step_backref_mismatch:{rvid}")
+                derived = "invalid_revert"
+        # Revert target MUST be present and match both owning step and declared target inventory
+        if rv["target_canon_id"] is None:
+            ghost_records.append(f"unbound_revert_target:{rvid}")
+            snapback_violations.append(f"unbound_revert_target:{rvid}")
+            derived = "unknown"
+        elif decl_target_canon_set is not None and rv["target_canon_id"] not in decl_target_canon_set:
+            ghost_records.append(f"ghost_revert_target:{rvid}")
+            snapback_violations.append(f"ghost_revert_target:{rvid}")
+            derived = "unknown"
+        elif st_rec["target_canon_id"] is None:
+            ghost_records.append(f"unbound_step_target_for_revert:{rvid}")
+            snapback_violations.append(f"unbound_step_target_for_revert:{rvid}")
+            derived = "unknown"
+        elif rv["target_canon_id"] != st_rec["target_canon_id"]:
             contradictions.append(f"revert_target_mismatch_step:{rvid}")
             snapback_violations.append(f"revert_target_mismatch_step:{rvid}")
             derived = "invalid_revert"
+        if rv["pre_state_digest"] is None:
+            unknown_reasons.append(f"revert_missing_pre_state_digest:{rvid}")
+            if derived == "reverted":
+                derived = "unknown"
+        if rv["restored_state_digest"] is None:
+            unknown_reasons.append(f"revert_missing_restored_state_digest:{rvid}")
+            if derived == "reverted":
+                derived = "unknown"
         if rv["journal_canon_id"] is None or rv["journal_canon_id"] not in jrn_by_canon:
             ghost_records.append(f"ghost_revert_journal:{rvid}")
             derived = "unknown"
@@ -2215,9 +2407,26 @@ def evaluate_inverse_journal_snapback(
         if rv["inverse_canon_id"] is None or rv["inverse_canon_id"] not in inv_by_canon:
             ghost_records.append(f"ghost_revert_inverse:{rvid}")
             derived = "unknown"
-        elif inv_by_canon[rv["inverse_canon_id"]]["step_canon_id"] != scid:
-            contradictions.append(f"revert_inverse_mismatch_step:{rvid}")
-            derived = "invalid_revert"
+        else:
+            rv_inv = inv_by_canon[rv["inverse_canon_id"]]
+            if rv_inv["step_canon_id"] != scid:
+                contradictions.append(f"revert_inverse_mismatch_step:{rvid}")
+                derived = "invalid_revert"
+            else:
+                is_declared_noop_read = (st_rec["action_kind"] == "read_only" and rv_inv["inverse_kind"] == "noop_read")
+                if rv_inv["inverse_kind"] == "noop_read" and st_rec["action_kind"] != "read_only":
+                    derived = "invalid_revert"
+                elif not is_declared_noop_read and (
+                    (st_rec["post_state_digest"] is not None and rv_inv["inverse_digest"] == st_rec["post_state_digest"])
+                    or (st_rec["pre_state_digest"] is not None and rv_inv["inverse_digest"] == st_rec["pre_state_digest"])
+                    or (
+                        st_rec["pre_state_digest"] is not None
+                        and st_rec["post_state_digest"] is not None
+                        and st_rec["pre_state_digest"] == st_rec["post_state_digest"]
+                    )
+                ):
+                    if derived == "reverted":
+                        derived = "unknown"
         if st_rec["executed"] and st_rec["executed_at_utc"] is not None and rv["reverted_at_utc"] is not None:
             if rv["reverted_at_utc"] < st_rec["executed_at_utc"]:
                 contradictions.append(f"revert_before_execution_timestamp:{rvid}")
@@ -2294,6 +2503,8 @@ def evaluate_inverse_journal_snapback(
 
     rv_denom_total = rv_reverted + rv_partial + rv_failed + rv_not_rev + rv_invalid + rv_unk
     snapback_denominator = {
+        "executed_steps_total": len(executed_steps),
+        "subset_of_executed": subset_of_executed,
         "steps_reverted_target": len(steps_to_revert),
         "reverts_total": rv_denom_total,
         "reverted_verified": rv_reverted,
@@ -2336,8 +2547,16 @@ def evaluate_inverse_journal_snapback(
                     bind_ok = False
         decl_c = obs["declared_controls_count"]
         obs_c = obs["observed_controls_count"]
-        if obs["control_ids"] is not None and len(obs["control_ids"]) != obs_c:
-            contradictions.append(f"observation_control_ids_count_mismatch:{oid}")
+        if obs["control_ids"] is not None:
+            canon_cids = [_canon_id(x) for x in obs["control_ids"]]
+            distinct_cids = set(canon_cids)
+            if len(distinct_cids) != len(canon_cids):
+                duplicate_items.append(f"duplicate_observation_control_id:{oid}")
+                if len(distinct_cids) != obs_c:
+                    contradictions.append(f"observation_control_ids_duplicate_inflates_count:{oid}")
+                obs_c = len(distinct_cids)
+            elif len(obs["control_ids"]) != obs_c:
+                contradictions.append(f"observation_control_ids_count_mismatch:{oid}")
         if not bind_ok or obs["observation_kind_unknown"]:
             obs_unk += 1
             unknown_reasons.append(f"observation_unknown:{oid}")

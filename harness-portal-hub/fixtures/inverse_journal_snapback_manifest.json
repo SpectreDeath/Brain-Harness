@@ -343,7 +343,7 @@
       "reference_inventory": null,
       "snap_back_requested": true,
       "snap_back_target_step_id": "stp-2",
-      "declared_scope": "whole_run",
+      "declared_scope": "partial_run",
       "declared_label": null,
       "steps": [
         {
@@ -551,7 +551,7 @@
       ],
       "inventory": {
         "schema": "compose_core.ijs_inventory/1",
-        "declared_scope": "whole_run",
+        "declared_scope": "partial_run",
         "declared_step_ids": [
           "stp-1",
           "stp-2"
@@ -587,7 +587,7 @@
         "claimed_journaled_count": null,
         "claimed_reverted_count": null,
         "claimed_restored_complete": null,
-        "inventory_seal": "ijsinv:e4c77947280a5f8b3cc54f80d0a399cc4114e061698eb22fdc4f0d40c241393e"
+        "inventory_seal": "ijsinv:76357ba2790f61b39c364f1c8fcb9eba627442eff60de3a415cd802aa644d92c"
       }
     },
     {

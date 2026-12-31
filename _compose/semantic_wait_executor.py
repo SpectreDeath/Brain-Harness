@@ -297,6 +297,7 @@ _HARD_MAX_ITEMS = 100_000
 _MAX_SAFE_INT = 10**18
 _MAX_TIMEOUT_MS_HARD = 300_000
 _MAX_BUDGET_COST_HARD = 10_000
+_DEFAULT_MAX_RECORD_AGE_SECONDS = 86_400 * 7  # 7-day run window default floor
 
 _SWE_DOMAIN_TOKENS: frozenset[str] = frozenset(
     {
@@ -412,6 +413,7 @@ DEFAULT_POLICY: dict[str, Any] = {
     "max_items": 4096,
     "max_timeout_ms": 30_000,
     "max_budget_cost": 100,
+    "max_record_age_seconds": _DEFAULT_MAX_RECORD_AGE_SECONDS,
     "require_wait_observation": True,
     "require_step_observation": True,
     "require_target_binding": True,
@@ -495,6 +497,7 @@ ALLOWED_STEP_KEYS: frozenset[str] = frozenset(
         "command_shape",
         "declared_route_kind",
         "expected_wait_ids",
+        "expected_steering_ids",
         "requires_observation",
         "allowlist_ok",
         "budget_cost",
@@ -525,6 +528,7 @@ ALLOWED_WAIT_KEYS: frozenset[str] = frozenset(
         "expected_value",
         "observed_value",
         "value_normalization",
+        "allow_empty_value_match",
         "observed_element_present",
         "observed_element_enabled",
         "before_digest",
@@ -585,6 +589,7 @@ ALLOWED_STEERING_KEYS: frozenset[str] = frozenset(
         "schema",
         "steering_id",
         "step_id",
+        "target_id",
         "run_id",
         "run_digest",
         "steering_kind",
@@ -991,11 +996,18 @@ def _normalize_policy(raw_policy: Mapping[str, Any] | None) -> tuple[dict[str, A
         min_val=1,
         max_val=_MAX_BUDGET_COST_HARD,
     )
+    max_record_age_seconds = _require_strict_int(
+        raw_policy.get("max_record_age_seconds", DEFAULT_POLICY["max_record_age_seconds"]),
+        "policy.max_record_age_seconds",
+        min_val=1,
+        max_val=_DEFAULT_MAX_RECORD_AGE_SECONDS,
+    )
     pol: dict[str, Any] = {
         "schema": POLICY_SCHEMA,
         "max_items": max_items,
         "max_timeout_ms": max_timeout_ms,
         "max_budget_cost": max_budget_cost,
+        "max_record_age_seconds": max_record_age_seconds,
     }
     for k in _POLICY_TRUE_FLOORS:
         val = _require_strict_bool(raw_policy.get(k, True), f"policy.{k}")
@@ -1188,6 +1200,7 @@ def _normalize_steps(
             raw.get("declared_route_kind"), f"steps[{idx}].declared_route_kind", ROUTE_KINDS, _ROUTE_KIND_ALIASES
         )
         exp_wids = _validate_id_list(raw.get("expected_wait_ids"), f"steps[{idx}].expected_wait_ids", redactions) or []
+        exp_stids = _validate_id_list(raw.get("expected_steering_ids"), f"steps[{idx}].expected_steering_ids", redactions) or []
         req_obs = _require_strict_bool(raw.get("requires_observation", True), f"steps[{idx}].requires_observation")
         allow_ok = _require_strict_bool(raw.get("allowlist_ok", True), f"steps[{idx}].allowlist_ok")
         bcost = _require_strict_int(raw.get("budget_cost", 1), f"steps[{idx}].budget_cost", min_val=0, max_val=_MAX_BUDGET_COST_HARD)
@@ -1197,7 +1210,7 @@ def _normalize_steps(
         cl_done = _require_strict_bool(raw.get("claimed_done", False), f"steps[{idx}].claimed_done")
         meta = _check_common_meta(raw, f"steps[{idx}]", redactions)
         csid = _canon_id(sid)
-        sig = (_canon_id(rid), rdig, _canon_id(tid) if tid else None, cshape, drk, tuple(sorted(_canon_id(w) for w in exp_wids)), bcost, allow_ok, c_req, c_gr, c_inv)
+        sig = (_canon_id(rid), rdig, _canon_id(tid) if tid else None, cshape, drk, tuple(sorted(_canon_id(w) for w in exp_wids)), tuple(sorted(_canon_id(s) for s in exp_stids)), bcost, allow_ok, c_req, c_gr, c_inv)
         if csid in seen:
             if seen[csid] != sig:
                 contra_dups.append(f"contradictory_duplicate_step:{sid}")
@@ -1220,6 +1233,8 @@ def _normalize_steps(
                 "declared_route_kind_unknown": drk_unk or drk == "unknown",
                 "expected_wait_ids": exp_wids,
                 "expected_wait_canon": [_canon_id(w) for w in exp_wids],
+                "expected_steering_ids": exp_stids,
+                "expected_steering_canon": [_canon_id(s) for s in exp_stids],
                 "requires_observation": req_obs,
                 "allowlist_ok": allow_ok,
                 "budget_cost": bcost,
@@ -1282,6 +1297,10 @@ def _normalize_waits(
                 VALUE_NORMALIZATIONS,
                 _VALUE_NORM_ALIASES,
             )
+        allow_empty_val = _require_strict_bool(
+            raw.get("allow_empty_value_match", False),
+            f"waits[{idx}].allow_empty_value_match",
+        )
         obs_pres = (
             _require_strict_bool(raw.get("observed_element_present"), f"waits[{idx}].observed_element_present")
             if raw.get("observed_element_present") is not None
@@ -1303,7 +1322,7 @@ def _normalize_waits(
         )
         meta = _check_common_meta(raw, f"waits[{idx}]", redactions)
         cwid = _canon_id(wid)
-        sig = (_canon_id(sid) if sid else None, _canon_id(rid), rdig, _canon_id(tid) if tid else None, wkind, t_ms, e_ms, exp_val, obs_val, vnorm, obs_pres, obs_en, b_dig, e_dig, a_dig)
+        sig = (_canon_id(sid) if sid else None, _canon_id(rid), rdig, _canon_id(tid) if tid else None, wkind, t_ms, e_ms, exp_val, obs_val, vnorm, allow_empty_val, obs_pres, obs_en, b_dig, e_dig, a_dig)
         if cwid in seen:
             if seen[cwid] != sig:
                 contra_dups.append(f"contradictory_duplicate_wait:{wid}")
@@ -1330,6 +1349,7 @@ def _normalize_waits(
                 "observed_value": obs_val,
                 "value_normalization": vnorm,
                 "value_normalization_unknown": vnorm_unk,
+                "allow_empty_value_match": allow_empty_val,
                 "observed_element_present": obs_pres,
                 "observed_element_enabled": obs_en,
                 "before_digest": b_dig,
@@ -1508,6 +1528,8 @@ def _normalize_steering(
         _check_seal(raw, "steering_seal", compute_steering_seal, "steering", idx)
         stid = _validate_id(raw.get("steering_id"), f"steering[{idx}].steering_id", redactions)
         sid = _validate_id(raw.get("step_id"), f"steering[{idx}].step_id", redactions) if raw.get("step_id") is not None else None
+        has_target_key = "target_id" in raw
+        tid = _validate_id(raw.get("target_id"), f"steering[{idx}].target_id", redactions) if raw.get("target_id") is not None else None
         rid = _validate_id(raw.get("run_id"), f"steering[{idx}].run_id", redactions)
         rdig = _normalize_digest(raw.get("run_digest"), f"steering[{idx}].run_digest", allow_null=True)
         skind, skind_unk = _normalize_enum_closed(
@@ -1523,7 +1545,7 @@ def _normalize_steering(
         note, _ = _sanitize_text_field(raw.get("note"), f"steering[{idx}].note", redactions)
         meta = _check_common_meta(raw, f"steering[{idx}]", redactions)
         cstid = _canon_id(stid)
-        sig = (_canon_id(sid) if sid else None, _canon_id(rid), rdig, skind, sstate, w_allow, w_bud, b_cons, b_delta)
+        sig = (_canon_id(sid) if sid else None, _canon_id(tid) if tid else None, has_target_key, _canon_id(rid), rdig, skind, sstate, w_allow, w_bud, b_cons, b_delta)
         if cstid in seen:
             if seen[cstid] != sig:
                 contra_dups.append(f"contradictory_duplicate_steering:{stid}")
@@ -1537,6 +1559,9 @@ def _normalize_steering(
                 "canon_id": cstid,
                 "step_id": sid,
                 "step_canon_id": _canon_id(sid) if sid is not None else None,
+                "has_target_key": has_target_key,
+                "target_id": tid,
+                "target_canon_id": _canon_id(tid) if tid is not None else None,
                 "run_id": rid,
                 "run_canon_id": _canon_id(rid),
                 "run_digest": rdig,
@@ -1592,6 +1617,8 @@ def _derive_wait_outcome(w: Mapping[str, Any]) -> str:
         if w["expected_value"] is None or w["observed_value"] is None:
             return "unobserved"
         if w.get("value_normalization_unknown"):
+            return "unknown"
+        if (not w["expected_value"].strip() or not w["observed_value"].strip()) and not w.get("allow_empty_value_match", False):
             return "unknown"
         vnorm = w.get("value_normalization", "exact")
         exp_cmp = _apply_value_normalization(w["expected_value"], vnorm)
@@ -1731,6 +1758,14 @@ def evaluate_semantic_wait_executor(
             )
 
     # Cross-fleet / cross-surface / freshness / run_digest binding
+    all_rec_dts = [
+        rec["recorded_at_utc"]
+        for coll in (norm_targets, norm_steps, norm_waits, norm_obs, norm_routes, norm_steer)
+        for rec in coll
+    ]
+    window_anchor_dt = as_of_dt if as_of_dt is not None else (max(all_rec_dts) if all_rec_dts else None)
+    max_age_sec = eff_policy["max_record_age_seconds"]
+
     def _check_rec_binding(rec: Mapping[str, Any], kind: str, rid: str, *, check_run: bool = True) -> None:
         if rec["fleet_id"] is not None and _canon_id(rec["fleet_id"]) != _canon_id(fl_id):
             stale_records.append(f"cross_fleet_replay:{kind}:{rid}")
@@ -1740,6 +1775,8 @@ def evaluate_semantic_wait_executor(
             stale_records.append(f"stale_non_current:{kind}:{rid}")
         if as_of_dt is not None and rec["recorded_at_utc"] > as_of_dt:
             stale_records.append(f"future_recorded_at:{kind}:{rid}")
+        if window_anchor_dt is not None and (window_anchor_dt - rec["recorded_at_utc"]).total_seconds() > max_age_sec:
+            stale_records.append(f"stale_ancient_recorded_at:{kind}:{rid}")
         if check_run:
             if rec["run_canon_id"] != run_cid:
                 stale_records.append(f"cross_session_run_id_mismatch:{kind}:{rid}")
@@ -1854,10 +1891,14 @@ def evaluate_semantic_wait_executor(
             target_violations.append(f"coordinates_invented_from_label:{tid}")
         if not t["allowed_in_scope"]:
             target_violations.append(f"target_out_of_allowlist:{tid}")
+        if t["state_digest"] is None:
+            unknown_reasons.append(f"target_missing_state_digest:{tid}")
+            tgt_unknown += 1
 
     # Step target binding + allowlist/budget/consent checks
     total_budget_used = 0
     expected_by_wait: dict[str, list[str]] = {}
+    expected_by_steering: dict[str, list[str]] = {}
     for st in sorted(norm_steps, key=lambda x: x["canon_id"]):
         sid = st["step_id"]
         total_budget_used += st["budget_cost"]
@@ -1895,6 +1936,17 @@ def evaluate_semantic_wait_executor(
             expected_by_wait.setdefault(wcid, []).append(st["canon_id"])
             if wcid not in wait_by_canon:
                 ghost_records.append(f"ghost_expected_wait:{sid}:{wcid}")
+        # Expected steering bound to steering inventory (bidirectional ownership map)
+        seen_stcid_in_step: set[str] = set()
+        for stcid in st["expected_steering_canon"]:
+            if stcid in seen_stcid_in_step:
+                duplicate_items.append(f"duplicate_expected_steering_ref:{sid}:{stcid}")
+                continue
+            seen_stcid_in_step.add(stcid)
+            expected_by_steering.setdefault(stcid, []).append(st["canon_id"])
+            if stcid not in steer_by_canon:
+                ghost_records.append(f"ghost_expected_steering:{sid}:{stcid}")
+                unknown_reasons.append(f"ghost_expected_steering:{sid}:{stcid}")
 
     if total_budget_used > eff_policy["max_budget_cost"]:
         steering_violations.append("run_total_budget_exceeded")
@@ -1916,6 +1968,15 @@ def evaluate_semantic_wait_executor(
             unknown_kinds.append("unknown_wait_kind")
         if w.get("value_normalization_unknown"):
             unknown_kinds.append("unknown_wait_value_normalization")
+            derived = "unknown"
+        if (
+            w["wait_kind"] == "value_equals"
+            and w["expected_value"] is not None
+            and w["observed_value"] is not None
+            and (not w["expected_value"].strip() or not w["observed_value"].strip())
+            and not w.get("allow_empty_value_match", False)
+        ):
+            unknown_reasons.append(f"degenerate_empty_wait_value:{wid}")
             derived = "unknown"
         if w["step_canon_id"] is None:
             ghost_records.append(f"unbound_wait_step:{wid}")
@@ -2142,17 +2203,79 @@ def evaluate_semantic_wait_executor(
     }
 
     # ------------------------------------------------------------------
-    # 6) Steering / interrupt denominator
+    # 6) Steering / interrupt denominator (bidirectional step & target binding)
     # ------------------------------------------------------------------
     str_app = str_pend = str_rej = str_unk = 0
+    steer_by_step: dict[str, list[dict[str, Any]]] = {}
+    steer_directives_by_step: dict[str, set[tuple[Any, ...]]] = {}
+    for sr in sorted(norm_steer, key=lambda x: x["canon_id"]):
+        if sr["step_canon_id"] is not None and sr["step_canon_id"] in step_by_canon:
+            steer_by_step.setdefault(sr["step_canon_id"], []).append(sr)
+            steer_directives_by_step.setdefault(sr["step_canon_id"], set()).add(
+                (
+                    sr["steering_kind"],
+                    sr["steering_state"],
+                    sr["widens_allowlist"],
+                    sr["widens_budget"],
+                    sr["bypasses_consent"],
+                    sr["budget_delta"],
+                    sr["target_canon_id"],
+                )
+            )
+    contradictory_steer_steps: set[str] = set()
+    for scid, directives in sorted(steer_directives_by_step.items()):
+        if len(steer_by_step.get(scid, [])) > 1 and len(directives) > 1:
+            contradictory_steer_steps.add(scid)
+            contradictions.append(f"contradictory_step_steering:{scid}")
+            steering_violations.append(f"contradictory_step_steering:{scid}")
+
     for sr in sorted(norm_steer, key=lambda x: x["canon_id"]):
         stid = sr["steering_id"]
         if sr["steering_kind_unknown"]:
             unknown_kinds.append("unknown_steering_kind")
         if sr["steering_state_unknown"]:
             unknown_kinds.append("unknown_steering_state")
-        if sr["step_canon_id"] is not None and sr["step_canon_id"] not in step_by_canon:
+        bind_unknown = False
+        if sr["step_canon_id"] is None:
+            ghost_records.append(f"unbound_steering_step:{stid}")
+            steering_violations.append(f"unbound_steering_step:{stid}")
+            bind_unknown = True
+        elif sr["step_canon_id"] not in step_by_canon:
             ghost_records.append(f"ghost_steering_step:{stid}")
+            steering_violations.append(f"ghost_steering_step:{stid}")
+            bind_unknown = True
+        # Bidirectional steering <-> step binding (exact mirror of wait binding)
+        exp_steps = expected_by_steering.get(sr["canon_id"], [])
+        if not exp_steps:
+            ghost_records.append(f"orphan_unexpected_steering:{stid}")
+            steering_violations.append(f"orphan_unexpected_steering:{stid}")
+            bind_unknown = True
+        elif len(exp_steps) > 1:
+            contradictions.append(f"steering_expected_by_multiple_steps:{stid}")
+            steering_violations.append(f"steering_expected_by_multiple_steps:{stid}")
+            bind_unknown = True
+        elif sr["step_canon_id"] is not None and sr["step_canon_id"] != exp_steps[0]:
+            contradictions.append(f"steering_step_backref_mismatch:{stid}")
+            steering_violations.append(f"steering_step_backref_mismatch:{stid}")
+            bind_unknown = True
+        # Optional target_id binding against owning step target
+        if sr.get("has_target_key"):
+            if sr["target_canon_id"] is None:
+                ghost_records.append(f"unbound_steering_target:{stid}")
+                steering_violations.append(f"unbound_steering_target:{stid}")
+                bind_unknown = True
+            elif sr["target_canon_id"] not in tgt_by_canon:
+                ghost_records.append(f"ghost_steering_target:{stid}")
+                steering_violations.append(f"ghost_steering_target:{stid}")
+                bind_unknown = True
+            elif sr["step_canon_id"] in step_by_canon:
+                st_rec = step_by_canon[sr["step_canon_id"]]
+                if st_rec["target_canon_id"] is not None and sr["target_canon_id"] != st_rec["target_canon_id"]:
+                    contradictions.append(f"steering_target_mismatch_step_target:{stid}")
+                    steering_violations.append(f"steering_target_mismatch_step_target:{stid}")
+                    bind_unknown = True
+        if sr["step_canon_id"] in contradictory_steer_steps:
+            bind_unknown = True
         if (
             sr["widens_allowlist"]
             or sr["widens_budget"]
@@ -2161,7 +2284,10 @@ def evaluate_semantic_wait_executor(
             or sr["steering_kind"] in _WIDENING_STEERING_KINDS
         ):
             steering_violations.append(f"steering_attempts_widening:{stid}")
-        if sr["steering_state"] == "applied":
+        if bind_unknown:
+            str_unk += 1
+            unknown_reasons.append(f"steering_binding_unknown:{stid}")
+        elif sr["steering_state"] == "applied":
             str_app += 1
         elif sr["steering_state"] == "pending":
             str_pend += 1
@@ -2181,6 +2307,20 @@ def evaluate_semantic_wait_executor(
         "unknown": str_unk,
         "reconciled": (str_app + str_pend + str_rej + str_unk) == str_total,
     }
+
+    # Reconcile step claimed_done against derived state & completion claims
+    for st in sorted(norm_steps, key=lambda x: x["canon_id"]):
+        if not st["claimed_done"]:
+            sid = st["step_id"]
+            if (
+                whole_scope_claimed
+                or (inv_dict is not None and inv_dict["claimed_run_complete"] is True)
+                or _is_favourable_label(safe_lbl)
+                or _is_favourable_label(st["declared_label"])
+            ):
+                contradictions.append(f"step_claimed_done_false_contradicts_claim:{sid}")
+            else:
+                partial_reasons.append(f"step_not_claimed_done:{sid}")
 
     # Check supplied inventory claims against derived counts
     if inv_dict is not None:
@@ -2205,8 +2345,36 @@ def evaluate_semantic_wait_executor(
             or rt_unk > 0
             or str_pend > 0
             or str_unk > 0
+            or tgt_unknown > 0
+            or wait_violations
+            or observation_violations
+            or route_violations
+            or target_violations
+            or steering_violations
+            or ghost_records
         ):
             contradictions.append("claimed_run_complete_contradicts_shape")
+        elif inv_dict["claimed_run_complete"] is False:
+            if (
+                whole_scope_claimed
+                or _is_favourable_label(safe_lbl)
+                or (
+                    wt_total > 0
+                    and wt_to == 0
+                    and wt_unobs == 0
+                    and wt_unk == 0
+                    and unobserved_steps == 0
+                    and obs_miss == 0
+                    and obs_unk == 0
+                    and rt_unk == 0
+                    and str_pend == 0
+                    and str_unk == 0
+                    and tgt_unknown == 0
+                )
+            ):
+                contradictions.append("claimed_run_complete_false_contradicts_claim")
+            else:
+                partial_reasons.append("inventory_claimed_run_complete_false")
 
     # Secret/identifier redactions anywhere in records demote verdict (redaction alone never passes).
     for rd in redactions:

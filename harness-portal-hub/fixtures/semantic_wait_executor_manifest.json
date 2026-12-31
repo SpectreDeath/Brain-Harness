@@ -114,7 +114,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:1543d78dd3b914c883c877df0b566a9e7ccf69e188cd91687bae41fbf5dff0b9"
+          "step_seal": "swestp:11b1a40ca3fc58c556ae7dea52f15d832018c8171542d6ceee8b662122237415",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -139,7 +142,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:00b677c9830d8c62870cb301b72229bff622637d2f9541fbf93a04adc75fa6ff"
+          "step_seal": "swestp:1eaaaf98f79db174f2b2da7a292a7c4fbcc9dfba73f290866117a08a740f92fe",
+          "expected_steering_ids": []
         }
       ],
       "waits": [
@@ -400,7 +404,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:bb33519e975f95040a873aec391c3965bfb5be85cea4c6e47bb44c564bf8d4fe"
+          "step_seal": "swestp:5c6c2a3a9635b5184803670549302204629d38dfc535b335c01fbd60fe59cfd5",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -425,7 +432,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:1a0125332a80db71323966c1291731109e8286d55d3620a1921e1ff9428bb155"
+          "step_seal": "swestp:42214ce5a36347fa41e3cda7ca1e9befc2f3337fbe7074678a07f3bf7feceb36",
+          "expected_steering_ids": []
         }
       ],
       "waits": [
@@ -686,7 +694,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:90d5af76e799518073032e7f7028f679d8ab597b28f9a667db0c652b1ab621ea"
+          "step_seal": "swestp:1780c3eb26ddbb5641f6812616a92afa4c76f52489d041ffc619a2e58df04d86",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -711,7 +722,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:7b80e19d12291cc5cbe36a936c96b9fc7adf1d531e87987650a69662050a248e"
+          "step_seal": "swestp:41ddb10592a62b01ea9ee6cd42f4e1603df71dc639f34b401e4f9bf4d05feab3",
+          "expected_steering_ids": []
         }
       ],
       "waits": [
@@ -971,7 +983,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:59ceef85ebccb2b6a7794023be2682ebd4e5a74db7f1c54d6dce5d0c92d91f89"
+          "step_seal": "swestp:dde91b09093369682a8ce742b48774ce1afa75c73a687867d7c5b82727d216d4",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -996,7 +1011,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:ad94fe1727333a5bb3492608cf285ed5479ace823dde7f76fd74fecdf584830a"
+          "step_seal": "swestp:323077db9bdc28ce3fe229ce3d1505f4976b2b13e447a051fe47dc6369a736e7",
+          "expected_steering_ids": []
         }
       ],
       "waits": [
@@ -1240,7 +1256,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:b50063a56abd51a459e5ddf64a3ad03c3697f068f037d26f0df22c911e3fd873"
+          "step_seal": "swestp:d04a39a1259ec435575070144dada2ba5cf47f6977a05be9883df98ccc7aed15",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -1265,7 +1284,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:f8153e272d090fa9b09c8f0f755d5fae5ccf3158d0a8c0f79ab2ae12150f6e3f"
+          "step_seal": "swestp:3d64b2b66616c7a86dce640378a3ba941dd043191f99d3d9e9087257df567c22",
+          "expected_steering_ids": []
         }
       ],
       "waits": [
@@ -1526,7 +1546,10 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:1f3a3619a978f9e2de62ae844603eb0fb43f78e11f0124da5d6fc204fc8903c4"
+          "step_seal": "swestp:0d47ebd25b26e9a3d2d3cb03c40308b3d1a12cabfa8bbb546eb6d929230f6139",
+          "expected_steering_ids": [
+            "str-1"
+          ]
         },
         {
           "schema": "compose_core.swe_step/1",
@@ -1551,7 +1574,8 @@
           "recorded_at_utc": "2026-12-31T11:50:00Z",
           "declared_current": true,
           "declared_label": null,
-          "step_seal": "swestp:cc6d3e631e0cc9338cfa80b3ef3d95d09ee80b9f662fbdbe723e51a80dd8f60e"
+          "step_seal": "swestp:0fa993cb172b611862c4f700d79f2a0f503503eafe72d5611ae98fda67c409e0",
+          "expected_steering_ids": []
         }
       ],
       "waits": [

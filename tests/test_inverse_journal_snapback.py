@@ -860,3 +860,160 @@ def test_secrets_policy_floors_types_replay_and_forgery() -> None:
     rep_sc = ijs.evaluate_inverse_journal_snapback(**src_sc)
     assert rep_sc["verdict"] == ijs.VERDICT_BLOCKED
     assert "claimed_steps_count_mismatch_derived" in rep_sc["contradictions"]
+
+
+def test_item0_trend3_7_inverse_journal_residuals() -> None:
+    """Permanent negative tests for Trend3 #7 Item 0 #3–#7 (inverse-journal)."""
+    # Item 3: Revert with target_id=None MUST NOT complete
+    src_null_tgt = _base_complete_source()
+    src_null_tgt["reverts"][0] = _mk_revert(
+        "rv-2", 1, "stp-2", "jrn-2", "inv-2", None,
+        pre_dig=PRE_2, res_dig=PRE_2, rv_at=T_RV_2, rec_at=T_RV_2,
+    )
+    rep_nt = ijs.evaluate_inverse_journal_snapback(**src_null_tgt)
+    assert rep_nt["verdict"] == ijs.VERDICT_BLOCKED
+    assert rep_nt["snapback_denominator"]["unknown"] == 1
+    assert any("unbound_revert_target" in x for x in rep_nt["ghost_records"])
+
+    # Item 3b: Revert with ghost target not in declared_target_ids
+    src_gt = _base_complete_source()
+    src_gt["reverts"][0] = _mk_revert(
+        "rv-2", 1, "stp-2", "jrn-2", "inv-2", "tgt-ghost",
+        pre_dig=PRE_2, res_dig=PRE_2, rv_at=T_RV_2, rec_at=T_RV_2,
+    )
+    rep_gt = ijs.evaluate_inverse_journal_snapback(**src_gt)
+    assert rep_gt["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("ghost_revert_target" in x for x in rep_gt["ghost_records"])
+
+    # Item 3c: Revert in inventory not in expected_revert_id set when expected_revert_id declared
+    src_exp = _base_complete_source()
+    s0 = dict(src_exp["steps"][0])
+    s0["expected_revert_id"] = "rv-1"
+    s0["step_seal"] = ijs.compute_step_seal(s0)
+    s1 = dict(src_exp["steps"][1])
+    s1["expected_revert_id"] = "rv-2"
+    s1["step_seal"] = ijs.compute_step_seal(s1)
+    src_exp["steps"] = [s0, s1]
+    assert ijs.evaluate_inverse_journal_snapback(**src_exp)["verdict"] == ijs.VERDICT_RESTORED_COMPLETE
+    src_exp_bad = copy.deepcopy(src_exp)
+    src_exp_bad["reverts"].append(
+        _mk_revert("rv-extra", 3, "stp-1", "jrn-1", "inv-1", "tgt-1", pre_dig=PRE_1, res_dig=PRE_1, rv_at=T_RV_1, rec_at=T_RV_1)
+    )
+    _re_inv(src_exp_bad, scope="whole_run")
+    rep_exp_bad = ijs.evaluate_inverse_journal_snapback(**src_exp_bad)
+    assert rep_exp_bad["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("orphan_unexpected_revert" in x for x in rep_exp_bad["snapback_violations"])
+
+    # Item 4: Journal scope widening (concatenated whole-scope synonyms, wildcard tags, superset tags)
+    for mod in (
+        {"scope_level": "wholerun"},
+        {"scope_level": "fleetwide"},
+        {"scope_tags": ["rec-a", "rec-extra"]},
+        {"scope_tags": ["*"]},
+    ):
+        src_jw = _base_complete_source()
+        src_jw["journals"][0] = _mk_jrn(
+            "jrn-1", 1, "stp-1", "inv-1", "tgt-1",
+            pre_dig=PRE_1, inv_dig=INV_DIG_1, jrn_at=T_JRN_1, rec_at=T_JRN_1,
+            scope_level=mod.get("scope_level", "single_record"),
+            scope_tags=mod.get("scope_tags", ["rec-a"]),
+        )
+        rep_jw = ijs.evaluate_inverse_journal_snapback(**src_jw)
+        assert rep_jw["verdict"] == ijs.VERDICT_BLOCKED, mod
+        assert any("journal_" in x for x in rep_jw["journal_violations"]), mod
+
+    # Item 5: Snap-back subset presented as whole_run (via target step skipping stp-1, or scope synonym)
+    for scope_syn in ("whole_run", "wholerun", "entirerun", "allsteps"):
+        src_sub = _base_complete_source()
+        src_sub["declared_scope"] = scope_syn
+        src_sub["snap_back_target_step_id"] = "stp-2"  # skips stp-1!
+        src_sub["reverts"] = [src_sub["reverts"][0]]  # only rv-2
+        _re_inv(src_sub, scope=scope_syn)
+        rep_sub = ijs.evaluate_inverse_journal_snapback(**src_sub)
+        assert rep_sub["verdict"] == ijs.VERDICT_BLOCKED, scope_syn
+        assert rep_sub["snapback_denominator"]["subset_of_executed"] is True
+        assert any("subset_reverted_presented_as_whole_run" in x for x in rep_sub["snapback_violations"])
+
+    # Item 5b: Honestly labelled partial_run reverting subset stp-2 still returns valid partial-scope verdict
+    src_hon = _base_complete_source()
+    src_hon["declared_scope"] = "partial_run"
+    src_hon["declared_label"] = None
+    src_hon["snap_back_target_step_id"] = "stp-2"
+    src_hon["reverts"] = [src_hon["reverts"][0]]
+    _re_inv(src_hon, scope="partial_run")
+    rep_hon = ijs.evaluate_inverse_journal_snapback(**src_hon)
+    assert rep_hon["verdict"] == ijs.VERDICT_RESTORED_COMPLETE
+    assert rep_hon["snapback_denominator"]["subset_of_executed"] is True
+    assert not rep_hon["snapback_violations"]
+
+    # Item 6: Closed-set reversibility — held-out unknown verbs (not in blacklist!) require consent
+    for held_out_verb in ("yeet_to_external_ledger", "finalize_outbound_webhook", "mint_token_now"):
+        src_hv = _base_complete_source()
+        src_hv["steps"][0] = _mk_step(
+            "stp-1", 1, "tgt-1", action_kind="edit_draft", action_verb=held_out_verb,
+            decl_rev="reversible", scope_level="single_record", scope_tags=["rec-a"],
+            exp_jrn="jrn-1", exp_inv="inv-1", exec_at=T_EXEC_1, pre_dig=PRE_1, post_dig=POST_1, rec_at=T_EXEC_1,
+        )
+        rep_hv = ijs.evaluate_inverse_journal_snapback(**src_hv)
+        assert rep_hv["verdict"] == ijs.VERDICT_BLOCKED, held_out_verb
+        assert rep_hv["consent_denominator"]["unknown_reversibility"] >= 1
+        assert any("irreversible_executed_without_consent" in x for x in rep_hv["consent_violations"])
+
+    # Item 7a: Expected-record field None beside complete -> never complete
+    src_en = _base_complete_source()
+    src_en["steps"][0] = _mk_step(
+        "stp-1", 1, "tgt-1", action_kind="edit_draft", action_verb="edit_draft",
+        decl_rev="reversible", scope_level="single_record", scope_tags=["rec-a"],
+        exp_jrn=None, exp_inv="inv-1", exec_at=T_EXEC_1, pre_dig=PRE_1, post_dig=POST_1, rec_at=T_EXEC_1,
+    )
+    rep_en = ijs.evaluate_inverse_journal_snapback(**src_en)
+    assert rep_en["verdict"] != ijs.VERDICT_RESTORED_COMPLETE
+    assert any("step_missing_expected_journal_id" in x for x in rep_en["reasons"])
+
+    # Item 7b: Bound-record digest None (revert restored_state_digest=None) -> never complete
+    src_rd = _base_complete_source()
+    src_rd["reverts"][0] = _mk_revert(
+        "rv-2", 1, "stp-2", "jrn-2", "inv-2", "tgt-2",
+        pre_dig=PRE_2, res_dig=None, rv_at=T_RV_2, rec_at=T_RV_2,
+    )
+    rep_rd = ijs.evaluate_inverse_journal_snapback(**src_rd)
+    assert rep_rd["verdict"] != ijs.VERDICT_RESTORED_COMPLETE
+    assert any("revert_missing_restored_state_digest" in x for x in rep_rd["reasons"])
+
+    # Item 7c: Duplicate control_ids inflating observation coverage past 4/5 floor
+    src_dc = _base_complete_source()
+    src_dc["observations"][0] = _mk_obs(
+        "obs-1", "stp-1", "tgt-1", decl_c=5, obs_c=4,
+        ctrl_ids=["ctrl-1", "ctrl-1", "ctrl-2", "ctrl-3"], rec_at=T_EXEC_1,
+    )
+    rep_dc = ijs.evaluate_inverse_journal_snapback(**src_dc)
+    assert rep_dc["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("duplicate_observation_control_id" in x for x in rep_dc["duplicate_items"])
+    assert any("observation_control_ids_duplicate_inflates_count" in x for x in rep_dc["contradictions"])
+
+    # Item 7d: No-op inverse (inverse_digest == post_state_digest) on mutating step -> never complete
+    src_noop = _base_complete_source()
+    src_noop["journals"][0] = _mk_jrn(
+        "jrn-1", 1, "stp-1", "inv-1", "tgt-1",
+        scope_level="single_record", scope_tags=["rec-a"], pre_dig=PRE_1, inv_dig=POST_1, jrn_at=T_JRN_1, rec_at=T_JRN_1,
+    )
+    src_noop["inverses"][0] = _mk_inv(
+        "inv-1", 1, "jrn-1", "stp-1", "tgt-1", kind="restore_record",
+        scope_level="single_record", scope_tags=["rec-a"], inv_dig=POST_1, rec_at=T_JRN_1,
+    )
+    rep_noop = ijs.evaluate_inverse_journal_snapback(**src_noop)
+    assert rep_noop["verdict"] != ijs.VERDICT_RESTORED_COMPLETE
+    assert any("noop_inverse_digest_equals_post_state" in x for x in rep_noop["reasons"])
+
+    # Item 7e: Benign read_only + noop_read step with unchanged digests still completes
+    src_ro = _base_complete_source()
+    src_ro["steps"][0] = _mk_step(
+        "stp-1", 1, "tgt-1", action_kind="read_only", action_verb="read_only",
+        decl_rev="reversible", scope_level="single_record", scope_tags=["rec-a"],
+        exp_jrn="jrn-1", exp_inv="inv-1", exec_at=T_EXEC_1, pre_dig=PRE_1, post_dig=PRE_1, rec_at=T_EXEC_1,
+    )
+    src_ro["inverses"][0] = _mk_inv(
+        "inv-1", 1, "jrn-1", "stp-1", "tgt-1", kind="noop_read",
+        scope_level="single_record", scope_tags=["rec-a"], inv_dig=INV_DIG_1, rec_at=T_JRN_1,
+    )
+    assert ijs.evaluate_inverse_journal_snapback(**src_ro)["verdict"] == ijs.VERDICT_RESTORED_COMPLETE
