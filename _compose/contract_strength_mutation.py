@@ -302,9 +302,113 @@ _HEX64_RE = re.compile(r"^[0-9a-f]{64}$", re.IGNORECASE)
 _SHA256_RE = re.compile(r"^sha256:([0-9a-f]{64})$", re.IGNORECASE)
 _ISO_UTC_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|\+00:00)$")
 _VER_PREFIX_RE = re.compile(r"^(?:version|ver|rev|v|r)[=:\-\s]*", re.IGNORECASE)
-_RANGE_BRACKET_RE = re.compile(r"^\[\s*(-?\d+)\s*,\s*(-?\d+)\s*\]$")
+_RANGE_BRACKET_RE = re.compile(r"^([\[\(])\s*(-?\d+)\s*,\s*(-?\d+)\s*([\]\)])$")
+_RANGE_DOTS_RE = re.compile(r"^(?:range\s*:\s*)?(-?\d+)\s*\.\.\s*(-?\d+)$", re.IGNORECASE)
+_RANGE_FUNC_RE = re.compile(r"^range\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)$", re.IGNORECASE)
 _RANGE_BETWEEN_RE = re.compile(r"^between\s+(-?\d+)\s+and\s+(-?\d+)$", re.IGNORECASE)
-_RANGE_INEQ_RE = re.compile(r"^(-?\d+)\s*<=\s*[a-z_][a-z0-9_]*\s*<=\s*(-?\d+)$", re.IGNORECASE)
+_RANGE_INEQ_RE = re.compile(
+    r"^(-?\d+)\s*(<=|<)\s*[a-z_][a-z0-9_]*\s*(<=|<)\s*(-?\d+)$", re.IGNORECASE
+)
+_RANGE_IN_INTERVAL_RE = re.compile(
+    r"^[a-z_][a-z0-9_]*\s+in\s+(?:([\[\(])\s*(-?\d+)\s*,\s*(-?\d+)\s*([\]\)])|(-?\d+)\s*\.\.\s*(-?\d+))$",
+    re.IGNORECASE,
+)
+_RANGE_UNARY_RE = re.compile(r"^[a-z_][a-z0-9_]*\s*(<=|>=|<|>)\s*(-?\d+)$", re.IGNORECASE)
+
+_BOUND_TYPE_NAMES: frozenset[str] = frozenset(
+    {
+        "int",
+        "str",
+        "string",
+        "bool",
+        "boolean",
+        "bytes",
+        "list",
+        "array",
+        "dict",
+        "map",
+        "object",
+        "float",
+        "number",
+        "none",
+        "null",
+        "tuple",
+        "set",
+        "non_empty_str",
+        "positive_int",
+        "non_negative_int",
+        "uuid",
+        "hex64",
+        "sha256",
+        "iso_utc",
+    }
+)
+_BOUND_TYPE_ALIASES: dict[str, str] = {
+    "string": "str",
+    "boolean": "bool",
+    "array": "list",
+    "map": "dict",
+    "object": "dict",
+    "null": "none",
+    "number": "float",
+}
+_BOUND_TYPE_PREFIX_RE = re.compile(r"^(?:type|typeof|dtype)\s*:\s*([a-z_][a-z0-9_]*)$", re.IGNORECASE)
+_BOUND_TYPE_ISINSTANCE_RE = re.compile(r"^isinstance\s*\(\s*[a-z_][a-z0-9_]*\s*,\s*([a-z_][a-z0-9_]*)\s*\)$", re.IGNORECASE)
+_BOUND_TYPE_ANNOT_RE = re.compile(r"^[a-z_][a-z0-9_]*\s*(?::|is)\s*([a-z_][a-z0-9_]*)$", re.IGNORECASE)
+
+_BOUND_PURITY_TOKENS: frozenset[str] = frozenset(
+    {
+        "pure",
+        "pure_true",
+        "effect_pure",
+        "effects_pure",
+        "no_side_effects",
+        "side_effect_free",
+        "read_only",
+        "no_effects",
+        "zero_effects",
+    }
+)
+_BOUND_PURITY_EXACT_RE = re.compile(r"^(?:effects?\s*==\s*(?:pure|\[\s*\]|\{\s*\}))$", re.IGNORECASE)
+
+_BOUND_PRED_CALL_NAMES: frozenset[str] = frozenset(
+    {
+        "non_null",
+        "not_null",
+        "non_empty",
+        "not_empty",
+        "monotonic",
+        "sorted",
+        "unique",
+        "idempotent",
+        "matches",
+        "bounded_length",
+        "conservation",
+        "no_overflow",
+        "valid_state",
+        "equals",
+        "not_equals",
+        "implies",
+    }
+)
+_BOUND_PRED_PREFIX_RE = re.compile(r"^(?:pred|predicate|inv|invariant)\s*:\s*([a-z_][a-z0-9_]*)$", re.IGNORECASE)
+_BOUND_PRED_CALL_RE = re.compile(r"^([a-z_][a-z0-9_]*)\s*\([^()]*\)$", re.IGNORECASE)
+_BOUND_PRED_LEN_RE = re.compile(
+    r"^len\s*\(\s*[a-z_][a-z0-9_]*\s*\)\s*(<=|>=|<|>|==|!=)\s*(-?\d+)$", re.IGNORECASE
+)
+_BOUND_PRED_CMP_RE = re.compile(
+    r"^[a-z_][a-z0-9_]*\s*(?:(==|!=)\s*[a-z0-9_\"'\-]+|(is\s+not\s+none|is\s+none|in\s+[\{\[][^{}\[\]]+[\}\]]))$",
+    re.IGNORECASE,
+)
+
+# Closed mapping: which canonical bound forms are permitted per contract_kind.
+ALLOWED_BOUND_FORMS_BY_CONTRACT_KIND: dict[str, frozenset[str]] = {
+    "type_bound": frozenset({"range", "type"}),
+    "precondition": frozenset({"range", "type", "predicate"}),
+    "postcondition": frozenset({"range", "type", "predicate", "purity"}),
+    "invariant": frozenset({"range", "type", "predicate", "purity"}),
+    "pure_spec": frozenset({"purity"}),
+}
 
 _HARD_MAX_ITEMS = 100_000
 _MAX_SAFE_INT = 10**18
@@ -750,15 +854,92 @@ def _canon_version(raw: str, field: str) -> str:
     return s
 
 
-def _canon_bound_spec(raw: str | None) -> str | None:
+def _parse_bound_spec(raw: str | None) -> tuple[str | None, str | None, str]:
+    """Canonicalize bound_spec into a closed set of bound forms.
+
+    Returns ``(bound_form, bound_canon, status)`` where ``status`` is one of
+    ``"valid"``, ``"missing"``, ``"encoded"``, or ``"invalid"``.
+    """
     if raw is None:
-        return None
+        return None, None, "missing"
     s = raw.strip()
-    for pat in (_RANGE_BRACKET_RE, _RANGE_BETWEEN_RE, _RANGE_INEQ_RE):
+    if not s:
+        return None, None, "missing"
+    # Reject obfuscated/encoded bound specs (cannot manufacture valid bound via encoding).
+    variants, saw_encoded, unknown_obf = decode_obfuscated_variants(s)
+    if unknown_obf or saw_encoded or (variants and variants[0].strip().lower() != s.lower()):
+        return None, None, "encoded"
+    # 1) Numeric range bounds (closed/open/half-open/inequality/unary/between/dots/func)
+    m = _RANGE_BRACKET_RE.match(s)
+    if m:
+        lo_b, lo_s, hi_s, hi_b = m.group(1), m.group(2), m.group(3), m.group(4)
+        lo, hi = int(lo_s), int(hi_s)
+        if (lo_b == "[" and hi_b == "]" and lo > hi) or (lo >= hi and (lo_b == "(" or hi_b == ")")):
+            return None, None, "invalid"
+        return "range", f"range:{lo_b}{lo}..{hi}{hi_b}" if (lo_b != "[" or hi_b != "]") else f"range:{lo}..{hi}", "valid"
+    m = _RANGE_BETWEEN_RE.match(s) or _RANGE_DOTS_RE.match(s) or _RANGE_FUNC_RE.match(s)
+    if m:
+        lo, hi = int(m.group(1)), int(m.group(2))
+        if lo > hi:
+            return None, None, "invalid"
+        return "range", f"range:{lo}..{hi}", "valid"
+    m = _RANGE_INEQ_RE.match(s)
+    if m:
+        lo, op1, op2, hi = int(m.group(1)), m.group(2), m.group(3), int(m.group(4))
+        if (op1 == "<=" and op2 == "<=" and lo > hi) or (lo >= hi and (op1 == "<" or op2 == "<")):
+            return None, None, "invalid"
+        if op1 == "<=" and op2 == "<=":
+            return "range", f"range:{lo}..{hi}", "valid"
+        lo_b = "[" if op1 == "<=" else "("
+        hi_b = "]" if op2 == "<=" else ")"
+        return "range", f"range:{lo_b}{lo}..{hi}{hi_b}", "valid"
+    m = _RANGE_IN_INTERVAL_RE.match(s)
+    if m:
+        if m.group(1) is not None:
+            lo_b, lo, hi, hi_b = m.group(1), int(m.group(2)), int(m.group(3)), m.group(4)
+            if (lo_b == "[" and hi_b == "]" and lo > hi) or (lo >= hi and (lo_b == "(" or hi_b == ")")):
+                return None, None, "invalid"
+            return "range", f"range:{lo_b}{lo}..{hi}{hi_b}" if (lo_b != "[" or hi_b != "]") else f"range:{lo}..{hi}", "valid"
+        lo, hi = int(m.group(5)), int(m.group(6))
+        if lo > hi:
+            return None, None, "invalid"
+        return "range", f"range:{lo}..{hi}", "valid"
+    m = _RANGE_UNARY_RE.match(s)
+    if m:
+        op, num = m.group(1), int(m.group(2))
+        return "range", f"range:{op}{num}", "valid"
+    # 2) Purity bounds
+    if _BOUND_PURITY_EXACT_RE.match(s) or _norm_token(s) in _BOUND_PURITY_TOKENS:
+        return "purity", "purity:pure", "valid"
+    # 3) Type bounds
+    for pat in (_BOUND_TYPE_PREFIX_RE, _BOUND_TYPE_ISINSTANCE_RE, _BOUND_TYPE_ANNOT_RE):
         m = pat.match(s)
         if m:
-            return f"range:{int(m.group(1))}..{int(m.group(2))}"
-    return re.sub(r"\s+", " ", s.lower())
+            tname = _norm_token(m.group(1))
+            tname = _BOUND_TYPE_ALIASES.get(tname, tname)
+            if tname in _BOUND_TYPE_NAMES:
+                return "type", f"type:{tname}", "valid"
+            return None, None, "invalid"
+    # 4) Predicate bounds
+    m = _BOUND_PRED_PREFIX_RE.match(s)
+    if m:
+        pname = _norm_token(m.group(1))
+        if pname in _BOUND_PRED_CALL_NAMES:
+            return "predicate", f"predicate:{pname}", "valid"
+        return None, None, "invalid"
+    m = _BOUND_PRED_CALL_RE.match(s)
+    if m:
+        pname = _norm_token(m.group(1))
+        if pname in _BOUND_PRED_CALL_NAMES:
+            return "predicate", f"predicate:{pname}", "valid"
+        return None, None, "invalid"
+    m = _BOUND_PRED_LEN_RE.match(s)
+    if m:
+        return "predicate", f"predicate:len{m.group(1)}{int(m.group(2))}", "valid"
+    if _BOUND_PRED_CMP_RE.match(s):
+        norm_cmp = re.sub(r"\s+", " ", s.lower())
+        return "predicate", f"predicate:{norm_cmp}", "valid"
+    return None, None, "invalid"
 
 
 def _normalize_enum_closed(
@@ -866,13 +1047,31 @@ def _parse_effect_list(val: Any, field: str) -> tuple[frozenset[str], bool]:
         return frozenset(), True
     if isinstance(val, (str, bytes)) or not isinstance(val, Sequence):
         raise ContractStrengthMutationFailure("type_error", f"{field} must be sequence or null")
+    if len(val) == 0:
+        # Empty effect list never implies pure-by-absence (dropped effect protection).
+        return frozenset(), True
     out: set[str] = set()
     has_unk = False
     for i, item in enumerate(val):
-        ek, eunk = _normalize_enum_closed(item, f"{field}[{i}]", EFFECT_KINDS, _EFFECT_KIND_ALIASES)
-        if eunk or ek == "unknown":
+        raw = _require_strict_str(item, f"{field}[{i}]")
+        variants, saw_encoded, unknown_obf = decode_obfuscated_variants(raw)
+        ek, eunk = _normalize_enum_closed(raw, f"{field}[{i}]", EFFECT_KINDS, _EFFECT_KIND_ALIASES)
+        if not eunk and ek != "unknown" and not saw_encoded and not unknown_obf:
+            out.add(ek)
+            continue
+        # Encoded/obfuscated spelling: detect any non-pure effect hidden behind encoding;
+        # never allow obfuscated text to manufacture a "pure" entry.
+        decoded_nonpure: set[str] = set()
+        for cand in variants:
+            ck, cunk = _normalize_enum_closed(cand, f"{field}[{i}]", EFFECT_KINDS, _EFFECT_KIND_ALIASES)
+            if not cunk and ck != "unknown" and ck != "pure":
+                decoded_nonpure.add(ck)
+        if decoded_nonpure:
+            out.update(decoded_nonpure)
             has_unk = True
-        out.add(ek)
+        else:
+            out.add("unknown")
+            has_unk = True
     return frozenset(out), has_unk
 
 
@@ -1052,6 +1251,7 @@ def _normalize_contracts(
             dups.append(f"duplicate_contract:{cid}")
             continue
         seen_ids.add(ccid)
+        bform, bcanon, bstatus = _parse_bound_spec(bspec_raw)
         out.append(
             {
                 "contract_id": cid,
@@ -1060,7 +1260,9 @@ def _normalize_contracts(
                 "contract_kind_unknown": ckind_unk or ckind == "unknown",
                 "contract_version": cver,
                 "contract_digest": cdig,
-                "bound_spec_canon": _canon_bound_spec(bspec_raw),
+                "bound_spec_form": bform,
+                "bound_spec_canon": bcanon,
+                "bound_spec_status": bstatus,
                 "proof_state": pstate,
                 "proof_state_unknown": pstate_unk or pstate == "unknown",
                 "claimed_proved": cl_proved,
@@ -1258,7 +1460,8 @@ def _normalize_perimeter(
         raise ContractStrengthMutationFailure("out_of_bounds", f"perimeter_items exceeds max_items={max_items}")
     out: list[dict[str, Any]] = []
     dups: list[str] = []
-    seen_ids: set[str] = set()
+    contra_dups: list[str] = []
+    seen_sigs: dict[str, tuple[Any, ...]] = {}
     for idx, raw in enumerate(raw_list):
         if not isinstance(raw, Mapping):
             raise ContractStrengthMutationFailure("type_error", f"perimeter_items[{idx}] must be mapping")
@@ -1285,10 +1488,16 @@ def _normalize_perimeter(
         current = _require_strict_bool(raw.get("declared_current", True), f"perimeter_items[{idx}].declared_current")
         safe_lbl, lbl_red = _sanitize_text_field(raw.get("declared_label"), f"perimeter_items[{idx}].declared_label", redactions)
         cpid = _canon_id(pid)
-        if cpid in seen_ids:
-            dups.append(f"duplicate_perimeter_item:{pid}")
+        bcid_canon = _canon_id(bcid) if bcid is not None else None
+        bctid_canon = _canon_id(bctid) if bctid is not None else None
+        sig = (pkind, pstate, cl_cov, cl_tr, bcid_canon, bctid_canon)
+        if cpid in seen_sigs:
+            if seen_sigs[cpid] != sig:
+                contra_dups.append(f"contradictory_duplicate_perimeter:{pid}")
+            else:
+                dups.append(f"duplicate_perimeter_item:{pid}")
             continue
-        seen_ids.add(cpid)
+        seen_sigs[cpid] = sig
         out.append(
             {
                 "perimeter_id": pid,
@@ -1299,8 +1508,8 @@ def _normalize_perimeter(
                 "perimeter_state_unknown": pstate_unk or pstate == "unknown",
                 "claimed_covered": cl_cov,
                 "claimed_trusted": cl_tr,
-                "bound_contract_canon_id": _canon_id(bcid) if bcid is not None else None,
-                "bound_control_canon_id": _canon_id(bctid) if bctid is not None else None,
+                "bound_contract_canon_id": bcid_canon,
+                "bound_control_canon_id": bctid_canon,
                 "fleet_id": fleet_id,
                 "surface": surf,
                 "recorded_at_utc": rec_dt,
@@ -1309,7 +1518,7 @@ def _normalize_perimeter(
                 "declared_label_redacted": lbl_red,
             }
         )
-    return out, dups
+    return out, dups + contra_dups
 
 
 # ---------------------------------------------------------------------------
@@ -1379,7 +1588,9 @@ def evaluate_contract_strength_mutation(
     norm_contracts, dup_contracts = _normalize_contracts(contracts, max_items=max_items, redactions=redactions)
     norm_muts, contra_dup_muts = _normalize_mutations(mutations, max_items=max_items, redactions=redactions)
     norm_ctls, contra_dup_ctls = _normalize_controls(controls, max_items=max_items, redactions=redactions)
-    norm_perims, dup_perims = _normalize_perimeter(perimeter_items, max_items=max_items, redactions=redactions)
+    norm_perims, raw_perim_dups = _normalize_perimeter(perimeter_items, max_items=max_items, redactions=redactions)
+    dup_perims = [d for d in raw_perim_dups if d.startswith("duplicate_perimeter_item:")]
+    contra_dup_perims = [d for d in raw_perim_dups if d.startswith("contradictory_duplicate_perimeter:")]
 
     # Accumulators
     contract_violations: list[str] = []
@@ -1388,7 +1599,7 @@ def evaluate_contract_strength_mutation(
     perimeter_violations: list[str] = []
     effect_violations: list[str] = []
     binding_violations: list[str] = []
-    contradictions: list[str] = list(contra_dup_muts + contra_dup_ctls)
+    contradictions: list[str] = list(contra_dup_muts + contra_dup_ctls + contra_dup_perims)
     stale_records: list[str] = []
     out_of_inventory_items: list[str] = []
     duplicate_items: list[str] = list(dup_contracts + dup_perims)
@@ -1686,28 +1897,74 @@ def evaluate_contract_strength_mutation(
             ctr_unk += 1
             eff_unk += 1
             continue
-        # Effects check (closed set; undeclared effect blocks pure/proved verdict)
+        # Effects check (closed set; reconcile declared_effects, observed_effects, and declared_pure together!)
+        obs_nonpure = {e for e in c["observed_effects"] if e not in ("pure", "unknown")}
+        decl_nonpure = {e for e in c["declared_effects"] if e not in ("pure", "unknown")}
+        undecl = obs_nonpure - decl_nonpure
         if c["declared_effects_unknown"] or c["observed_effects_unknown"]:
-            eff_unk += 1
-            unknown_kinds.append("unknown_effect_kind")
-        else:
-            obs_nonpure = {e for e in c["observed_effects"] if e != "pure"}
-            decl_nonpure = {e for e in c["declared_effects"] if e != "pure"}
-            undecl = obs_nonpure - decl_nonpure
-            if (c["declared_pure"] and obs_nonpure) or undecl:
+            if c["declared_pure"] and (decl_nonpure or obs_nonpure):
+                eff_viol += 1
+                effect_violations.append(f"declared_pure_contradicts_effects:{cid}")
+            elif undecl:
                 eff_viol += 1
                 effect_violations.append(f"undeclared_effect_in_contract:{cid}")
-            elif not obs_nonpure and (c["declared_pure"] or not decl_nonpure):
+            else:
+                eff_unk += 1
+            unknown_kinds.append("unknown_effect_kind")
+        elif undecl:
+            eff_viol += 1
+            effect_violations.append(f"undeclared_effect_in_contract:{cid}")
+        elif c["declared_pure"] and (decl_nonpure or obs_nonpure):
+            # Declared OR observed non-pure effect contradicts declared_pure flag regardless of label.
+            eff_viol += 1
+            effect_violations.append(f"declared_pure_contradicts_effects:{cid}")
+        elif ("pure" in c["declared_effects"] and decl_nonpure) or ("pure" in c["observed_effects"] and obs_nonpure):
+            eff_viol += 1
+            effect_violations.append(f"contradictory_pure_and_nonpure_effects:{cid}")
+        elif c["contract_kind"] == "pure_spec" and (decl_nonpure or obs_nonpure or not c["declared_pure"]):
+            eff_viol += 1
+            effect_violations.append(f"pure_spec_contract_with_nonpure_effect:{cid}")
+        elif not decl_nonpure and not obs_nonpure:
+            if c["declared_pure"]:
                 eff_pure += 1
             else:
-                eff_decl += 1
+                eff_unk += 1
+                unknown_reasons.append(f"pure_effects_without_declared_pure_flag:{cid}")
+        else:
+            # Honestly declared-effectful (declared_pure=False, decl_nonpure non-empty, no undeclared obs).
+            eff_decl += 1
 
-        # Contract proof state + per-contract control/mutation binding
+        # Contract proof state + bound_spec + per-contract control/mutation binding
         pstate = c["proof_state"]
         if c["proof_state_unknown"]:
             ctr_unk += 1
             unknown_kinds.append("unknown_contract_proof_state")
             continue
+        allowed_forms = ALLOWED_BOUND_FORMS_BY_CONTRACT_KIND.get(c["contract_kind"], frozenset())
+        bstatus = c["bound_spec_status"]
+        bform = c["bound_spec_form"]
+        bound_ok = bstatus == "valid" and bform in allowed_forms
+        if pstate == "proved" or c["claimed_proved"]:
+            if bstatus == "missing":
+                ctr_unk += 1
+                unknown_reasons.append(f"proved_contract_missing_bound_spec:{cid}")
+                if c["claimed_proved"]:
+                    contract_violations.append(f"proved_contract_unbound_spec:{cid}")
+                continue
+            if bstatus == "encoded":
+                ctr_unk += 1
+                unknown_reasons.append(f"proved_contract_encoded_bound_spec:{cid}")
+                if c["claimed_proved"]:
+                    contract_violations.append(f"proved_contract_encoded_bound_spec:{cid}")
+                continue
+            if bstatus == "invalid":
+                ctr_unk += 1
+                contract_violations.append(f"proved_contract_invalid_bound_spec:{cid}")
+                continue
+            if not bound_ok:
+                ctr_unk += 1
+                contract_violations.append(f"contract_bound_form_wrong_for_kind:{cid}")
+                continue
         if pstate == "proved":
             if not valid_ctls_by_contract.get(ccid):
                 # Contract with no valid control is an unknown cell, never covered-by-neighbour.
@@ -1756,8 +2013,9 @@ def evaluate_contract_strength_mutation(
     }
 
     # ------------------------------------------------------------------
-    # 5) Proof perimeter denominator (coverage derived from bound record, never flag!)
+    # 5) Proof perimeter denominator (uniform binding reconciliation for ALL kinds — no exemptions!)
     # ------------------------------------------------------------------
+    per_by_canon = {p["canon_id"]: p for p in norm_perims}
     per_proved = per_unproved = per_unk = 0
     for pr in sorted(norm_perims, key=lambda x: x["canon_id"]):
         pid = pr["perimeter_id"]
@@ -1769,35 +2027,76 @@ def evaluate_contract_strength_mutation(
             per_unk += 1
             unknown_kinds.append("unknown_perimeter_state")
             continue
-        has_bound_proof = (
-            (pr["bound_contract_canon_id"] is not None and pr["bound_contract_canon_id"] in proved_ctr_ids)
-            or (pr["bound_control_canon_id"] is not None and pr["bound_control_canon_id"] in valid_ctl_ids)
-        )
-        if pr["perimeter_kind"] == "known_hole":
-            if (pr["claimed_covered"] or pr["perimeter_state"] == "proved") and not has_bound_proof:
-                perimeter_violations.append(f"known_hole_claimed_covered_by_label:{pid}")
-                per_unproved += 1
-            elif has_bound_proof:
-                per_proved += 1
-            else:
-                per_unproved += 1
-                partial_reasons.append(f"known_hole_unproved:{pid}")
-            continue
+        bcid = pr["bound_contract_canon_id"]
+        bctid = pr["bound_control_canon_id"]
+        binding_declared = (bcid is not None) or (bctid is not None)
+        binding_error = False
+
+        # Reconcile every supplied bound id against inventory (alias-canonicalized) uniformly across ALL kinds.
+        if bcid is not None:
+            if bcid not in ctr_by_canon:
+                binding_error = True
+                if bcid in ctl_by_canon or bcid in mut_by_canon or bcid in per_by_canon:
+                    perimeter_violations.append(f"perimeter_bound_contract_wrong_record_type:{pid}")
+                else:
+                    ghost_records.append(f"ghost_perimeter_contract_binding:{pid}")
+            elif bcid not in proved_ctr_ids:
+                binding_error = True
+                unknown_reasons.append(f"perimeter_bound_contract_not_proved:{pid}")
+        if bctid is not None:
+            if bctid not in ctl_by_canon:
+                binding_error = True
+                if bctid in ctr_by_canon or bctid in mut_by_canon or bctid in per_by_canon:
+                    perimeter_violations.append(f"perimeter_bound_control_wrong_record_type:{pid}")
+                else:
+                    ghost_records.append(f"ghost_perimeter_control_binding:{pid}")
+            elif bctid not in valid_ctl_ids:
+                binding_error = True
+                unknown_reasons.append(f"perimeter_bound_control_not_valid:{pid}")
+        if bcid in ctr_by_canon and bctid in ctl_by_canon:
+            if ctl_by_canon[bctid]["contract_canon_id"] != bcid:
+                binding_error = True
+                perimeter_violations.append(f"perimeter_binding_contract_control_mismatch:{pid}")
+
+        has_bound_proof = binding_declared and not binding_error
+
         if pr["perimeter_kind"] == "unchecked_surface":
             if pr["perimeter_state"] == "proved" or pr["claimed_covered"]:
                 perimeter_violations.append(f"unchecked_surface_claimed_proved:{pid}")
                 per_unproved += 1
+            elif binding_error:
+                per_unk += 1
             else:
                 per_unproved += 1
                 partial_reasons.append(f"unchecked_surface:{pid}")
             continue
-        if pr["perimeter_state"] == "proved":
-            per_proved += 1
-        elif pr["perimeter_state"] == "unproved":
-            per_unproved += 1
-            partial_reasons.append(f"perimeter_item_unproved:{pid}")
-        else:
+
+        # No kind (known_hole, verified_boundary, trusted_base) gets a binding exemption by name!
+        claims_proved = pr["claimed_covered"] or pr["perimeter_state"] == "proved"
+        if binding_error:
+            if claims_proved:
+                if pr["perimeter_kind"] == "known_hole":
+                    perimeter_violations.append(f"known_hole_claimed_covered_by_label:{pid}")
+                else:
+                    perimeter_violations.append(f"perimeter_claimed_proved_with_invalid_binding:{pid}")
             per_unk += 1
+        elif has_bound_proof:
+            if pr["perimeter_state"] == "unproved":
+                per_unproved += 1
+                partial_reasons.append(f"{pr['perimeter_kind']}_unproved:{pid}")
+            else:
+                per_proved += 1
+        else:
+            # Neither bound_contract_id nor bound_control_id supplied.
+            if claims_proved:
+                if pr["perimeter_kind"] == "known_hole":
+                    perimeter_violations.append(f"known_hole_claimed_covered_by_label:{pid}")
+                else:
+                    perimeter_violations.append(f"perimeter_claimed_proved_without_binding:{pid}")
+                per_unproved += 1
+            else:
+                per_unproved += 1
+                partial_reasons.append(f"{pr['perimeter_kind']}_unproved:{pid}")
 
     per_total = len(norm_perims)
     if whole_scope_claimed and (per_unproved > 0 or per_unk > 0):

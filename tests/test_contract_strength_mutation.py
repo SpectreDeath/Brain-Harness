@@ -322,6 +322,11 @@ def test_contract_mutation_control_denominators_and_stale_versions() -> None:
     assert csm.evaluate_contract_strength_mutation(**src_zm)["verdict"] == csm.VERDICT_BLOCKED
     src_zm["declared_scope"] = "bounded_case"
     _re_inv(src_zm, scope="bounded_case")
+    # per-1 still claims proved against ctr-1 (which lacks mutations) -> blocked by unified binding check
+    assert csm.evaluate_contract_strength_mutation(**src_zm)["verdict"] == csm.VERDICT_BLOCKED
+    # With no perimeter item claiming proved against an unproved contract -> unknown (zero mutation denominator)
+    src_zm["perimeter_items"] = []
+    _re_inv(src_zm, scope="bounded_case")
     assert csm.evaluate_contract_strength_mutation(**src_zm)["verdict"] == csm.VERDICT_UNKNOWN
 
     # Stale mutation (same version string, different digest) -> blocked
@@ -340,6 +345,10 @@ def test_contract_mutation_control_denominators_and_stale_versions() -> None:
         src_inc["controls"][0] = _mk_control("ctl-1", "ctr-1", "bug-1", outcome=bad_out, act_code=act)
         src_inc["declared_scope"] = "bounded_case"
         src_inc["declared_label"] = None
+        _re_inv(src_inc, scope="bounded_case")
+        # per-1 still claims proved against inconclusive control/unproved contract -> blocked
+        assert csm.evaluate_contract_strength_mutation(**src_inc)["verdict"] == csm.VERDICT_BLOCKED, bad_out
+        src_inc["perimeter_items"] = []
         _re_inv(src_inc, scope="bounded_case")
         rep_inc = csm.evaluate_contract_strength_mutation(**src_inc)
         assert rep_inc["verdict"] == csm.VERDICT_UNKNOWN, bad_out
@@ -477,3 +486,184 @@ def test_metamorphic_polarity_paths_secrets_policy_and_forgery() -> None:
     for fn in (csm.export_csm_kg_triples, csm.project_to_portal_hub, csm.project_to_model_gateway, csm.project_to_policy_compile):
         with pytest.raises(csm.ContractStrengthMutationFailure):
             fn(forged)
+
+
+# ---------------------------------------------------------------------------
+# Trend3 #3 Item 0 permanent negative tests (all 3 residuals + benign controls)
+# ---------------------------------------------------------------------------
+
+
+def test_item0_residual1_perimeter_binding_uniform_all_kinds() -> None:
+    # Ghost contract / ghost control / partial binding / dropped binding / wrong record type
+    # must fail (never complete) for EVERY perimeter kind with no exemptions by name.
+    for kind in ("verified_boundary", "trusted_base", "known_hole"):
+        # Ghost contract + real control (partial binding)
+        src_gc = _base_complete_source()
+        src_gc["perimeter_items"] = [_mk_perimeter("per-1", kind=kind, state="proved", bound_contract_id="ctr-ghost", bound_control_id="ctl-1")]
+        _re_inv(src_gc)
+        rep_gc = csm.evaluate_contract_strength_mutation(**src_gc)
+        assert rep_gc["verdict"] in (csm.VERDICT_BLOCKED, csm.VERDICT_UNKNOWN), (kind, rep_gc)
+        assert rep_gc["verdict"] != csm.VERDICT_COMPLETE
+        assert any("ghost_perimeter_contract_binding" in g for g in rep_gc["ghost_records"])
+
+        # Real contract + ghost control (partial binding)
+        src_gct = _base_complete_source()
+        src_gct["perimeter_items"] = [_mk_perimeter("per-1", kind=kind, state="proved", bound_contract_id="ctr-1", bound_control_id="ctl-ghost")]
+        _re_inv(src_gct)
+        rep_gct = csm.evaluate_contract_strength_mutation(**src_gct)
+        assert rep_gct["verdict"] != csm.VERDICT_COMPLETE, (kind, rep_gct)
+        assert any("ghost_perimeter_control_binding" in g for g in rep_gct["ghost_records"])
+
+        # Dropped both bindings while claiming proved -> blocked (no exemption by name!)
+        src_drop = _base_complete_source()
+        src_drop["perimeter_items"] = [_mk_perimeter("per-1", kind=kind, state="proved", claimed_covered=True, bound_contract_id=None, bound_control_id=None)]
+        _re_inv(src_drop)
+        rep_drop = csm.evaluate_contract_strength_mutation(**src_drop)
+        assert rep_drop["verdict"] == csm.VERDICT_BLOCKED, (kind, rep_drop)
+        assert rep_drop["perimeter_denominator"]["proved"] == 0
+
+        # Bound id resolving to wrong record type (control id in bound_contract_id, contract id in bound_control_id)
+        src_wt = _base_complete_source()
+        src_wt["perimeter_items"] = [_mk_perimeter("per-1", kind=kind, state="proved", bound_contract_id="ctl-1", bound_control_id="ctr-1")]
+        _re_inv(src_wt)
+        rep_wt = csm.evaluate_contract_strength_mutation(**src_wt)
+        assert rep_wt["verdict"] == csm.VERDICT_BLOCKED, (kind, rep_wt)
+        assert any("wrong_record_type" in v for v in rep_wt["perimeter_violations"])
+
+        # Benign alias-canonicalized real binding completes for every non-unchecked kind
+        src_ok = _base_complete_source()
+        src_ok["perimeter_items"] = [_mk_perimeter("per-1", kind=kind, state="proved", bound_contract_id="CTR_1", bound_control_id="CTL_1")]
+        _re_inv(src_ok)
+        rep_ok = csm.evaluate_contract_strength_mutation(**src_ok)
+        assert rep_ok["verdict"] == csm.VERDICT_COMPLETE, (kind, rep_ok["reasons"])
+        assert rep_ok["perimeter_denominator"]["proved"] == 1
+
+    # Cross-contract mismatched binding (contract ctr-1 + control belonging to ctr-2) -> blocked
+    src_mm = _base_complete_source()
+    src_mm["contracts"].append(_mk_contract("ctr-2", dig=DIG_CTR_2_V1))
+    src_mm["mutations"].append(_mk_mutation("mut-3", "ctr-2", dig=DIG_CTR_2_V1))
+    src_mm["controls"].append(_mk_control("ctl-2", "ctr-2", "bug-2", mid="mut-3", dig=DIG_CTR_2_V1))
+    src_mm["perimeter_items"] = [_mk_perimeter("per-1", kind="verified_boundary", state="proved", bound_contract_id="ctr-1", bound_control_id="ctl-2")]
+    _re_inv(src_mm, claimed_proved=2, claimed_killed=3, claimed_survived=0, claimed_complete=True)
+    rep_mm = csm.evaluate_contract_strength_mutation(**src_mm)
+    assert rep_mm["verdict"] == csm.VERDICT_BLOCKED
+    assert any("contract_control_mismatch" in v for v in rep_mm["perimeter_violations"])
+
+    # Contradictory duplicate perimeter item (real vs ghost binding) -> blocked
+    src_cd = _base_complete_source()
+    src_cd["perimeter_items"].append(
+        _mk_perimeter("PER_1", kind="verified_boundary", state="proved", bound_contract_id="ctr-ghost", bound_control_id="ctl-ghost")
+    )
+    _re_inv(src_cd)
+    rep_cd = csm.evaluate_contract_strength_mutation(**src_cd)
+    assert rep_cd["verdict"] == csm.VERDICT_BLOCKED
+    assert any("contradictory_duplicate_perimeter" in c for c in rep_cd["contradictions"])
+
+    # Unchecked surface with ghost binding is also caught (no exemption)
+    src_uc = _base_complete_source()
+    src_uc["perimeter_items"].append(
+        _mk_perimeter("per-uc", kind="unchecked_surface", state="unproved", claimed_covered=False, bound_contract_id="ctr-ghost", bound_control_id=None)
+    )
+    src_uc["declared_scope"] = "bounded_case"
+    src_uc["declared_label"] = None
+    _re_inv(src_uc, scope="bounded_case")
+    rep_uc = csm.evaluate_contract_strength_mutation(**src_uc)
+    assert any("ghost_perimeter_contract_binding" in g for g in rep_uc["ghost_records"])
+
+
+def test_item0_residual2_declared_effects_reconciled_with_pure_flag() -> None:
+    for eff in ("fs_read", "fs_write", "network", "shell", "process", "env_read"):
+        # Declared non-pure, observed pure, declared_pure=True -> BLOCKED, never pure_verified=1!
+        src = _base_complete_source()
+        src["contracts"][0] = _mk_contract("ctr-1", declared_pure=True, declared_effects=[eff], observed_effects=["pure"])
+        rep = csm.evaluate_contract_strength_mutation(**src)
+        assert rep["verdict"] == csm.VERDICT_BLOCKED, eff
+        assert rep["effect_denominator"]["pure_verified"] == 0
+        assert any("declared_pure_contradicts_effects" in v for v in rep["effect_violations"])
+
+        # Honestly declared-effectful (declared_pure=False) completes as declared_effectful, NEVER pure!
+        for obs in (["pure"], [eff]):
+            src_ef = _base_complete_source()
+            src_ef["contracts"][0] = _mk_contract("ctr-1", declared_pure=False, declared_effects=[eff], observed_effects=obs)
+            rep_ef = csm.evaluate_contract_strength_mutation(**src_ef)
+            assert rep_ef["verdict"] == csm.VERDICT_COMPLETE, (eff, obs, rep_ef["reasons"])
+            assert rep_ef["effect_denominator"]["declared_effectful"] == 1
+            assert rep_ef["effect_denominator"]["pure_verified"] == 0
+
+    # Encoded non-pure effect spelling (base64 & percent-encoded) never passes as pure
+    for enc_eff in (base64.b64encode(b"shell").decode("ascii"), "%73%68%65%6c%6c", "cHVyZQ=="):
+        src_enc = _base_complete_source()
+        src_enc["contracts"][0] = _mk_contract("ctr-1", declared_pure=True, declared_effects=[enc_eff], observed_effects=["pure"])
+        src_enc["declared_label"] = None
+        _re_inv(src_enc)
+        rep_enc = csm.evaluate_contract_strength_mutation(**src_enc)
+        assert rep_enc["verdict"] != csm.VERDICT_COMPLETE, enc_eff
+        assert rep_enc["effect_denominator"]["pure_verified"] == 0
+
+    # Dropped declared effect (empty list) -> unknown, never pure!
+    src_empty = _base_complete_source()
+    src_empty["contracts"][0] = _mk_contract("ctr-1", declared_pure=True, declared_effects=[], observed_effects=["pure"])
+    src_empty["declared_label"] = None
+    _re_inv(src_empty)
+    rep_empty = csm.evaluate_contract_strength_mutation(**src_empty)
+    assert rep_empty["verdict"] == csm.VERDICT_UNKNOWN
+    assert rep_empty["effect_denominator"]["pure_verified"] == 0
+
+    # Pure mixed with non-pure in same effect list -> blocked
+    src_mix = _base_complete_source()
+    src_mix["contracts"][0] = _mk_contract("ctr-1", declared_pure=False, declared_effects=["pure", "shell"], observed_effects=["pure"])
+    rep_mix = csm.evaluate_contract_strength_mutation(**src_mix)
+    assert rep_mix["verdict"] == csm.VERDICT_BLOCKED
+    assert rep_mix["effect_denominator"]["pure_verified"] == 0
+
+    # Benign declared+observed pure with declared_pure=True completes pure
+    rep_ok = csm.evaluate_contract_strength_mutation(**_base_complete_source())
+    assert rep_ok["verdict"] == csm.VERDICT_COMPLETE
+    assert rep_ok["effect_denominator"]["pure_verified"] == 1
+
+
+def test_item0_residual3_contract_bound_spec_closed_set() -> None:
+    # Null / empty / whitespace / garbage / inverted / encoded bound_spec on proved contract -> never complete
+    for bad_bs in (None, "", "   ", "banana", "[10, 0]", "between 10 and 0", "0%3C%3Dx%3C%3D10", base64.b64encode(b"0<=x<=10").decode("ascii")):
+        src = _base_complete_source()
+        src["contracts"][0] = _mk_contract("ctr-1", kind="postcondition", bound_spec=bad_bs)
+        rep = csm.evaluate_contract_strength_mutation(**src)
+        assert rep["verdict"] != csm.VERDICT_COMPLETE, (bad_bs, rep)
+        assert rep["contract_denominator"]["proved"] == 0
+
+    # Bound form valid for the WRONG contract_kind -> blocked
+    for ckind, wrong_bs in (
+        ("pure_spec", "0<=x<=10"),
+        ("pure_spec", "type:int"),
+        ("type_bound", "pure"),
+        ("type_bound", "monotonic(x)"),
+        ("precondition", "pure"),
+    ):
+        src_wk = _base_complete_source()
+        src_wk["contracts"][0] = _mk_contract("ctr-1", kind=ckind, bound_spec=wrong_bs)
+        rep_wk = csm.evaluate_contract_strength_mutation(**src_wk)
+        assert rep_wk["verdict"] == csm.VERDICT_BLOCKED, (ckind, wrong_bs, rep_wk)
+        assert any("contract_bound_form_wrong_for_kind" in v for v in rep_wk["contract_violations"])
+
+    # Benign bound spellings for every contract kind still complete
+    benign_cases = (
+        ("precondition", "0<=x<=10"),
+        ("precondition", "type:int"),
+        ("precondition", "x != null"),
+        ("postcondition", "[0, 10]"),
+        ("postcondition", "between 0 and 10"),
+        ("postcondition", "len(x) >= 1"),
+        ("invariant", "x >= 0"),
+        ("invariant", "monotonic(x)"),
+        ("type_bound", "type:str"),
+        ("type_bound", "isinstance(x, int)"),
+        ("type_bound", "0..10"),
+        ("pure_spec", "pure"),
+        ("pure_spec", "no_side_effects"),
+    )
+    for ckind, good_bs in benign_cases:
+        src_ok = _base_complete_source()
+        src_ok["contracts"][0] = _mk_contract("ctr-1", kind=ckind, bound_spec=good_bs)
+        rep_ok = csm.evaluate_contract_strength_mutation(**src_ok)
+        assert rep_ok["verdict"] == csm.VERDICT_COMPLETE, (ckind, good_bs, rep_ok["reasons"])
+        assert rep_ok["contract_denominator"]["proved"] == 1
