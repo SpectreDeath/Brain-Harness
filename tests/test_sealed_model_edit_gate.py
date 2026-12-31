@@ -921,3 +921,31 @@ def test_item0_duplicate_control_digest_uniqueness() -> None:
     assert rep_dup_same["counts"]["controls_random_failed"] == 1
     assert rep_dup_same["control_denominator"]["reconciled"] is True
     assert any("duplicate_control_digest" in r for r in rep_dup_same["duplicate_items"])
+
+
+def test_completion_residuals_12_and_13() -> None:
+    # 12) Grade recorded_at before graded_at (and before applied / after restore) -> BLOCKED
+    src_grb = _base_promoted_source()
+    src_grb["grades"][0] = _mk_grade(gr_at="2026-12-31T11:00:00Z", rec_at="2026-12-31T10:55:00Z")
+    rep_grb = smeg.evaluate_sealed_model_edit_gate(**src_grb)
+    assert rep_grb["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("grade_recorded_before_graded" in r for r in rep_grb["sealed_violations"])
+
+    src_gra = _base_promoted_source()
+    src_gra["grades"][0] = _mk_grade(gr_at="2026-12-31T11:00:00Z", rec_at="2026-12-31T11:25:00Z")
+    rep_gra = smeg.evaluate_sealed_model_edit_gate(**src_gra)
+    assert rep_gra["verdict"] == smeg.VERDICT_BLOCKED
+    assert any("temporal_inversion" in r for r in rep_gra["reasons"])
+
+    # Benign ordered grade recorded_at == graded_at and > graded_at (before restore) still promote
+    src_gok = _base_promoted_source()
+    src_gok["grades"][0] = _mk_grade(gr_at="2026-12-31T11:00:00Z", rec_at="2026-12-31T11:05:00Z")
+    assert smeg.evaluate_sealed_model_edit_gate(**src_gok)["verdict"] == smeg.VERDICT_PROMOTED
+
+    # 13) Duplicate declared_loop_counts=[1,1], [2,2], [1,2,1] never promote
+    for dup_loops in ([1, 1], [2, 2], [1, 2, 1]):
+        src_dl = _base_promoted_source()
+        src_dl["edits"][0] = _mk_edit(loops=dup_loops)
+        rep_dl = smeg.evaluate_sealed_model_edit_gate(**src_dl)
+        assert rep_dl["verdict"] != smeg.VERDICT_PROMOTED, dup_loops
+        assert any("duplicate_declared_loop_counts" in r for r in rep_dl["duplicate_items"])

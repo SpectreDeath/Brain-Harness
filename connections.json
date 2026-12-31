@@ -1540,7 +1540,7 @@
       "path": "harness-portal-hub/fixtures/tiny_specialist_extractor_manifest.json",
       "read_only": true,
       "description": "Offline generic synthetic 6-case fixture for Trend3 #8 tiny-specialist table extractor provenance & honesty verifier.",
-      "expected_sha256": "6082f6362d08a3069f5c72a3a8635335b0517ce10cf8dc2fbe3aebe7970c8cf9",
+      "expected_sha256": "c3e965d9798e69f67d8a2e27a66412f996e0b00d7095e0116877b69010f28f78",
       "bound_at_utc": "2026-12-31T15:45:00Z"
     }
   ]

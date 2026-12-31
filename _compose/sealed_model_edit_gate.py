@@ -813,15 +813,17 @@ def _validate_id_list(
     return [_validate_id(item, f"{field}[{i}]", redactions) for i, item in enumerate(val)]
 
 
-def _validate_loop_counts(val: Any, field: str) -> list[int] | None:
+def _validate_loop_counts(val: Any, field: str) -> tuple[list[int] | None, int]:
     if val is None:
-        return None
+        return None, 0
     if isinstance(val, (str, bytes)) or not isinstance(val, Sequence):
         raise SealedModelEditGateFailure("type_error", f"{field} must be sequence of positive ints or null")
     out: list[int] = []
     for i, item in enumerate(val):
         out.append(_require_strict_int(item, f"{field}[{i}]", min_val=1, max_val=_MAX_LOOP_COUNT_HARD))
-    return sorted(set(out))
+    distinct = sorted(set(out))
+    dup_count = len(out) - len(distinct)
+    return distinct, dup_count
 
 
 def _check_label_binding(
@@ -1066,7 +1068,7 @@ def _normalize_edits(
         ekind, ekind_unk = _normalize_enum_closed(raw.get("edit_kind"), f"edits[{idx}].edit_kind", EDIT_KINDS, _EDIT_KIND_ALIASES)
         dst, dst_unk = _normalize_enum_closed(raw.get("declared_status"), f"edits[{idx}].declared_status", EDIT_STATUSES, _EDIT_STATUS_ALIASES)
         wchg = _require_strict_bool(raw.get("weights_changed"), f"edits[{idx}].weights_changed")
-        loops = _validate_loop_counts(raw.get("declared_loop_counts"), f"edits[{idx}].declared_loop_counts")
+        loops, loop_dup_count = _validate_loop_counts(raw.get("declared_loop_counts"), f"edits[{idx}].declared_loop_counts")
         efid = _validate_id(raw.get("expected_forecast_id"), f"edits[{idx}].expected_forecast_id", redactions) if raw.get("expected_forecast_id") is not None else None
         egids = _validate_id_list(raw.get("expected_grade_ids"), f"edits[{idx}].expected_grade_ids", redactions)
         ecids = _validate_id_list(raw.get("expected_control_ids"), f"edits[{idx}].expected_control_ids", redactions)
@@ -1110,6 +1112,7 @@ def _normalize_edits(
                 "declared_status_unknown": dst_unk or dst == "unknown",
                 "weights_changed": wchg,
                 "declared_loop_counts": loops,
+                "declared_loop_counts_dup_count": loop_dup_count,
                 "expected_forecast_id": efid,
                 "expected_forecast_canon": _canon_id(efid) if efid is not None else None,
                 "expected_grade_ids": egids,
@@ -1863,6 +1866,10 @@ def evaluate_sealed_model_edit_gate(
         if ed["declared_loop_counts"] is None or len(ed["declared_loop_counts"]) == 0:
             loop_violations.append(f"missing_declared_loop_counts:{eid}")
             unknown_reasons.append(f"missing_declared_loop_counts:{eid}")
+        elif ed.get("declared_loop_counts_dup_count", 0) > 0:
+            duplicate_items.append(f"duplicate_declared_loop_counts:{eid}")
+            loop_violations.append(f"duplicate_declared_loop_counts:{eid}")
+            contradictions.append(f"duplicate_loop_count_inflates_coverage:{eid}")
         if ed["expected_forecast_canon"] is None:
             unknown_reasons.append(f"edit_missing_expected_forecast_id:{eid}")
         else:
@@ -2333,6 +2340,9 @@ def evaluate_sealed_model_edit_gate(
         for gr in grades_by_edit.get(ecid, []):
             if gr["graded_at_utc"] is not None:
                 chain_events.append((4, "grade", gr["grade_id"], gr["graded_at_utc"]))
+                if gr["recorded_at_utc"] < gr["graded_at_utc"]:
+                    sealed_violations.append(f"temporal_inversion:grade_recorded_before_graded:{eid}:{gr['grade_id']}")
+            chain_events.append((4, "grade_recorded", gr["grade_id"], gr["recorded_at_utc"]))
         for ct in ctls_by_edit.get(ecid, []):
             if ct["ran_at_utc"] is not None:
                 chain_events.append((4, "control", ct["control_id"], ct["ran_at_utc"]))

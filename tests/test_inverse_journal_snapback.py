@@ -1017,3 +1017,69 @@ def test_item0_trend3_7_inverse_journal_residuals() -> None:
         scope_level="single_record", scope_tags=["rec-a"], inv_dig=INV_DIG_1, rec_at=T_JRN_1,
     )
     assert ijs.evaluate_inverse_journal_snapback(**src_ro)["verdict"] == ijs.VERDICT_RESTORED_COMPLETE
+
+
+def test_completion_residuals_9_to_11() -> None:
+    # 9) Extra consent on reversible step: granted=False, wrong target, wrong action -> BLOCKED
+    for mod in (
+        {"granted": False},
+        {"tid": "tgt-wrong"},
+        {"action_kind": "delete"},
+        {"granted_at": "2026-12-31T10:05:00Z"},
+    ):
+        src_ec = _base_complete_source()
+        kwargs: dict[str, Any] = {"action_kind": "edit_draft", "granted_at": T_JRN_1, "rec_at": T_JRN_1}
+        kwargs.update(mod)
+        tid = kwargs.pop("tid", "tgt-1")
+        src_ec["consents"].append(_mk_consent("con-extra-1", "stp-1", tid, **kwargs))
+        _re_inv(src_ec)
+        rep_ec = ijs.evaluate_inverse_journal_snapback(**src_ec)
+        assert rep_ec["verdict"] == ijs.VERDICT_BLOCKED, mod
+
+    # Benign consistent surplus consent on reversible step still completes
+    src_ec_ok = _base_complete_source()
+    src_ec_ok["consents"].append(_mk_consent("con-extra-ok", "stp-1", "tgt-1", action_kind="edit_draft", granted_at=T_JRN_1, rec_at=T_JRN_1))
+    _re_inv(src_ec_ok)
+    assert ijs.evaluate_inverse_journal_snapback(**src_ec_ok)["verdict"] == ijs.VERDICT_RESTORED_COMPLETE
+
+    # 10) Ancient step/journal/inverse/consent/revert recorded_at -> BLOCKED
+    src_st = _base_complete_source()
+    src_st["steps"][0] = _mk_step(
+        "stp-1", 1, "tgt-1", scope_level="single_record", scope_tags=["rec-a"],
+        exp_jrn="jrn-1", exp_inv="inv-1", exec_at=T_EXEC_1, pre_dig=PRE_1, post_dig=POST_1,
+        rec_at="2020-01-01T00:00:00Z",
+    )
+    rep_st = ijs.evaluate_inverse_journal_snapback(**src_st)
+    assert rep_st["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("stale_ancient_recorded_at:step:stp-1" in r for r in rep_st["stale_records"])
+
+    src_jc = _base_complete_source()
+    src_jc["journals"][0] = _mk_jrn(
+        "jrn-1", 1, "stp-1", "inv-1", "tgt-1",
+        scope_level="single_record", scope_tags=["rec-a"], pre_dig=PRE_1, inv_dig=INV_DIG_1, jrn_at=T_JRN_1,
+        rec_at="2020-01-01T00:00:00Z",
+    )
+    assert ijs.evaluate_inverse_journal_snapback(**src_jc)["verdict"] == ijs.VERDICT_BLOCKED
+
+    src_cn = _base_complete_source()
+    src_cn["consents"][0] = _mk_consent("con-2", "stp-2", "tgt-2", rec_at="2020-01-01T00:00:00Z")
+    assert ijs.evaluate_inverse_journal_snapback(**src_cn)["verdict"] == ijs.VERDICT_BLOCKED
+
+    # 11) Journal scope_tags=[] vacuous containment -> BLOCKED
+    src_es = _base_complete_source()
+    src_es["journals"][0] = _mk_jrn(
+        "jrn-1", 1, "stp-1", "inv-1", "tgt-1",
+        scope_level="single_record", scope_tags=[], pre_dig=PRE_1, inv_dig=INV_DIG_1, jrn_at=T_JRN_1, rec_at=T_JRN_1,
+    )
+    rep_es = ijs.evaluate_inverse_journal_snapback(**src_es)
+    assert rep_es["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("empty_scope_tags" in r for r in rep_es["journal_violations"])
+
+    src_esi = _base_complete_source()
+    src_esi["inverses"][0] = _mk_inv(
+        "inv-1", 1, "jrn-1", "stp-1", "tgt-1", kind="restore_record",
+        scope_level="single_record", scope_tags=[], inv_dig=INV_DIG_1, rec_at=T_JRN_1,
+    )
+    rep_esi = ijs.evaluate_inverse_journal_snapback(**src_esi)
+    assert rep_esi["verdict"] == ijs.VERDICT_BLOCKED
+    assert any("empty_scope_tags" in r for r in rep_esi["inverse_violations"])

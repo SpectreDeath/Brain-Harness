@@ -929,16 +929,16 @@ def _normalize_scope_level(val: Any, field: str) -> tuple[str, bool]:
 
 
 def _scope_tags_widen(child_tags: Sequence[str], parent_tags: Sequence[str]) -> tuple[bool, str | None]:
-    """Check whether child scope_tags widen beyond parent scope_tags (incl. wildcards)."""
+    """Check whether child scope_tags widen beyond parent scope_tags (incl. wildcards and empty scope)."""
     for tag in child_tags:
         if tag in _WILDCARD_SCOPE_TOKENS or "*" in tag or tag.endswith("_all") or tag.startswith("all_"):
             return True, "wildcard_scope_tag"
-    if parent_tags:
-        if not set(child_tags).issubset(set(parent_tags)):
-            return True, "superset_scope_tags"
-        return False, None
-    if child_tags:
+    if not child_tags:
+        return True, "empty_scope_tags"
+    if not parent_tags:
         return True, "unbound_scope_tags"
+    if not set(child_tags).issubset(set(parent_tags)):
+        return True, "superset_scope_tags"
     return False, None
 
 
@@ -1791,6 +1791,14 @@ def evaluate_inverse_journal_snapback(
             )
 
     # Cross-fleet / cross-surface / freshness / run_digest binding
+    _MAX_RECORD_AGE_SECONDS = 86_400 * 7
+    all_rec_dts = [
+        rec["recorded_at_utc"]
+        for coll in (norm_steps, norm_journals, norm_invs, norm_consents, norm_reverts, norm_obs)
+        for rec in coll
+    ]
+    window_anchor_dt = as_of_dt if as_of_dt is not None else (max(all_rec_dts) if all_rec_dts else None)
+
     def _check_rec_binding(rec: Mapping[str, Any], kind: str, rid: str) -> None:
         if rec["fleet_id"] is not None and _canon_id(rec["fleet_id"]) != _canon_id(fl_id):
             stale_records.append(f"cross_fleet_replay:{kind}:{rid}")
@@ -1800,6 +1808,8 @@ def evaluate_inverse_journal_snapback(
             stale_records.append(f"stale_non_current:{kind}:{rid}")
         if as_of_dt is not None and rec["recorded_at_utc"] > as_of_dt:
             stale_records.append(f"future_recorded_at:{kind}:{rid}")
+        if window_anchor_dt is not None and (window_anchor_dt - rec["recorded_at_utc"]).total_seconds() > _MAX_RECORD_AGE_SECONDS:
+            stale_records.append(f"stale_ancient_recorded_at:{kind}:{rid}")
         if rec["run_canon_id"] != run_cid:
             stale_records.append(f"cross_session_run_id_mismatch:{kind}:{rid}")
         if eff_run_dig is not None:
@@ -1808,16 +1818,27 @@ def evaluate_inverse_journal_snapback(
             elif rec["run_digest"] != eff_run_dig:
                 stale_records.append(f"stale_run_digest:{kind}:{rid}")
 
+    def _check_event_ts(dt: datetime | None, field: str, kind: str, rid: str) -> None:
+        if dt is None:
+            return
+        if as_of_dt is not None and dt > as_of_dt:
+            stale_records.append(f"future_event_timestamp:{kind}:{rid}:{field}")
+        if window_anchor_dt is not None and (window_anchor_dt - dt).total_seconds() > _MAX_RECORD_AGE_SECONDS:
+            stale_records.append(f"stale_ancient_event_timestamp:{kind}:{rid}:{field}")
+
     for st in norm_steps:
         _check_rec_binding(st, "step", st["step_id"])
+        _check_event_ts(st.get("executed_at_utc"), "executed_at_utc", "step", st["step_id"])
     for jrn in norm_journals:
         _check_rec_binding(jrn, "journal", jrn["journal_id"])
     for inv in norm_invs:
         _check_rec_binding(inv, "inverse", inv["inverse_id"])
     for con in norm_consents:
         _check_rec_binding(con, "consent", con["consent_id"])
+        _check_event_ts(con.get("granted_at_utc"), "granted_at_utc", "consent", con["consent_id"])
     for rv in norm_reverts:
         _check_rec_binding(rv, "revert", rv["revert_id"])
+        _check_event_ts(rv.get("reverted_at_utc"), "reverted_at_utc", "revert", rv["revert_id"])
     for obs in norm_obs:
         _check_rec_binding(obs, "observation", obs["observation_id"])
 
@@ -2221,6 +2242,20 @@ def evaluate_inverse_journal_snapback(
             else:
                 unknown_reasons.append(f"{rn}:{sid}")
         if rev_cls == "reversible":
+            # Residual #9: reconcile every consent attached to a reversible step too
+            for con in consents_by_step.get(scid, []):
+                if con["blanket"] or con["scope_level"] in ("whole_run", "fleet_wide"):
+                    consent_violations.append(f"blanket_consent_rejected:{con['consent_id']}")
+                if not con["granted"]:
+                    consent_violations.append(f"consent_not_granted:{sid}:{con['consent_id']}")
+                if st["target_canon_id"] is not None and con["target_canon_id"] != st["target_canon_id"]:
+                    consent_violations.append(f"consent_target_mismatch:{sid}:{con['consent_id']}")
+                if not st["action_kind_unknown"] and con["action_kind"] != st["action_kind"]:
+                    consent_violations.append(f"consent_action_mismatch:{sid}:{con['consent_id']}")
+                if con["consent_digest"] is None:
+                    unknown_reasons.append(f"consent_missing_digest:{sid}:{con['consent_id']}")
+                if st["executed"] and con["granted_at_utc"] is not None and st["executed_at_utc"] is not None and con["granted_at_utc"] > st["executed_at_utc"]:
+                    consent_violations.append(f"consent_granted_after_execution:{sid}:{con['consent_id']}")
             continue
         irrev_total += 1
         if rev_cls == "unknown_irreversible":

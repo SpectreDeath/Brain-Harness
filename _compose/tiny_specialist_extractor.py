@@ -58,6 +58,7 @@ from __future__ import annotations
 import base64
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import math
@@ -281,12 +282,17 @@ _FOOTNOTE_PREFIX_RE = re.compile(r"^\s*(?:\*+|†|‡|note\s*[:\-]|footnote\s*[:
 # Policy defaults & floors
 # ---------------------------------------------------------------------------
 
+_MAX_SPECIALIST_MODEL_SIZE_BYTES = 1_048_576
+_MAX_SPECIALIST_COST_MICROUNITS = 100
+
 DEFAULT_POLICY: dict[str, Any] = {
     "schema": POLICY_SCHEMA,
     "max_items": 4096,
     "max_record_age_seconds": _DEFAULT_MAX_RECORD_AGE_SECONDS,
     "min_accuracy_lower_num": 8,
     "min_accuracy_lower_den": 10,
+    "max_specialist_model_size_bytes": _MAX_SPECIALIST_MODEL_SIZE_BYTES,
+    "max_specialist_cost_microunits": _MAX_SPECIALIST_COST_MICROUNITS,
     "require_model_digest": True,
     "require_cell_provenance": True,
     "require_exact_value_match": True,
@@ -355,7 +361,9 @@ ALLOWED_TABLE_KEYS: frozenset[str] = frozenset(
         "doc_span_end",
         "row_count",
         "col_count",
+        "declared_sparse",
         "declared_cell_count",
+        "declared_record_count",
         "expected_cell_ids",
         "expected_field_ids",
         "expected_accounting_id",
@@ -478,6 +486,8 @@ ALLOWED_ACCOUNTING_KEYS: frozenset[str] = frozenset(
         "model_digest",
         "llm_fallback_used",
         "cost_microunits",
+        "declared_cost_ceiling_microunits",
+        "cost_ceiling_declared_at_utc",
         "latency_ms",
         "model_size_bytes",
         "token_count",
@@ -888,6 +898,30 @@ def _apply_normalization(val: str, rule: str) -> str:
     return val
 
 
+def _parse_decimal_value(raw: str, *, strip_summary_prefix: bool = False) -> Decimal | None:
+    """Parse a numeric string strictly as finite Decimal (no floats)."""
+    s = raw.strip()
+    if strip_summary_prefix:
+        s = re.sub(r"^\s*(?:grand\s+total|subtotal|total|sum)\s*[:=\-]?\s*", "", s, flags=re.IGNORECASE)
+    s = s.strip()
+    if not s:
+        return None
+    neg = False
+    if s.startswith("(") and s.endswith(")"):
+        neg = True
+        s = s[1:-1].strip()
+    s = re.sub(r"[\s,$€£]", "", s)
+    if not re.match(r"^[+\-]?\d+(?:\.\d+)?$", s):
+        return None
+    try:
+        d = Decimal(s)
+    except InvalidOperation:
+        return None
+    if not d.is_finite():
+        return None
+    return -d if neg else d
+
+
 # ---------------------------------------------------------------------------
 # Normalizers
 # ---------------------------------------------------------------------------
@@ -937,12 +971,36 @@ def _normalize_policy(raw_policy: Mapping[str, Any] | None) -> tuple[dict[str, A
             "policy_floor_violation",
             "policy min_accuracy_lower cannot be weaker than default floor 8/10",
         )
+    max_spec_size = _require_strict_int(
+        raw_policy.get("max_specialist_model_size_bytes", DEFAULT_POLICY["max_specialist_model_size_bytes"]),
+        "policy.max_specialist_model_size_bytes",
+        min_val=1,
+        max_val=_MAX_SAFE_INT,
+    )
+    if max_spec_size > _MAX_SPECIALIST_MODEL_SIZE_BYTES:
+        raise TinySpecialistExtractorFailure(
+            "policy_floor_violation",
+            f"policy max_specialist_model_size_bytes cannot exceed ceiling {_MAX_SPECIALIST_MODEL_SIZE_BYTES}",
+        )
+    max_spec_cost = _require_strict_int(
+        raw_policy.get("max_specialist_cost_microunits", DEFAULT_POLICY["max_specialist_cost_microunits"]),
+        "policy.max_specialist_cost_microunits",
+        min_val=0,
+        max_val=_MAX_SAFE_INT,
+    )
+    if max_spec_cost > _MAX_SPECIALIST_COST_MICROUNITS:
+        raise TinySpecialistExtractorFailure(
+            "policy_floor_violation",
+            f"policy max_specialist_cost_microunits cannot exceed ceiling {_MAX_SPECIALIST_COST_MICROUNITS}",
+        )
     pol: dict[str, Any] = {
         "schema": POLICY_SCHEMA,
         "max_items": max_items,
         "max_record_age_seconds": max_age,
         "min_accuracy_lower_num": ma_num,
         "min_accuracy_lower_den": ma_den,
+        "max_specialist_model_size_bytes": max_spec_size,
+        "max_specialist_cost_microunits": max_spec_cost,
     }
     for k in _POLICY_TRUE_FLOORS:
         val = _require_strict_bool(raw_policy.get(k, True), f"policy.{k}")
@@ -1070,9 +1128,15 @@ def _normalize_tables(
         doc_span_end = _require_strict_int(raw.get("doc_span_end"), f"tables[{idx}].doc_span_end", min_val=1, max_val=_MAX_SAFE_INT)
         row_cnt = _require_strict_int(raw.get("row_count"), f"tables[{idx}].row_count", min_val=0, max_val=_MAX_DEN_HARD)
         col_cnt = _require_strict_int(raw.get("col_count"), f"tables[{idx}].col_count", min_val=0, max_val=_MAX_DEN_HARD)
+        decl_sparse = _require_strict_bool(raw.get("declared_sparse", False), f"tables[{idx}].declared_sparse")
         decl_cell_cnt = (
             _require_strict_int(raw.get("declared_cell_count"), f"tables[{idx}].declared_cell_count", min_val=0, max_val=_HARD_MAX_ITEMS)
             if raw.get("declared_cell_count") is not None
+            else None
+        )
+        decl_rec_cnt = (
+            _require_strict_int(raw.get("declared_record_count"), f"tables[{idx}].declared_record_count", min_val=0, max_val=_HARD_MAX_ITEMS)
+            if raw.get("declared_record_count") is not None
             else None
         )
         ecids = _validate_id_list(raw.get("expected_cell_ids"), f"tables[{idx}].expected_cell_ids", redactions)
@@ -1116,7 +1180,9 @@ def _normalize_tables(
                 "doc_span_end": doc_span_end,
                 "row_count": row_cnt,
                 "col_count": col_cnt,
+                "declared_sparse": decl_sparse,
                 "declared_cell_count": decl_cell_cnt,
+                "declared_record_count": decl_rec_cnt,
                 "expected_cell_canon": [_canon_id(x) for x in ecids] if ecids is not None else None,
                 "expected_field_canon": [_canon_id(x) for x in efids] if efids is not None else None,
                 "expected_accounting_canon": _canon_id(eaid) if eaid is not None else None,
@@ -1462,6 +1528,16 @@ def _normalize_accounting(
         mdig = _normalize_digest(raw.get("model_digest"), f"accounting[{idx}].model_digest", allow_null=True)
         llm_fb = _require_strict_bool(raw.get("llm_fallback_used", False), f"accounting[{idx}].llm_fallback_used")
         cost = _require_strict_int(raw.get("cost_microunits"), f"accounting[{idx}].cost_microunits", min_val=0, max_val=_MAX_SAFE_INT) if raw.get("cost_microunits") is not None else None
+        cost_ceil = (
+            _require_strict_int(raw.get("declared_cost_ceiling_microunits"), f"accounting[{idx}].declared_cost_ceiling_microunits", min_val=0, max_val=_MAX_SAFE_INT)
+            if raw.get("declared_cost_ceiling_microunits") is not None
+            else None
+        )
+        cost_ceil_dt = (
+            _parse_iso_utc(raw.get("cost_ceiling_declared_at_utc"), f"accounting[{idx}].cost_ceiling_declared_at_utc")
+            if raw.get("cost_ceiling_declared_at_utc") is not None
+            else None
+        )
         lat = _require_strict_int(raw.get("latency_ms"), f"accounting[{idx}].latency_ms", min_val=0, max_val=_MAX_SAFE_INT) if raw.get("latency_ms") is not None else None
         msz = _require_strict_int(raw.get("model_size_bytes"), f"accounting[{idx}].model_size_bytes", min_val=1, max_val=_MAX_SAFE_INT) if raw.get("model_size_bytes") is not None else None
         toks = _require_strict_int(raw.get("token_count"), f"accounting[{idx}].token_count", min_val=0, max_val=_MAX_SAFE_INT) if raw.get("token_count") is not None else None
@@ -1505,6 +1581,8 @@ def _normalize_accounting(
                 "model_digest": mdig,
                 "llm_fallback_used": llm_fb,
                 "cost_microunits": cost,
+                "declared_cost_ceiling_microunits": cost_ceil,
+                "cost_ceiling_declared_at_utc": cost_ceil_dt,
                 "latency_ms": lat,
                 "model_size_bytes": msz,
                 "token_count": toks,
@@ -1668,6 +1746,8 @@ def evaluate_tiny_specialist_extractor(
     max_items = eff_policy["max_items"]
     ma_num = eff_policy["min_accuracy_lower_num"]
     ma_den = eff_policy["min_accuracy_lower_den"]
+    max_spec_size = eff_policy["max_specialist_model_size_bytes"]
+    max_spec_cost = eff_policy["max_specialist_cost_microunits"]
     max_age_sec = eff_policy["max_record_age_seconds"]
 
     surf = _require_strict_str(surface, "surface")
@@ -1911,23 +1991,66 @@ def evaluate_tiny_specialist_extractor(
         is_llm_shaped = bool(ac["llm_fallback_used"] or (ac["token_count"] is not None and ac["token_count"] > 0))
         claims_spec = (ek == "tiny_specialist") or (cek == "tiny_specialist")
         if ek == "tiny_specialist":
+            spec_bad = False
+            spec_unk = False
             if ac["model_digest"] is None:
                 accounting_violations.append(f"specialist_missing_model_digest:{aid}")
-                acc_demoted += 1
-                table_acc_status[tcid] = "demoted"
+                spec_bad = True
             elif eff_spec_mdig is not None and ac["model_digest"] != eff_spec_mdig:
                 accounting_violations.append(f"specialist_model_digest_mismatch:{aid}")
-                acc_demoted += 1
-                table_acc_status[tcid] = "demoted"
-            elif is_llm_shaped:
+                spec_bad = True
+            if tb["model_digest"] is not None and ac["model_digest"] != tb["model_digest"]:
+                accounting_violations.append(f"accounting_model_digest_mismatch_table:{aid}")
+                spec_bad = True
+            if ac["model_id"] is None:
+                accounting_violations.append(f"specialist_missing_model_id:{aid}")
+                spec_bad = True
+            else:
+                if eff_spec_mid is not None and _canon_id(ac["model_id"]) != _canon_id(eff_spec_mid):
+                    accounting_violations.append(f"specialist_model_id_mismatch:{aid}")
+                    contradictions.append(f"specialist_model_id_mismatch:{aid}:{ac['model_id']}_vs_{eff_spec_mid}")
+                    spec_bad = True
+                if tb["model_id"] is not None and _canon_id(ac["model_id"]) != _canon_id(tb["model_id"]):
+                    accounting_violations.append(f"accounting_model_id_mismatch_table:{aid}")
+                    contradictions.append(f"accounting_model_id_mismatch_table:{aid}")
+                    spec_bad = True
+            if ac["model_size_bytes"] is None:
+                accounting_violations.append(f"specialist_missing_model_size:{aid}")
+                spec_bad = True
+            elif ac["model_size_bytes"] > max_spec_size:
+                accounting_violations.append(f"specialist_model_size_exceeds_ceiling:{aid}")
+                contradictions.append(f"specialist_model_size_exceeds_ceiling:{aid}")
+                spec_bad = True
+            if is_llm_shaped:
                 accounting_violations.append(f"specialist_claim_on_llm_shaped_record:{aid}")
                 contradictions.append(f"specialist_vs_llm_shape_contradiction:{aid}")
-                acc_demoted += 1
-                table_acc_status[tcid] = "demoted"
-            elif cek is not None and cek != "tiny_specialist":
+                spec_bad = True
+            if cek is not None and cek != "tiny_specialist":
                 contradictions.append(f"accounting_claimed_kind_mismatch:{aid}")
+                spec_bad = True
+            # Cost ceiling check (#8)
+            cost_ceil = ac["declared_cost_ceiling_microunits"]
+            if cost_ceil is None:
+                unknown_reasons.append(f"specialist_missing_cost_ceiling:{aid}")
+                spec_unk = True
+            else:
+                if cost_ceil > max_spec_cost:
+                    accounting_violations.append(f"specialist_cost_ceiling_exceeds_policy:{aid}")
+                    spec_bad = True
+                if ac["cost_ceiling_declared_at_utc"] is not None and ac["cost_ceiling_declared_at_utc"] > ac["recorded_at_utc"]:
+                    accounting_violations.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
+                    contradictions.append(f"specialist_cost_ceiling_declared_after_extraction:{aid}")
+                    spec_bad = True
+                if ac["cost_microunits"] > cost_ceil:
+                    accounting_violations.append(f"specialist_cost_exceeds_ceiling:{aid}")
+                    contradictions.append(f"specialist_cost_exceeds_ceiling:{aid}")
+                    spec_bad = True
+            if spec_bad:
                 acc_demoted += 1
                 table_acc_status[tcid] = "demoted"
+            elif spec_unk:
+                acc_unk += 1
+                table_acc_status[tcid] = "unknown"
             else:
                 acc_spec += 1
                 table_acc_status[tcid] = "specialist"
@@ -2038,6 +2161,19 @@ def evaluate_tiny_specialist_extractor(
         if tb["doc_digest"] is not None and cl["doc_digest"] != tb["doc_digest"]:
             provenance_violations.append(f"cell_doc_digest_mismatch_table:{cid}")
             coord_bad = True
+        # Direct cell normalized_value reconciliation (#6)
+        if cl["normalized_value"] is not None:
+            if cl["normalization_rule"] == "none":
+                if cl["normalized_value"] != cl["raw_value"]:
+                    provenance_violations.append(f"cell_undeclared_normalization:{cid}")
+                    contradictions.append(f"cell_undeclared_normalization:{cid}")
+                    coord_bad = True
+            elif not cl["normalization_rule_unknown"]:
+                derived_cnorm = _apply_normalization(cl["raw_value"], cl["normalization_rule"])
+                if cl["normalized_value"] != derived_cnorm:
+                    provenance_violations.append(f"cell_normalized_value_mismatch:{cid}")
+                    contradictions.append(f"cell_normalized_value_mismatch:{cid}")
+                    coord_bad = True
 
         # Role derivation vs shape & declared_role
         role_bad = False
@@ -2128,6 +2264,67 @@ def evaluate_tiny_specialist_extractor(
                 if not all_disambig:
                     contradictions.append(f"contradictory_header_alias_duplicate:{tcid}:{ccol}")
                     role_violations.append(f"contradictory_header_alias_duplicate:{tcid}:{ccol}")
+
+    # Total-cell sum reconciliation (#1)
+    for _tcid, t_cells in sorted(cells_by_table.items()):
+        total_cells = [c for c in t_cells if c["role"] == "total" and c["classified"]]
+        if not total_cells:
+            continue
+        data_cells = [c for c in t_cells if c["role"] == "data"]
+        data_cols = {c["canonical_column_canon"] or (f"col_{c['col_idx']}") for c in data_cells}
+        for tc in total_cells:
+            tcid_lbl = tc["cell_id"]
+            is_grand = bool(re.match(r"^\s*grand\s+total\b", tc["raw_value"], re.IGNORECASE))
+            t_dec = _parse_decimal_value(tc["raw_value"], strip_summary_prefix=True)
+            if t_dec is None:
+                role_violations.append(f"total_cell_unparseable:{tcid_lbl}")
+                contradictions.append(f"total_cell_unparseable:{tcid_lbl}")
+                if cell_status_by_canon.get(tc["canon_id"]) == "classified":
+                    cell_status_by_canon[tc["canon_id"]] = "role_contradicted"
+                    cell_classified -= 1
+                    cell_role_contra += 1
+                continue
+            if is_grand:
+                bound_data = data_cells
+            elif tc["canonical_column_canon"] is not None:
+                bound_data = [c for c in data_cells if c["canonical_column_canon"] == tc["canonical_column_canon"]]
+            elif tc["header_key"] is not None:
+                nhk = _norm_token(tc["header_key"])
+                bound_data = [c for c in data_cells if c["header_key"] is not None and _norm_token(c["header_key"]) == nhk]
+            elif len(data_cols) == 1:
+                bound_data = data_cells
+            else:
+                bound_data = []
+            if not bound_data:
+                unknown_reasons.append(f"total_cell_missing_data_denominator:{tcid_lbl}")
+                if cell_status_by_canon.get(tc["canon_id"]) == "classified":
+                    cell_status_by_canon[tc["canon_id"]] = "unknown"
+                    cell_classified -= 1
+                    cell_unk += 1
+                continue
+            d_sum = Decimal(0)
+            unparseable = False
+            for dc in bound_data:
+                val_str = _apply_normalization(dc["raw_value"], dc["normalization_rule"]) if dc["normalization_rule"] == "currency_strip" else dc["raw_value"]
+                dd = _parse_decimal_value(val_str)
+                if dd is None:
+                    role_violations.append(f"total_cell_unparseable_data_cell:{tcid_lbl}:{dc['cell_id']}")
+                    unparseable = True
+                    break
+                d_sum += dd
+            if unparseable:
+                if cell_status_by_canon.get(tc["canon_id"]) == "classified":
+                    cell_status_by_canon[tc["canon_id"]] = "role_contradicted"
+                    cell_classified -= 1
+                    cell_role_contra += 1
+                continue
+            if t_dec != d_sum:
+                role_violations.append(f"total_cell_sum_mismatch:{tcid_lbl}")
+                contradictions.append(f"total_cell_sum_mismatch:{tcid_lbl}:{t_dec}_vs_{d_sum}")
+                if cell_status_by_canon.get(tc["canon_id"]) == "classified":
+                    cell_status_by_canon[tc["canon_id"]] = "role_contradicted"
+                    cell_classified -= 1
+                    cell_role_contra += 1
 
     cell_denominator = {
         "cells_total": len(norm_cells),
@@ -2279,7 +2476,86 @@ def evaluate_tiny_specialist_extractor(
             contradictions.append(f"field_value_mismatch:{fid}")
             fld_val_mis += 1
             continue
+        # Direct field normalized_value reconciliation (#6)
+        if fl["normalized_value"] is not None:
+            if fl["normalization_rule"] == "none":
+                if fl["normalized_value"] != fl["extracted_value"]:
+                    provenance_violations.append(f"field_undeclared_normalization:{fid}")
+                    contradictions.append(f"field_undeclared_normalization:{fid}")
+                    fld_val_mis += 1
+                    continue
+            elif not fl["normalization_rule_unknown"]:
+                derived_fnorm = _apply_normalization(fl["extracted_value"], fl["normalization_rule"])
+                if fl["normalized_value"] != derived_fnorm:
+                    provenance_violations.append(f"field_normalized_value_mismatch:{fid}")
+                    contradictions.append(f"field_normalized_value_mismatch:{fid}")
+                    fld_val_mis += 1
+                    continue
+        # Three-way header_key / canonical_column / header_cell reconciliation (#3)
+        fl_hkey_tok = _norm_token(fl["header_key"])
+        fl_ccol = fl["canonical_column_canon"]
+        hdrs_by_col = canon_cols_by_table.get(tcid, {}).get(fl_ccol, []) if fl_ccol is not None else []
+        hdrs_by_key = header_keys_by_table.get(tcid, {}).get(fl_hkey_tok, [])
+        three_way_bad = False
+        if fl_ccol is not None and hdrs_by_col:
+            col_key_tokens = {
+                _norm_token(h["header_key"])
+                for h in hdrs_by_col
+                if h["header_key"] is not None
+            } | {_norm_token(h["raw_value"]) for h in hdrs_by_col}
+            if fl_hkey_tok not in col_key_tokens:
+                role_violations.append(f"field_header_key_contradicts_canonical_column:{fid}")
+                contradictions.append(f"field_header_key_contradicts_canonical_column:{fid}")
+                three_way_bad = True
+            col_indices = {h["col_idx"] for h in hdrs_by_col}
+            if cl["canonical_column_canon"] is not None and cl["canonical_column_canon"] != fl_ccol:
+                provenance_violations.append(f"field_source_cell_column_mismatch:{fid}")
+                contradictions.append(f"field_source_cell_column_mismatch:{fid}")
+                three_way_bad = True
+            elif cl["col_idx"] not in col_indices:
+                provenance_violations.append(f"field_source_cell_col_idx_mismatch:{fid}")
+                contradictions.append(f"field_source_cell_col_idx_mismatch:{fid}")
+                three_way_bad = True
+        if hdrs_by_key and fl_ccol is not None:
+            key_cols = {h["canonical_column_canon"] for h in hdrs_by_key if h["canonical_column_canon"] is not None}
+            if key_cols and fl_ccol not in key_cols:
+                role_violations.append(f"field_header_alias_resolves_different_column:{fid}")
+                contradictions.append(f"field_header_alias_resolves_different_column:{fid}")
+                three_way_bad = True
+        if three_way_bad:
+            fld_bad_coord += 1
+            continue
+        # Record-index binding (#5)
+        t_data_rows = sorted({c["row_idx"] for c in cells_by_table.get(tcid, []) if c["role"] == "data"})
+        if not t_data_rows:
+            provenance_violations.append(f"field_record_idx_unbound:{fid}:{fl['record_idx']}")
+            contradictions.append(f"field_record_idx_unbound:{fid}:{fl['record_idx']}")
+            fld_bad_coord += 1
+            continue
+        min_drow = t_data_rows[0]
+        derived_ridxs = {r - min_drow for r in t_data_rows}
+        if fl["record_idx"] not in derived_ridxs:
+            provenance_violations.append(f"field_record_idx_unbound:{fid}:{fl['record_idx']}")
+            contradictions.append(f"field_record_idx_unbound:{fid}:{fl['record_idx']}")
+            fld_bad_coord += 1
+            continue
+        if cl["role"] == "data" and (cl["row_idx"] - min_drow) != fl["record_idx"]:
+            provenance_violations.append(f"field_record_idx_mismatch_source_cell:{fid}")
+            contradictions.append(f"field_record_idx_mismatch_source_cell:{fid}")
+            fld_bad_coord += 1
+            continue
         fld_exact += 1
+
+    # Duplicate record slot claims across distinct field records (#5)
+    seen_field_slots: dict[tuple[str, int, str], str] = {}
+    for fl in sorted(norm_fields, key=lambda x: x["canon_id"]):
+        col_key = fl["canonical_column_canon"] or _norm_token(fl["header_key"])
+        slot = (fl["table_canon_id"], fl["record_idx"], col_key)
+        if slot in seen_field_slots:
+            contradictions.append(f"duplicate_field_record_slot:{fl['field_id']}:{seen_field_slots[slot]}")
+            provenance_violations.append(f"duplicate_field_record_slot:{fl['field_id']}:{seen_field_slots[slot]}")
+        else:
+            seen_field_slots[slot] = fl["field_id"]
 
     provenance_denominator = {
         "fields_total": len(norm_fields),
@@ -2321,6 +2597,38 @@ def evaluate_tiny_specialist_extractor(
         if tb["row_count"] == 0 or tb["col_count"] == 0 or len(t_cells) == 0:
             unknown_reasons.append(f"empty_or_zero_cell_table:{tid}")
             t_unknown = True
+        else:
+            # Bidirectional table geometry reconciliation (#4)
+            occ_rows = {c["row_idx"] for c in t_cells}
+            occ_cols = {c["col_idx"] for c in t_cells}
+            max_r = max(occ_rows)
+            max_c = max(occ_cols)
+            if tb["declared_sparse"]:
+                if tb["declared_cell_count"] is None:
+                    unknown_reasons.append(f"sparse_table_missing_declared_cell_count:{tid}")
+                    t_unknown = True
+                if max_r + 1 != tb["row_count"] or max_c + 1 != tb["col_count"]:
+                    table_violations.append(f"table_geometry_span_mismatch:{tid}")
+                    contradictions.append(f"table_geometry_span_mismatch:{tid}")
+                    t_blocked = True
+            else:
+                if tb["row_count"] * tb["col_count"] != len(t_cells):
+                    table_violations.append(f"table_geometry_cell_count_mismatch:{tid}")
+                    contradictions.append(f"table_geometry_cell_count_mismatch:{tid}")
+                    t_blocked = True
+            # Record denominator reconciliation (#5)
+            d_rows = sorted({c["row_idx"] for c in t_cells if c["role"] == "data"})
+            d_ridxs = {r - d_rows[0] for r in d_rows} if d_rows else set()
+            if tb["declared_record_count"] is not None and tb["declared_record_count"] != len(d_ridxs):
+                table_violations.append(f"table_declared_record_count_mismatch:{tid}")
+                contradictions.append(f"table_declared_record_count_mismatch:{tid}")
+                t_blocked = True
+            if (t_fields or tb["expected_field_canon"]) and d_ridxs:
+                covered_ridxs = {f["record_idx"] for f in t_fields}
+                missing_ridxs = sorted(d_ridxs - covered_ridxs)
+                for mr in missing_ridxs:
+                    unknown_reasons.append(f"record_idx_without_fields:{tid}:{mr}")
+                    t_unknown = True
         if tb["declared_cell_count"] is not None and tb["declared_cell_count"] != len(t_cells):
             contradictions.append(f"table_declared_cell_count_mismatch:{tid}")
             t_blocked = True

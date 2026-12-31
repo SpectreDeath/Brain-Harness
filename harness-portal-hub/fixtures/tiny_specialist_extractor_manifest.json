@@ -82,7 +82,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:0bfd814156aaf03f4d3410bfd905b70d7e72a3b805f93f52518cb566e501c059"
+          "table_seal": "tsetbl:eda71324fa6b36ea8c287376ac30cf6f50c4ef2c0b7c0d818ed071cf95d9278a",
+          "declared_sparse": true
         }
       ],
       "cells": [
@@ -269,7 +270,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:7207d83f976447286edcd30b8b9167e5f7024f879daf60581dbe7293719ee8a6"
+          "accounting_seal": "tseacc:472653631317b61c59b6dff204786f4c9932d31933c23dcb91d27d44c0a8de26",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         }
       ],
       "benchmarks": [
@@ -379,7 +382,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:d0a2e14d305b4814556e8d56b1387684b9de37246cd1f5e4455ad89ae1714c40"
+          "table_seal": "tsetbl:b73daba49d8b4b9c732511a2417738e9ff517af73f8e0cb04d184fdac1d1862c",
+          "declared_sparse": true
         },
         {
           "schema": "compose_core.tse_table/1",
@@ -649,7 +653,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:0420e1e916e2d8ecfd49c1a619e8186fec889cfa49ecdd4c43e58df68dbf9768"
+          "accounting_seal": "tseacc:6aa5fd159f2723f53a2830f1cf630d4ca03d2972cb747ee4ecf803181c764b91",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         },
         {
           "schema": "compose_core.tse_accounting/1",
@@ -775,7 +781,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:c281aaed46f8cfbbeeeb7f06c1da3f9bcea02e8f317f081cda35abe637053305"
+          "table_seal": "tsetbl:c207d81754988833195369dea8ddf9bde8d1a56174574b18286fbc061a5b7e61",
+          "declared_sparse": true
         }
       ],
       "cells": [
@@ -937,7 +944,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:9ae0618fd894fe915aa232358799ba16a1b717eff102c5fc0ea19d1213697334"
+          "accounting_seal": "tseacc:2eb7637e396d36c298b4fa66726a7132ef8c12a2f5b80430f6873dcb0822e2b0",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         }
       ],
       "benchmarks": [
@@ -1043,7 +1052,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:1e3646de1d734e38419a3968c7ce6b412983cfae339a0cbc865963aa773bf057"
+          "table_seal": "tsetbl:06a555c1adf78d26bd85732247cb47ce822a9849f124eed84693ac2bc1104110",
+          "declared_sparse": true
         }
       ],
       "cells": [
@@ -1230,7 +1240,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:2f9fe4ecd2fe0f5812680834ec3a5a552a52b71395cd7beff1c3b02126cac5bd"
+          "accounting_seal": "tseacc:5c33422b63a01386cb0d123acf402ebef2e0877af99efb4a1e3b7182fa154cd3",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         }
       ],
       "benchmarks": [
@@ -1336,7 +1348,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:ada74a7c93ad2368a7498bdef1a8177f646b43616cbfaf4a83a25c4d60fee4df"
+          "table_seal": "tsetbl:bc2121fc4fa62e5244f5f4fff3c30be55032c8f7fe42031ded818540405f1fb4",
+          "declared_sparse": true
         }
       ],
       "cells": [
@@ -1523,7 +1536,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:536bdf6ca6e2d290fee3af08261598d4c4bb4b639a9ad22b3a721e2e0b43db6c"
+          "accounting_seal": "tseacc:57a544450b00459425db5c223ea949dfede4a4e8d8864f30e361e3cd2ec0f2f6",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         }
       ],
       "benchmarks": [
@@ -1629,7 +1644,8 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "table_seal": "tsetbl:82c8f198c9b0125f031e7aeb03ba5a4b5f2c84923d33a75ed880ece5c9f08a98"
+          "table_seal": "tsetbl:c70dffdde27d13bfde7a3e9f9f66a6eaeefdb1e3accb6e90d0c667e0a17b82d7",
+          "declared_sparse": true
         }
       ],
       "cells": [
@@ -1816,7 +1832,9 @@
           "surface": "portal_hub",
           "recorded_at_utc": "2026-12-31T11:00:00Z",
           "declared_current": true,
-          "accounting_seal": "tseacc:49e7e2b9bb14fdc7f8d8da088261520a78eb3d26a805d0dba539d4e34163be2b"
+          "accounting_seal": "tseacc:7266cbfc8c5b985798e80a4bb42c9ede7869c0a3cb70e8e4ec5daad37f764392",
+          "declared_cost_ceiling_microunits": 50,
+          "cost_ceiling_declared_at_utc": "2026-12-31T10:00:00Z"
         }
       ],
       "benchmarks": [

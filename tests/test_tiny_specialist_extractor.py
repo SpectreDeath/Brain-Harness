@@ -54,6 +54,8 @@ def _mk_table(
     status: str = "extracted",
     model_id: str | None = "spec-tree-1",
     model_dig: str | None = DIG_SPEC,
+    declared_sparse: bool = True,
+    decl_rec_cnt: int | None = None,
     fleet_id: str | None = "fleet-a",
     surface: str = "generic_fixture",
     rec_at: str = T_REC,
@@ -74,7 +76,9 @@ def _mk_table(
             "doc_span_end": doc_span_end,
             "row_count": row_cnt,
             "col_count": col_cnt,
+            "declared_sparse": declared_sparse,
             "declared_cell_count": decl_cell_cnt,
+            "declared_record_count": decl_rec_cnt,
             "expected_cell_ids": ["cell-h1", "cell-h2", "cell-d1", "cell-t1"] if ecids is None else ecids,
             "expected_field_ids": ["fld-1"] if efids is None else efids,
             "expected_accounting_id": eaid,
@@ -283,6 +287,8 @@ def _mk_acc(
     model_dig: str | None = DIG_SPEC,
     llm_fb: bool = False,
     cost: int | None = 5,
+    cost_ceil: int | None = 50,
+    cost_ceil_at: str | None = "2026-12-31T10:00:00Z",
     lat: int | None = 2,
     msz: int | None = 39000,
     toks: int | None = 0,
@@ -308,6 +314,8 @@ def _mk_acc(
             "model_digest": model_dig,
             "llm_fallback_used": llm_fb,
             "cost_microunits": cost,
+            "declared_cost_ceiling_microunits": cost_ceil,
+            "cost_ceiling_declared_at_utc": cost_ceil_at,
             "latency_ms": lat,
             "model_size_bytes": msz,
             "token_count": toks,
@@ -533,6 +541,7 @@ def test_table_role_provenance_accounting_and_benchmark_invariants() -> None:
     src_dis = _base_extracted_source()
     src_dis["cells"][0] = _mk_cell("cell-h1", "tbl-1", 0, 0, span_start=10, span_end=20, coord_text="R0C0", raw_value="Item", role="header", hkey="Item", ccol_id="col-item", disambig_id="dis-1")
     src_dis["cells"][1] = _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value="Item", role="header", hkey="Item", ccol_id="col-amt", disambig_id="dis-2")
+    src_dis["fields"][0] = _mk_field(hkey="Item", ccol_id="col-amt")
     assert tse.evaluate_tiny_specialist_extractor(**src_dis)["verdict"] == tse.VERDICT_EXTRACTED
 
     # Role contradicted by position/shape -> BLOCKED
@@ -555,7 +564,7 @@ def test_table_role_provenance_accounting_and_benchmark_invariants() -> None:
     src_mix = _base_extracted_source()
     src_mix["declared_label"] = None
     src_mix["declared_mode"] = "mixed"
-    src_mix["tables"].append(_mk_table("tbl-2", ecids=["cell-t2-h", "cell-t2-d"], efids=[], eaid="acc-2", decl_cell_cnt=2))
+    src_mix["tables"].append(_mk_table("tbl-2", row_cnt=2, col_cnt=1, declared_sparse=False, ecids=["cell-t2-h", "cell-t2-d"], efids=[], eaid="acc-2", decl_cell_cnt=2))
     src_mix["cells"].extend([
         _mk_cell("cell-t2-h", "tbl-2", 0, 0, span_start=100, span_end=110, raw_value="Note", role="header", hkey="Note", model_dig=DIG_OTHER),
         _mk_cell("cell-t2-d", "tbl-2", 1, 0, span_start=111, span_end=120, raw_value="ok", role="data", model_dig=DIG_OTHER),
@@ -809,3 +818,114 @@ def test_alias_headers_boundary_at_floor_cross_surface_and_label_trust() -> None
     rep_empty = tse.evaluate_tiny_specialist_extractor()
     assert rep_empty["verdict"] == tse.VERDICT_UNKNOWN
     assert rep_empty["absence_claimable"] is False
+
+
+def test_completion_residuals_1_to_8() -> None:
+    # 1) Total-cell sum unbound: mismatch, unparseable, missing denominator, grand total vs subset, credits
+    src_tbad = _base_extracted_source()
+    src_tbad["cells"][3] = _mk_cell("cell-t1", "tbl-1", 2, 0, span_start=80, span_end=95, coord_text="R2C0", raw_value="Total 999", role="total", is_sum=True)
+    rep_tbad = tse.evaluate_tiny_specialist_extractor(**src_tbad)
+    assert rep_tbad["verdict"] == tse.VERDICT_BLOCKED
+    assert any("total_cell_sum_mismatch" in r for r in rep_tbad["role_violations"])
+
+    src_tunp = _base_extracted_source()
+    src_tunp["cells"][3] = _mk_cell("cell-t1", "tbl-1", 2, 0, span_start=80, span_end=95, coord_text="R2C0", raw_value="Total N/A", role="total", is_sum=True)
+    assert tse.evaluate_tiny_specialist_extractor(**src_tunp)["verdict"] == tse.VERDICT_BLOCKED
+
+    src_tnod = _base_extracted_source()
+    src_tnod["declared_label"] = None
+    src_tnod["cells"][3] = _mk_cell("cell-t1", "tbl-1", 2, 0, span_start=80, span_end=95, coord_text="R2C0", raw_value="Total 125", role="total", ccol_id="col-missing", is_sum=True)
+    assert tse.evaluate_tiny_specialist_extractor(**src_tnod)["verdict"] != tse.VERDICT_EXTRACTED
+
+    # Benign negative/credit row total reconciles cleanly
+    src_cred = _base_extracted_source()
+    src_cred["tables"][0] = _mk_table(row_cnt=4, col_cnt=2, ecids=["cell-h1", "cell-h2", "cell-d1", "cell-d2", "cell-t1"], efids=["fld-1", "fld-2"], decl_cell_cnt=5)
+    src_cred["cells"] = [
+        _mk_cell("cell-h1", "tbl-1", 0, 0, span_start=10, span_end=20, coord_text="R0C0", raw_value="Item", role="header", hkey="Item", ccol_id="col-item"),
+        _mk_cell("cell-h2", "tbl-1", 0, 1, span_start=21, span_end=30, coord_text="R0C1", raw_value="Amount", role="header", hkey="Amount", ccol_id="col-amt"),
+        _mk_cell("cell-d1", "tbl-1", 1, 1, span_start=50, span_end=60, coord_text="R1C1", raw_value="125", role="data", hkey="Amount", ccol_id="col-amt"),
+        _mk_cell("cell-d2", "tbl-1", 2, 1, span_start=61, span_end=70, coord_text="R2C1", raw_value="(25)", role="data", hkey="Amount", ccol_id="col-amt"),
+        _mk_cell("cell-t1", "tbl-1", 3, 0, span_start=80, span_end=95, coord_text="R3C0", raw_value="Total 100", role="total", is_sum=True),
+    ]
+    src_cred["fields"].append(_mk_field("fld-2", rec_idx=1, eval_val="(25)", pid="prv-2", scid="cell-d2"))
+    src_cred["provenance"].append(_mk_prov("prv-2", "fld-2", "tbl-1", "cell-d2", row_idx=2, col_idx=1, span_start=61, span_end=70, coord_text="R2C1", bval="(25)"))
+    _re_inv(src_cred)
+    assert tse.evaluate_tiny_specialist_extractor(**src_cred)["verdict"] == tse.VERDICT_EXTRACTED
+
+    # 2) Specialist model size unbound: 10GB, just over ceiling, missing size, widened policy ceiling
+    for bad_sz in (10_000_000_000, 1_048_577, None):
+        src_sz = _base_extracted_source()
+        src_sz["accounting"][0] = _mk_acc(msz=bad_sz)
+        assert tse.evaluate_tiny_specialist_extractor(**src_sz)["verdict"] == tse.VERDICT_BLOCKED, bad_sz
+    src_wpol = _base_extracted_source()
+    src_wpol["policy"] = {"schema": tse.POLICY_SCHEMA, "max_specialist_model_size_bytes": 10_000_000_000}
+    with pytest.raises(tse.TinySpecialistExtractorFailure):
+        tse.evaluate_tiny_specialist_extractor(**src_wpol)
+    # Boundary at ceiling still passes
+    src_oksz = _base_extracted_source()
+    src_oksz["accounting"][0] = _mk_acc(msz=1_048_576)
+    assert tse.evaluate_tiny_specialist_extractor(**src_oksz)["verdict"] == tse.VERDICT_EXTRACTED
+
+    # 3) Field header key vs canonical column mismatch
+    src_hk = _base_extracted_source()
+    src_hk["fields"][0] = _mk_field(hkey="Item", ccol_id="col-amt")
+    rep_hk = tse.evaluate_tiny_specialist_extractor(**src_hk)
+    assert rep_hk["verdict"] == tse.VERDICT_BLOCKED
+    assert any("field_header_key_contradicts_canonical_column" in r or "field_header_alias_resolves_different_column" in r for r in rep_hk["role_violations"])
+
+    # 4) Table geometry unreconciled: 99x99 sparse/dense, un-declared sparse interior gap
+    src_g99 = _base_extracted_source()
+    src_g99["tables"][0] = _mk_table(row_cnt=99, col_cnt=99, declared_sparse=True)
+    assert tse.evaluate_tiny_specialist_extractor(**src_g99)["verdict"] == tse.VERDICT_BLOCKED
+    src_gnos = _base_extracted_source()
+    src_gnos["tables"][0] = _mk_table(row_cnt=3, col_cnt=2, declared_sparse=False)
+    assert tse.evaluate_tiny_specialist_extractor(**src_gnos)["verdict"] == tse.VERDICT_BLOCKED
+
+    # 5) Field record_idx unbound & duplicate record slot
+    src_ri = _base_extracted_source()
+    src_ri["fields"][0] = _mk_field(rec_idx=99)
+    rep_ri = tse.evaluate_tiny_specialist_extractor(**src_ri)
+    assert rep_ri["verdict"] == tse.VERDICT_BLOCKED
+    assert any("field_record_idx_unbound" in r for r in rep_ri["provenance_violations"])
+    src_rc = _base_extracted_source()
+    src_rc["tables"][0] = _mk_table(decl_rec_cnt=5)
+    assert tse.evaluate_tiny_specialist_extractor(**src_rc)["verdict"] == tse.VERDICT_BLOCKED
+
+    # 6) Cell normalized_value mismatch / undeclared normalization
+    src_cn = _base_extracted_source()
+    src_cn["cells"][2] = _mk_cell("cell-d1", "tbl-1", 1, 1, span_start=50, span_end=60, coord_text="R1C1", raw_value="125", norm_value="999", nrule="none", role="data", hkey="Amount", ccol_id="col-amt")
+    rep_cn = tse.evaluate_tiny_specialist_extractor(**src_cn)
+    assert rep_cn["verdict"] == tse.VERDICT_BLOCKED
+    assert any("cell_undeclared_normalization" in r for r in rep_cn["provenance_violations"])
+
+    src_cnd = _base_extracted_source()
+    src_cnd["cells"][2] = _mk_cell("cell-d1", "tbl-1", 1, 1, span_start=50, span_end=60, coord_text="R1C1", raw_value="$125", norm_value="999", nrule="currency_strip", role="data", hkey="Amount", ccol_id="col-amt")
+    src_cnd["fields"][0] = _mk_field(eval_val="125", nrule="currency_strip")
+    src_cnd["provenance"][0] = _mk_prov(bval="$125")
+    assert tse.evaluate_tiny_specialist_extractor(**src_cnd)["verdict"] == tse.VERDICT_BLOCKED
+
+    # 7) Accounting model_id mismatch (even with same digest!)
+    src_mid = _base_extracted_source()
+    src_mid["accounting"][0] = _mk_acc(model_id="other-model-99", model_dig=DIG_SPEC)
+    rep_mid = tse.evaluate_tiny_specialist_extractor(**src_mid)
+    assert rep_mid["verdict"] == tse.VERDICT_BLOCKED
+    assert any("specialist_model_id_mismatch" in r for r in rep_mid["accounting_violations"])
+
+    # 8) Cost ceiling: absent ceiling, cost over ceiling, ceiling declared after extraction, widened policy ceiling
+    src_nc = _base_extracted_source()
+    src_nc["declared_label"] = None
+    src_nc["accounting"][0] = _mk_acc(cost=5, cost_ceil=None)
+    assert tse.evaluate_tiny_specialist_extractor(**src_nc)["verdict"] != tse.VERDICT_EXTRACTED
+
+    src_oc = _base_extracted_source()
+    src_oc["accounting"][0] = _mk_acc(cost=51, cost_ceil=50)
+    assert tse.evaluate_tiny_specialist_extractor(**src_oc)["verdict"] == tse.VERDICT_BLOCKED
+
+    src_lc = _base_extracted_source()
+    src_lc["accounting"][0] = _mk_acc(cost=5, cost_ceil=50, cost_ceil_at="2026-12-31T11:30:00Z")
+    assert tse.evaluate_tiny_specialist_extractor(**src_lc)["verdict"] == tse.VERDICT_BLOCKED
+
+    src_wc = _base_extracted_source()
+    src_wc["policy"] = {"schema": tse.POLICY_SCHEMA, "max_specialist_cost_microunits": 99999}
+    with pytest.raises(tse.TinySpecialistExtractorFailure):
+        tse.evaluate_tiny_specialist_extractor(**src_wc)
