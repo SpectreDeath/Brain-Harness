@@ -715,7 +715,7 @@ class ModelChatService:
             if disc_cur is not None:
                 fetched_cur = mr.parse_utc(disc_cur.get("fetched_at_utc"))
                 if fetched_cur is not None and 0 <= (self.clock() - fetched_cur).total_seconds() <= reg["settings"]["models_cache_max_age_s"]:
-                    disc_ids = {m["id"] for m in disc_cur.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
+                    disc_ids = mr.discovered_allowed_ids(disc_cur)
             ok_m, m_err = mr.is_model_allowed_on_endpoint(ep, model, discovered_ids=disc_ids)
             if not ok_m:
                 run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", m_err, "refusing to call a disallowed or unverified model id on this gateway"
@@ -953,7 +953,7 @@ class ModelChatService:
                     run["free_lane_verified"] = False
                     run["free_lane_mismatch"] = f"discovery_roster_stale_or_absent:{ep['label']}:{actual}"
                 else:
-                    allowed_ids = {m["id"] for m in disc.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
+                    allowed_ids = mr.discovered_allowed_ids(disc)
                     ok_gw, gw_err = mr.is_model_allowed_on_endpoint(ep, actual, discovered_ids=allowed_ids)
                     if ok_gw and (actual in allowed_ids or actual == "kilo-auto/free" or actual == "openrouter/free"):
                         run["free_lane_verified"] = True

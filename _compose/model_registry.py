@@ -556,6 +556,26 @@ def _price_is_zero(v: Any) -> bool:
     return math.isfinite(f) and f == 0.0
 
 
+ROUTER_MODEL_IDS: frozenset[str] = frozenset({"kilo-auto/free", "openrouter/free"})
+
+
+def discovered_allowed_ids(disc: dict[str, Any] | None) -> set[str]:
+    """Single shared helper returning all admitted ids + safe declared aliases from a discovery cache record."""
+    if not isinstance(disc, dict):
+        return set()
+    allowed: set[str] = set()
+    for m in disc.get("models", []):
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+            continue
+        allowed.add(m["id"])
+        aliases = m.get("aliases")
+        if isinstance(aliases, list):
+            for al in aliases:
+                if isinstance(al, str) and al:
+                    allowed.add(al)
+    return allowed
+
+
 def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dict[str, Any]]:
     """Discover free models for a gateway.
 
@@ -569,14 +589,17 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         return []
     # For Kilo, detect duplicate rows disagreeing on strict isFree=True and exclude them (fail closed).
-    # Also derive declared catalog ``aliases`` (never suffix guessing); colliding aliases are excluded.
+    # Also derive declared catalog ``aliases`` (never suffix guessing); any alias colliding with
+    # another model's real id (paid or free), a router id, or another row's alias is excluded.
     kilo_conflicts: set[str] = set()
+    all_real_ids: set[str] = set()
     alias_owners: dict[str, set[str]] = {}
     if gateway == "kilo":
         kilo_flags: dict[str, set[bool]] = {}
         for m in payload["data"]:
             if isinstance(m, dict) and isinstance(m.get("id"), str) and _MODEL_ID_RX.match(m["id"]):
                 mid = m["id"]
+                all_real_ids.add(mid)
                 kilo_flags.setdefault(mid, set()).add(m.get("isFree") is True)
                 aliases = m.get("aliases")
                 if isinstance(aliases, list):
@@ -584,7 +607,7 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
                         if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid:
                             alias_owners.setdefault(al, set()).add(mid)
         kilo_conflicts = {mid for mid, vals in kilo_flags.items() if len(vals) > 1}
-    colliding_aliases = {al for al, owners in alias_owners.items() if len(owners) > 1}
+    colliding_aliases = {al for al, owners in alias_owners.items() if len(owners) > 1} | all_real_ids | set(ROUTER_MODEL_IDS)
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for m in payload["data"]:
@@ -622,9 +645,11 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
         }
         if gateway == "kilo" and isinstance(m.get("aliases"), list):
             safe_aliases = sorted(
-                al
-                for al in m["aliases"]
-                if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid and al not in colliding_aliases
+                {
+                    al
+                    for al in m["aliases"]
+                    if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid and al not in colliding_aliases
+                }
             )
             if safe_aliases:
                 entry["aliases"] = safe_aliases
