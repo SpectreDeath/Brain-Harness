@@ -37,6 +37,7 @@ from .dashboard_service import (
     update_runtime_settings,
 )
 from .io_guard import ComposeFailure
+from .agents_registry import agents_fixture, load_agents
 from .edit_protocol import edit_protocol_fixture
 from .executor_loop import ExecutorManager, verdict_fixture as executor_verdict_fixture
 from .permission_evaluator import permission_evaluator_fixture
@@ -182,6 +183,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/executor/fixture": lambda _h: executor_verdict_fixture(),
         "/api/executor/edit-fixture": lambda _h: edit_protocol_fixture(),
         "/api/executor/permission-fixture": lambda _h: permission_evaluator_fixture(),
+        "/api/executor/agents": lambda h: load_agents(h.workspace_root),
+        "/api/executor/agents-fixture": lambda _h: agents_fixture(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {

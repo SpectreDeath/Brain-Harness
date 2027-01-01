@@ -40,6 +40,7 @@ import time
 from typing import Any, Callable
 import uuid
 
+from . import agents_registry as ar
 from . import edit_protocol as ep
 from . import permission_evaluator as pe
 from .io_guard import ComposeFailure, assert_confined_path
@@ -733,8 +734,23 @@ class ExecutorManager:
                 endpoint=run["endpoint"],
                 config_sha256="",
             )
+        elif expected_config_sha256 is not None and cfg["config_sha256"] != expected_config_sha256:
+            # Mid-session permission config file drift voids prior approvals and re-asks.
+            headless = cfg["headless"] if self._headless_override is None else self._headless_override
+            dec = pe._make_decision(
+                "deny" if headless else "ask",
+                "config_changed_reask",
+                tool=tool,
+                path=path,
+                command=command,
+                endpoint=run["endpoint"],
+                config_sha256=cfg["config_sha256"],
+            )
         else:
-            combined_rules = list(cfg["rules"]) + _frozen_scope_rules(run)
+            combined_rules = ar.intersect_agent_permissions(
+                run.get("agent_record"),
+                list(cfg["rules"]) + _frozen_scope_rules(run),
+            )
             headless = cfg["headless"] if self._headless_override is None else self._headless_override
             dec = pe.evaluate_permission(
                 tool=tool,
@@ -747,7 +763,6 @@ class ExecutorManager:
                 headless=headless,
                 auto_mode=bool(cfg.get("auto_mode")),
                 sandbox=cfg.get("sandbox"),
-                expected_config_sha256=expected_config_sha256,
             )
         run.setdefault("permission_ledger", []).append(dec)
         return dec
@@ -775,7 +790,18 @@ class ExecutorManager:
         if not mr.is_strict_bool(use_history):
             raise ComposeFailure("selection", "use_history must be a strict boolean", operation="executor_start")
 
-        max_steps = _strict_pos_int(body.get("max_steps"), "max_steps", lo=1, hi=HARD_MAX_STEPS, default=DEFAULT_MAX_STEPS)
+        agent_name = body.get("agent", "code")
+        invoke_as = body.get("invoke_as", "primary")
+        if not isinstance(agent_name, str) or not agent_name.strip():
+            raise ComposeFailure("selection", "agent must be a non-empty string", operation="executor_start")
+        loaded_agents = ar.load_agents(self.workspace_root)
+        agent_rec = loaded_agents["agents"].get(agent_name.strip())
+        ok_inv, inv_err = ar.validate_agent_invocation(agent_rec, invoke_as=str(invoke_as))
+        if not ok_inv or agent_rec is None:
+            raise ComposeFailure("selection", f"Agent unavailable: {inv_err}", operation="executor_start")
+
+        req_max_steps = _strict_pos_int(body.get("max_steps"), "max_steps", lo=1, hi=HARD_MAX_STEPS, default=DEFAULT_MAX_STEPS)
+        max_steps = min(req_max_steps, int(agent_rec["steps"]))
         max_total_tokens = _strict_pos_int(
             body.get("max_total_tokens"), "max_total_tokens", lo=1, hi=HARD_MAX_TOTAL_TOKENS, default=DEFAULT_MAX_TOTAL_TOKENS
         )
@@ -822,6 +848,10 @@ class ExecutorManager:
             "task": redact_secrets(task.strip())[:4000],
             "task_class": task_class,
             "data_class": data_class,
+            "agent": agent_rec["name"],
+            "agent_mode": agent_rec["mode"],
+            "agent_definition_digest": agent_rec["definition_digest"],
+            "agent_record": agent_rec,
             "endpoint": endpoint.strip(),
             "model_id": model_id.strip() if isinstance(model_id, str) else None,
             "use_history": use_history,
@@ -1291,7 +1321,7 @@ class ExecutorManager:
             run = self._runs.get(run_id)
             if run is None:
                 raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_get")
-            snap = {k: v for k, v in run.items() if k not in ("started_monotonic", "doom_loop_counts")}
+            snap = {k: v for k, v in run.items() if k not in ("started_monotonic", "doom_loop_counts", "agent_record")}
             if snap.get("pending_approval"):
                 pa = dict(snap["pending_approval"])
                 pa.pop("raw_args", None)

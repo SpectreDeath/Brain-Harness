@@ -522,6 +522,15 @@ def render_dashboard_html() -> str:
         <span id="ex-status" class="badge b-info" aria-live="polite">Idle</span>
       </div>
       <div class="row" style="margin-bottom:8px;">
+        <div class="mc-field" style="width:150px;">
+          <label for="ex-agent">Agent</label>
+          <select id="ex-agent">
+            <option value="code">code (all, 12 steps)</option>
+            <option value="plan">plan (primary, read-only)</option>
+            <option value="ask">ask (primary, read-only)</option>
+            <option value="debug">debug (all, read+suites)</option>
+          </select>
+        </div>
         <div class="mc-field" style="width:200px;">
           <label for="ex-endpoint">Endpoint</label>
           <select id="ex-endpoint">
@@ -1674,6 +1683,7 @@ function exRenderRun(run) {
 
 async function exStart() {
   const payload = {
+    agent: $('#ex-agent') ? $('#ex-agent').value : 'code',
     task: $('#ex-task').value,
     data_class: $('#ex-data-class').value,
     endpoint: $('#ex-endpoint').value,
