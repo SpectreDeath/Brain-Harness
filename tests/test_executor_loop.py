@@ -81,6 +81,9 @@ class _DummyRecorder:
         self.runs.append(run)
         return {"status": "recorded"}
 
+    def record_attempt(self, attempt_row: dict[str, Any]) -> dict[str, Any]:
+        return {"status": "recorded"}
+
 
 def _make_svc(tmp_path: Path, responses: list[dict[str, Any]], *, env: dict[str, str] | None = None) -> tuple[mc.ModelChatService, _ScriptedProvider, _DummyRecorder]:
     prov = _ScriptedProvider(responses)

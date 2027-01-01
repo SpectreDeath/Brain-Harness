@@ -213,7 +213,11 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
 
     process_egress_users: dict[str, list[str]] = {}
     dynamic_import_unknown: list[str] = []
-    _OS_EGRESS_FUNCS = frozenset({"system", "popen", "execv", "execl", "execlp", "execvp", "execve", "spawnl", "spawnv"})
+    _OS_EGRESS_FUNCS = frozenset({
+        "system", "popen", "execv", "execl", "execlp", "execvp", "execve", "execle", "execvpe",
+        "spawnl", "spawnle", "spawnlp", "spawnlpe", "spawnv", "spawnve", "spawnvp", "spawnvpe",
+        "posix_spawn", "posix_spawnp",
+    })
     _RAW_TOPLEVEL = frozenset({"requests", "httpx", "socket"})
     for f in files:
         tree = _parse_module(f)
@@ -227,6 +231,7 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         os_aliases: set[str] = set()
         pty_aliases: set[str] = set()
         importlib_aliases: set[str] = set()
+        from_import_module: set[str] = set()
         from_os_egress: dict[str, str] = {}
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
@@ -236,11 +241,11 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
                         raw_hits.add(a.name)
                     elif a.name == "subprocess" or top == "subprocess":
                         proc_hits.add("subprocess")
-                    elif a.name == "os":
+                    elif a.name == "os" or top == "os":
                         os_aliases.add(a.asname or "os")
-                    elif a.name == "pty":
+                    elif a.name == "pty" or top == "pty":
                         pty_aliases.add(a.asname or "pty")
-                    elif a.name == "importlib":
+                    elif a.name == "importlib" or top == "importlib":
                         importlib_aliases.add(a.asname or "importlib")
             elif isinstance(node, ast.ImportFrom) and node.module:
                 top = node.module.split(".")[0]
@@ -261,7 +266,7 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
                 elif node.module == "importlib":
                     for a in node.names:
                         if a.name == "import_module":
-                            importlib_aliases.add(a.asname or "import_module")
+                            from_import_module.add(a.asname or a.name)
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
@@ -281,9 +286,45 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
                             raw_hits.add(f"importlib:{arg0.value}")
                     else:
                         dynamic_import_unknown.append(stem)
+            elif isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Call):
+                # Chained dynamic import call, e.g. __import__("os").system("...")
+                inner = fn.value
+                if (
+                    isinstance(inner.func, ast.Name)
+                    and inner.func.id in ("__import__", *from_import_module)
+                    and inner.args
+                    and isinstance(inner.args[0], ast.Constant)
+                    and inner.args[0].value == "os"
+                    and fn.attr in _OS_EGRESS_FUNCS
+                ):
+                    proc_hits.add(f"dynamic_os.{fn.attr}")
             elif isinstance(fn, ast.Name):
                 if fn.id in from_os_egress:
                     proc_hits.add(from_os_egress[fn.id])
+                elif fn.id in from_import_module and node.args:
+                    arg0 = node.args[0]
+                    if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                        t = arg0.value.split(".")[0]
+                        if t == "subprocess":
+                            proc_hits.add("importlib:subprocess")
+                        elif t in _RAW_TOPLEVEL or arg0.value in _RAW_TRANSPORT_MODULES:
+                            raw_hits.add(f"importlib:{arg0.value}")
+                    else:
+                        dynamic_import_unknown.append(stem)
+                elif fn.id == "getattr" and len(node.args) >= 2 and isinstance(node.args[0], ast.Name):
+                    target_name = node.args[0].id
+                    attr_node = node.args[1]
+                    if target_name in os_aliases:
+                        if isinstance(attr_node, ast.Constant) and isinstance(attr_node.value, str):
+                            if attr_node.value in _OS_EGRESS_FUNCS:
+                                proc_hits.add(f"getattr:os.{attr_node.value}")
+                        else:
+                            dynamic_import_unknown.append(stem)
+                    elif target_name in pty_aliases:
+                        if isinstance(attr_node, ast.Constant) and attr_node.value == "spawn":
+                            proc_hits.add("getattr:pty.spawn")
+                        elif not isinstance(attr_node, ast.Constant):
+                            dynamic_import_unknown.append(stem)
                 elif fn.id == "__import__" and node.args:
                     arg0 = node.args[0]
                     if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
@@ -334,13 +375,13 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
     proc_callers = sorted(process_egress_users.keys())
     all_post_gated = (not raw_bypasses) and (not ungated_post_callers) and (gate_defined_in == ["model_chat"])
     all_http_gated = all_post_gated and (not ungated_http_callers)
-    all_egress_gated = all_http_gated and (not proc_callers)
+    all_egress_gated = all_http_gated and (not proc_callers) and (not dynamic_import_unknown)
     ungated_http_scope = {
         caller: ("get_discovery_only" if caller == "model_registry" else "unknown_method")
         for caller in sorted(set(ungated_http_callers))
     }
     return {
-        "schema": "compose_core.send_surface_inventory/6",
+        "schema": "compose_core.send_surface_inventory/7",
         "derivation": "ast_call_site_and_method_audit",
         "scan_scope": "_compose/*.py_only",
         "unscanned_scope": ["harness-*", "scripts", "external_processes"],

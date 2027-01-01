@@ -53,6 +53,7 @@ GatewayRunner = Callable[[dict[str, Any]], dict[str, Any]]
 
 class Recorder(Protocol):
     def record(self, run: dict[str, Any]) -> dict[str, Any]: ...
+    def record_attempt(self, attempt_row: dict[str, Any]) -> dict[str, Any]: ...
 
 
 def compute_seal(decision: dict[str, Any]) -> str:
@@ -938,6 +939,10 @@ class ModelChatService:
                                      "auth_failed": "provider rejected the credentials", "timeout": "call exceeded its time bound"}.get(last_code, last_code)
             return None
         run["outcome"] = "completed"
+        if run.get("attempt_ledger_status") in ("missing_record_attempt_method", "write_failed"):
+            run["outcome"] = "partial_unledgered_attempt"
+            run["refusal_code"] = run["attempt_ledger_status"]
+            run["refusal_detail"] = "per-POST attempt ledgering missing or failed; cannot claim clean complete"
         run["prompt_tokens"], run["output_tokens"] = parsed["prompt_tokens"], parsed["output_tokens"]
         run["tool_calls_valid"], run["tool_calls_total"] = parsed["tool_calls_valid"], parsed["tool_calls_total"]
         if parsed["actual_model"] is not None:

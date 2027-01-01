@@ -92,6 +92,9 @@ class Rec:
         self.rows.append(copy.deepcopy(run))
         return {"status": "recorded", "row": len(self.rows)}
 
+    def record_attempt(self, attempt_row):
+        return {"status": "recorded"}
+
 
 def make(tmp_path=None, *, registry=None, provider=None, runner=inproc_runner, env=ENV, recorder=True, clock=None):
     prov = provider or Provider()
@@ -580,6 +583,9 @@ def test_unwritable_ledger_is_named_failure_run_not_complete():
     class Boom:
         def record(self, run):
             raise PermissionError("denied")
+
+        def record_attempt(self, attempt_row):
+            return {"status": "recorded"}
 
     svc.recorder = Boom()
     run = svc.send(body())["run"]
