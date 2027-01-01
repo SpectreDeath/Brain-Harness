@@ -37,6 +37,7 @@ from .dashboard_service import (
     update_runtime_settings,
 )
 from .io_guard import ComposeFailure
+from .edit_protocol import edit_protocol_fixture
 from .executor_loop import ExecutorManager, verdict_fixture as executor_verdict_fixture
 from .model_chat import ModelChatService
 from .model_ledger import ModelChatLedger
@@ -178,6 +179,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/executor/runs": lambda h: h._require_exec().list_runs(),
         "/api/executor/run": lambda h: h._exec_get_run(),
         "/api/executor/fixture": lambda _h: executor_verdict_fixture(),
+        "/api/executor/edit-fixture": lambda _h: edit_protocol_fixture(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
@@ -212,6 +214,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             str(b.get("step_id") or ""),
             approve=b.get("approve"),
             reviewer=str(b.get("reviewer") or "dashboard-user"),
+            expected_pre_sha256=b.get("expected_pre_sha256") if isinstance(b.get("expected_pre_sha256"), str) else None,
+            expected_post_sha256=b.get("expected_post_sha256") if isinstance(b.get("expected_post_sha256"), str) else None,
         ),
         "/api/executor/stop": lambda h, b: h._require_exec().stop_run(str(b.get("run_id") or "")),
     }

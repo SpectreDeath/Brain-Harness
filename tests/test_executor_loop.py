@@ -215,7 +215,7 @@ def test_path_and_git_diff_block_traversal_and_shell_flags(tmp_path: Path, bad_p
 
 def test_replace_exact_unique_and_python_validation(tmp_path: Path) -> None:
     f = tmp_path / "sample.py"
-    f.write_text("def greet():\n    return 'hi'\n\ndef again():\n    return 'hi'\n", encoding="utf-8")
+    f.write_text("def greet():\n    return 'hi'\n\ndef again():\n    return 'hi'\n", encoding="utf-8", newline="\n")
 
     # 0 occurrences -> refused, tree untouched
     r0 = el.execute_declared_tool(tmp_path, "replace_exact_unique", {
@@ -237,7 +237,7 @@ def test_replace_exact_unique_and_python_validation(tmp_path: Path) -> None:
 
     # Forbidden new import -> refused, tree untouched
     ri = el.execute_declared_tool(tmp_path, "replace_exact_unique", {
-        "path": "sample.py", "old_string": "def greet():\n    return 'hi'", "new_string": "import os\ndef greet():\n    return 'hi'",
+        "path": "sample.py", "old_string": "def greet():\n    return 'hi'", "new_string": "import os\ndef greet():\n    return 'hi2'",
         "forbid_new_imports": True,
     })
     assert ri["refusal_code"] is not None and ri["refusal_code"].startswith("new_imports_forbidden")

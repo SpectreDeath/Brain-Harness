@@ -40,6 +40,7 @@ import time
 from typing import Any, Callable
 import uuid
 
+from . import edit_protocol as ep
 from .io_guard import ComposeFailure, assert_confined_path
 from . import model_chat as mc
 from . import model_registry as mr
@@ -47,9 +48,9 @@ from . import model_registry as mr
 SCHEMA = "compose_core.executor_loop/1"
 VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
 READ_ONLY_TOOLS = frozenset({"read_file_excerpt", "git_status_readonly", "git_diff_readonly"})
-MUTATING_TOOLS = frozenset({"replace_exact_unique", "run_named_test_suite"})
+MUTATING_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope", "run_named_test_suite"})
 DECLARED_TOOLS = READ_ONLY_TOOLS | MUTATING_TOOLS
-APPROVAL_REQUIRED_TOOLS = frozenset({"replace_exact_unique"})
+APPROVAL_REQUIRED_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope"})
 
 # Closed-set named test suites ONLY (no arbitrary commands or arguments).
 NAMED_TEST_SUITES: dict[str, tuple[str, ...]] = {
@@ -354,12 +355,83 @@ def _run_git_readonly(workspace_root: Path, sub_args: list[str], *, timeout_s: f
     return True, out[:MAX_DIFF_CHARS], None
 
 
+def _prepare_edit_tool(
+    root: Path,
+    tool: str,
+    args: dict[str, Any],
+    *,
+    ledger_rows: list[dict[str, Any]] | None = None,
+    endpoint_label: str = "",
+) -> dict[str, Any]:
+    if tool == "replace_exact_unique":
+        paths = args.get("paths")
+        if isinstance(paths, list) and len(paths) > 1:
+            return ep.reject_multi_file_edit([str(p) for p in paths])
+        req_names = args.get("required_names")
+        if req_names is not None and (not isinstance(req_names, list) or not all(isinstance(n, str) for n in req_names)):
+            return ep._refused_result(str(args.get("path") or ""), "malformed_args", "required_names must be a list of strings")
+        forbid_imp = args.get("forbid_new_imports", False)
+        if not mr.is_strict_bool(forbid_imp):
+            return ep._refused_result(str(args.get("path") or ""), "malformed_args", "forbid_new_imports must be strict bool")
+        allowed_imp = args.get("allowed_new_imports")
+        if allowed_imp is not None and (not isinstance(allowed_imp, list) or not all(isinstance(n, str) for n in allowed_imp)):
+            return ep._refused_result(str(args.get("path") or ""), "malformed_args", "allowed_new_imports must be a list of strings")
+        allow_sr = args.get("allow_self_referential", False)
+        if not mr.is_strict_bool(allow_sr):
+            return ep._refused_result(str(args.get("path") or ""), "malformed_args", "allow_self_referential must be strict bool")
+        return ep.prepare_exact_unique_edit(
+            root,
+            args.get("path"),
+            args.get("old_string"),
+            args.get("new_string"),
+            required_names=req_names,
+            forbid_new_imports=forbid_imp,
+            allowed_new_imports=allowed_imp,
+            allow_self_referential=allow_sr,
+        )
+    if tool == "replace_full_function":
+        return ep.prepare_full_function_edit(
+            root,
+            args.get("path"),
+            args.get("function_name"),
+            args.get("new_function_source"),
+            required_names=args.get("required_names") if isinstance(args.get("required_names"), list) else None,
+            allowed_new_imports=args.get("allowed_new_imports") if isinstance(args.get("allowed_new_imports"), list) else None,
+        )
+    if tool == "apply_patch_envelope":
+        return ep.prepare_patch_envelope_edit(
+            root,
+            args.get("path"),
+            args.get("diff"),
+            ledger_rows=ledger_rows or [],
+            endpoint_label=endpoint_label,
+        )
+    return ep._refused_result("", "unknown_tool", f"not an edit tool: {tool}")
+
+
+def _edit_result_to_tool_out(res: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "ok": bool(res.get("ok")),
+        "outcome": str(res.get("outcome") or "blocked"),
+        "refusal_code": res.get("refusal_code"),
+        "output": redact_secrets(res.get("detail") or res.get("refusal_code") or "")[:MAX_TOOL_OUTPUT_CHARS],
+        "mutated": bool(res.get("mutated")),
+        "pre_sha256": res.get("pre_sha256"),
+        "post_sha256": res.get("post_sha256"),
+        "diff": redact_secrets(res.get("diff") or "")[:MAX_DIFF_CHARS],
+        "result_seal": res.get("result_seal"),
+        "absence_claimable": False,
+    }
+
+
 def execute_declared_tool(
     workspace_root: Path,
     tool: Any,
     args: Any,
     *,
     pytest_runner: Callable[[Path, tuple[str, ...]], dict[str, Any]] | None = None,
+    ledger_rows: list[dict[str, Any]] | None = None,
+    endpoint_label: str = "",
 ) -> dict[str, Any]:
     """Execute one declared tool call safely. Unknown/malformed/escaped calls block cleanly."""
     if not isinstance(tool, str) or tool not in DECLARED_TOOLS:
@@ -397,41 +469,13 @@ def execute_declared_tool(
             "mutated": False,
         }
 
-    if tool == "replace_exact_unique":
-        target, perr = _confine_repo_path(root, args.get("path"))
-        if perr or target is None:
-            return {"ok": False, "outcome": "blocked", "refusal_code": perr or "invalid_path", "output": "", "mutated": False}
-        old_s = args.get("old_string")
-        new_s = args.get("new_string")
-        if not isinstance(old_s, str) or not old_s or not isinstance(new_s, str):
-            return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
-        if not target.is_file():
-            return {"ok": False, "outcome": "failed", "refusal_code": "file_not_found", "output": "", "mutated": False}
-        try:
-            original = target.read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
-            return {"ok": False, "outcome": "failed", "refusal_code": "read_failed", "output": "", "mutated": False}
-        count = original.count(old_s)
-        if count == 0:
-            return {"ok": False, "outcome": "refused", "refusal_code": "anchor_not_found", "output": "old_string occurred 0 times; file untouched", "mutated": False}
-        if count > 1:
-            return {"ok": False, "outcome": "refused", "refusal_code": "anchor_ambiguous", "output": f"old_string occurred {count} times; must be exactly 1; file untouched", "mutated": False}
-        updated = original.replace(old_s, new_s, 1)
-        if target.suffix.lower() == ".py":
-            req_names = args.get("required_names")
-            if req_names is not None and (not isinstance(req_names, list) or not all(isinstance(n, str) for n in req_names)):
-                return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
-            forbid_imp = args.get("forbid_new_imports", False)
-            if not mr.is_strict_bool(forbid_imp):
-                return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
-            ok_py, py_err = validate_python_replacement(updated, original, required_names=req_names, forbid_new_imports=forbid_imp)
-            if not ok_py:
-                return {"ok": False, "outcome": "refused", "refusal_code": py_err or "python_validation_failed", "output": "validation failed; file untouched", "mutated": False}
-        try:
-            target.write_text(updated, encoding="utf-8")
-        except OSError:
-            return {"ok": False, "outcome": "failed", "refusal_code": "write_failed", "output": "", "mutated": False}
-        return {"ok": True, "outcome": "completed", "refusal_code": None, "output": "replaced exact unique span", "mutated": True}
+    if tool in APPROVAL_REQUIRED_TOOLS:
+        # All mutating edits route through the single edit_protocol module (never direct write).
+        prop = _prepare_edit_tool(root, tool, args, ledger_rows=ledger_rows, endpoint_label=endpoint_label)
+        if not prop.get("ok"):
+            return _edit_result_to_tool_out(prop)
+        applied = ep.apply_edit_proposal(root, prop)
+        return _edit_result_to_tool_out(applied)
 
     if tool == "run_named_test_suite":
         suite = args.get("suite")
@@ -960,12 +1004,24 @@ class ExecutorManager:
                 tname = c.get("tool")
                 targs = c.get("args")
                 if tname in APPROVAL_REQUIRED_TOOLS and isinstance(targs, dict) and not _is_pre_approved(run, tname, targs):
+                    # Prepare hash-bound proposal FIRST via edit_protocol (touches zero bytes on disk).
+                    prop = _prepare_edit_tool(self.workspace_root, tname, targs, endpoint_label=run["endpoint"])
+                    if not prop.get("ok"):
+                        doom = self._record_tool_step(run, base_step, c, _edit_result_to_tool_out(prop))
+                        if doom:
+                            return self.get_run(run_id)
+                        continue
                     step_id = f"{run_id}-s{len(run['steps']) + 1}"
                     run["pending_approval"] = {
                         "step_id": step_id,
                         "tool": tname,
                         "args": _redact_obj(targs),
                         "raw_args": targs,
+                        "proposal": prop,
+                        "pre_sha256": prop.get("pre_sha256"),
+                        "post_sha256": prop.get("post_sha256"),
+                        "diff": redact_secrets(prop.get("diff") or "")[:MAX_DIFF_CHARS],
+                        "result_seal": prop.get("result_seal"),
                         "requested_at_utc": _utc_iso(self.clock()),
                         "base_step": dict(base_step),
                     }
@@ -976,7 +1032,9 @@ class ExecutorManager:
                         "args_summary": _redact_obj(targs),
                         "outcome": "paused_approval",
                         "refusal_code": "human_approval_required",
-                        "output_summary": "awaiting human approve/reject for mutating step",
+                        "pre_sha256": prop.get("pre_sha256"),
+                        "post_sha256": prop.get("post_sha256"),
+                        "output_summary": f"awaiting human approve/reject ({str(prop.get('pre_sha256') or '')[:12]} -> {str(prop.get('post_sha256') or '')[:12]})",
                     })
                     run["status"] = "paused_approval"
                     run["stop_reason"] = "human_approval_required"
@@ -1023,8 +1081,17 @@ class ExecutorManager:
                 return True
         return False
 
-    def approve_step(self, run_id: str, step_id: str, *, approve: Any, reviewer: str = "human") -> dict[str, Any]:
-        """Approve or reject a paused mutating step. Strict bool required."""
+    def approve_step(
+        self,
+        run_id: str,
+        step_id: str,
+        *,
+        approve: Any,
+        reviewer: str = "human",
+        expected_pre_sha256: str | None = None,
+        expected_post_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Approve or reject a paused mutating step bound to pre/post SHA-256 hashes. Strict bool required."""
         if not mr.is_strict_bool(approve):
             raise ComposeFailure("selection", "approve must be a strict boolean", operation="executor_approve")
         with self._lock:
@@ -1053,13 +1120,29 @@ class ExecutorManager:
             tname = pend["tool"]
             targs = pend["raw_args"]
             base_step = pend["base_step"]
+            proposal = pend.get("proposal")
 
-        tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+        if isinstance(proposal, dict):
+            applied = ep.apply_edit_proposal(
+                self.workspace_root,
+                proposal,
+                expected_pre_sha256=expected_pre_sha256 or pend.get("pre_sha256"),
+                expected_post_sha256=expected_post_sha256 or pend.get("post_sha256"),
+            )
+            tr = _edit_result_to_tool_out(applied)
+        else:
+            tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         with self._lock:
             self._record_tool_step(run, base_step, {"tool": tname, "args": targs}, tr)
             if run["status"] == "paused_approval":
-                run["status"] = "running"
-                run["stop_reason"] = None
+                if tr.get("ok"):
+                    run["status"] = "running"
+                    run["stop_reason"] = None
+                else:
+                    run["status"] = "blocked"
+                    run["stop_reason"] = str(tr.get("refusal_code") or "apply_refused")
+                    run["refusal_code"] = tr.get("refusal_code")
+                    run["verdict"] = "blocked"
         return self.get_run(run_id)
 
     def stop_run(self, run_id: str) -> dict[str, Any]:
@@ -1084,6 +1167,7 @@ class ExecutorManager:
                 pa = dict(snap["pending_approval"])
                 pa.pop("raw_args", None)
                 pa.pop("base_step", None)
+                pa.pop("proposal", None)
                 snap["pending_approval"] = pa
         ok_diff, diff_text, _ = _run_git_readonly(self.workspace_root, ["diff"])
         snap["git_diff"] = diff_text if ok_diff else ""

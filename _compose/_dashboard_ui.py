@@ -1633,13 +1633,16 @@ function exRenderRun(run) {
   const banner = $('#ex-approval-banner');
   if (run.status === 'paused_approval' && run.pending_approval) {
     const pa = run.pending_approval;
+    const hashTxt = `${(pa.pre_sha256 || '').slice(0, 12)} -> ${(pa.post_sha256 || '').slice(0, 12)}`;
+    const diffPreview = pa.diff ? `<pre style="max-height:160px;overflow:auto;background:var(--surface2);padding:6px;margin-top:6px;">${exSafe(pa.diff)}</pre>` : '';
     banner.innerHTML = `<div style="padding:8px;border:1px solid var(--warn,#d97706);border-radius:6px;">
-      <strong>Approval required:</strong> <code>${exSafe(pa.tool)}</code> <code>${exSafe(JSON.stringify(pa.args || {}))}</code>
+      <strong>Approval required:</strong> <code>${exSafe(pa.tool)}</code> <code>${exSafe(hashTxt)}</code>
       <button id="ex-approve-btn" type="button" class="mc-btn" style="margin-left:8px;">Approve Step</button>
       <button id="ex-reject-btn" type="button" class="secondary mc-btn" style="margin-left:4px;">Reject Step</button>
+      ${diffPreview}
     </div>`;
-    $('#ex-approve-btn').onclick = () => exDecide(run.run_id, pa.step_id, true);
-    $('#ex-reject-btn').onclick = () => exDecide(run.run_id, pa.step_id, false);
+    $('#ex-approve-btn').onclick = () => exDecide(run.run_id, pa.step_id, true, pa.pre_sha256, pa.post_sha256);
+    $('#ex-reject-btn').onclick = () => exDecide(run.run_id, pa.step_id, false, pa.pre_sha256, pa.post_sha256);
   } else if (run.status === 'paused_doom_loop') {
     banner.innerHTML = `<div style="padding:8px;border:1px solid var(--err,#dc2626);border-radius:6px;"><strong>Doom-loop paused:</strong> repeated identical failing action detected. Human review required.</div>`;
   } else {
@@ -1685,8 +1688,11 @@ async function exStart() {
   catch (e) { $('#ex-status').textContent = 'Error: ' + exRedact(e.message); $('#ex-status').className = 'badge b-err'; }
 }
 
-async function exDecide(runId, stepId, approve) {
-  try { exRenderRun(await api('/api/executor/approve', 'POST', { run_id: runId, step_id: stepId, approve: Boolean(approve), reviewer: 'dashboard-user' })); }
+async function exDecide(runId, stepId, approve, preSha = null, postSha = null) {
+  const payload = { run_id: runId, step_id: stepId, approve: Boolean(approve), reviewer: 'dashboard-user' };
+  if (preSha) payload.expected_pre_sha256 = preSha;
+  if (postSha) payload.expected_post_sha256 = postSha;
+  try { exRenderRun(await api('/api/executor/approve', 'POST', payload)); }
   catch (e) { $('#ex-status').textContent = 'Approve error: ' + exRedact(e.message); }
 }
 
