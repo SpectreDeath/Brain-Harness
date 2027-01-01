@@ -232,6 +232,15 @@ def _provider_error_code(res: HttpResult) -> str:
 # --------------------------------------------------------------------------- service
 
 
+def _is_external_safe_turn(msg: Any) -> bool:
+    """Only turns strictly tagged ``data_class == "general"`` may leave for an external may-train endpoint.
+
+    Missing, null, bool, non-string, cased, whitespace-padded, encoded, or aliased classes fail closed
+    and are treated as investigation-bound (excluded from external sends/exports).
+    """
+    return isinstance(msg, dict) and type(msg.get("data_class")) is str and msg.get("data_class") == "general"
+
+
 class ModelChatService:
     """One in-memory chat session bound to one workspace. Thread-safe; double-send of a request_id is idempotent."""
 
@@ -310,11 +319,34 @@ class ModelChatService:
         with self._lock:
             self.messages.clear()
 
-    def export_transcript(self) -> dict[str, Any]:
-        """Explicit user action only: the one place prompt/response bodies leave memory (returned to the browser)."""
+    def export_transcript(self, *, external_safe: bool = False) -> dict[str, Any]:
+        """Explicit user action only: the one place prompt/response bodies leave memory (returned to the browser).
+
+        Every exported message carries its bound ``data_class`` and ``task_class``. When ``external_safe=True``,
+        any turn whose ``data_class`` is not strictly ``"general"`` is excluded (fail-closed) and counted.
+        """
+        if not mr.is_strict_bool(external_safe):
+            raise ComposeFailure("selection", "external_safe must be a strict boolean", operation="model_chat_export")
         with self._lock:
-            return {"schema": "compose_core.model_chat_transcript/1", "exported_at_utc": mr.utc_iso(self.clock()),
-                    "messages": [dict(m) for m in self.messages]}
+            all_msgs = [dict(m) for m in self.messages]
+        labelled: list[dict[str, Any]] = []
+        excluded = 0
+        for m in all_msgs:
+            dc = m.get("data_class") if type(m.get("data_class")) is str else "unknown"
+            safe = _is_external_safe_turn(m)
+            if external_safe and not safe:
+                excluded += 1
+                continue
+            labelled.append({**m, "data_class": dc, "task_class": m.get("task_class") if isinstance(m.get("task_class"), str) else "unknown"})
+        return {
+            "schema": "compose_core.model_chat_transcript/1",
+            "exported_at_utc": mr.utc_iso(self.clock()),
+            "external_safe": external_safe,
+            "contains_investigation_or_unknown": any(not _is_external_safe_turn(m) for m in labelled),
+            "included_turns": len(labelled),
+            "excluded_turns": excluded,
+            "messages": labelled,
+        }
 
     # ---- send
 
@@ -356,6 +388,7 @@ class ModelChatService:
             "requested_model": None, "actual_model": None, "actual_model_source": "absent", "outcome": outcome,
             "refusal_code": None, "refusal_detail": "", "prompt_tokens": None, "output_tokens": None, "wall_clock_s": None,
             "tool_calls_valid": 0, "tool_calls_total": 0, "attempts": [], "context_limit": None, "fallback_used": False,
+            "history_privacy": {"total_turns": 0, "included_turns": 0, "excluded_turns": 0},
             "verdict": None, "bounds": {"max_tokens": decl["max_tokens"], "max_loops": decl["max_loops"], "max_attempts": decl["max_attempts"]},
         }
 
@@ -372,13 +405,24 @@ class ModelChatService:
         run["ledger"] = ledger
         run["run_complete"] = ledger.get("status") == "recorded"
         with self._lock:
-            self.messages.append({"role": "user", "content": decl["prompt"], "run_id": run["run_id"], "at_utc": run["at_utc"]})
+            bound_dc = decl["data_class"] if decl["data_class"] in DATA_CLASSES else "unknown"
+            bound_tc = decl["task_class"] if decl["task_class"] in VALID_TASK_CLASSES else "unknown"
+            self.messages.append({
+                "role": "user", "content": decl["prompt"], "run_id": run["run_id"], "at_utc": run["at_utc"],
+                "data_class": bound_dc, "task_class": bound_tc,
+            })
             if reply is not None and (reply.get("content") or reply.get("tool_calls")):
-                self.messages.append({"role": "assistant", "content": reply.get("content") or "", "run_id": run["run_id"], "at_utc": run["at_utc"],
-                                      "endpoint": run["called_endpoint"], "model": run["actual_model"]})
+                self.messages.append({
+                    "role": "assistant", "content": reply.get("content") or "", "run_id": run["run_id"], "at_utc": run["at_utc"],
+                    "endpoint": run["called_endpoint"], "model": run["actual_model"],
+                    "data_class": bound_dc, "task_class": bound_tc,
+                })
             elif run["outcome"] != "completed":
-                self.messages.append({"role": "system", "content": f"[{run['outcome']}: {run['refusal_code'] or run['outcome']}] {run['refusal_detail']}".strip(),
-                                      "run_id": run["run_id"], "at_utc": run["at_utc"]})
+                self.messages.append({
+                    "role": "system", "content": f"[{run['outcome']}: {run['refusal_code'] or run['outcome']}] {run['refusal_detail']}".strip(),
+                    "run_id": run["run_id"], "at_utc": run["at_utc"],
+                    "data_class": bound_dc, "task_class": bound_tc,
+                })
         return {"status": "ok", "run": run, "reply": reply, "routing": routing_view or self._routing_view(run)}
 
     @staticmethod
@@ -465,7 +509,9 @@ class ModelChatService:
             if decision_id in self._used_decision_ids:
                 return self._refusal(decl, "decision_id_replayed", "decision id already used in this session", started=started)
             self._used_decision_ids.add(decision_id)
-        context_tokens = self._estimate_context(decl)
+        # Pre-compute privacy-filtered context: if any candidate endpoint in the chain may train,
+        # estimate context safely over external-safe history only when the picked endpoint itself may train.
+        context_tokens = self._estimate_context(decl, external_target=bool(pick_ep["may_train"]))
         manifest = self._build_manifest(reg, by_label, callable_chain, health, picked, decl, decision_id, context_tokens, now)
         try:
             report = self.gateway_runner(manifest)
@@ -501,22 +547,38 @@ class ModelChatService:
         reply = self._call(decl, run, ep, model)
         return self._finish(decl, run, reply=reply, started=started, routing_view=self._routing_view(run, decision))
 
-    def _estimate_context(self, decl: dict[str, Any]) -> int:
-        chars = len(decl["prompt"]) + sum(len(m["content"]) for m in self._history_messages(decl))
+    def _estimate_context(self, decl: dict[str, Any], *, external_target: bool = False) -> int:
+        hist, _stats = self._history_messages(decl, external_target=external_target)
+        chars = len(decl["prompt"]) + sum(len(m["content"]) for m in hist)
         return max(1, math.ceil(chars / 3))  # conservative prompt-side estimate; max_tokens is bounded separately
 
-    def _history_messages(self, decl: dict[str, Any]) -> list[dict[str, str]]:
+    def _history_messages(self, decl: dict[str, Any], *, external_target: bool = False) -> tuple[list[dict[str, str]], dict[str, int]]:
+        """Build conversation history bound by data_class.
+
+        When ``external_target=True`` (any ``external_free`` / ``may_train`` endpoint), ONLY turns strictly
+        tagged ``data_class == "general"`` are included. All investigation and unknown/invalid/encoded/null
+        turns (user + assistant) are excluded fail-closed and counted honestly in the returned stats dict.
+        """
         if not decl["use_history"]:
-            return []
+            return [], {"total_turns": 0, "included_turns": 0, "excluded_turns": 0}
         with self._lock:
-            hist = [{"role": m["role"], "content": m["content"]} for m in self.messages if m["role"] in ("user", "assistant")]
+            raw_turns = [dict(m) for m in self.messages if m.get("role") in ("user", "assistant")]
+        eligible: list[dict[str, str]] = []
+        excluded = 0
+        for m in raw_turns:
+            if external_target and not _is_external_safe_turn(m):
+                excluded += 1
+                continue
+            eligible.append({"role": str(m["role"]), "content": str(m.get("content") or "")})
         total, kept = 0, []
-        for m in reversed(hist):
+        for m in reversed(eligible):
             total += len(m["content"])
             if total > MAX_HISTORY_CHARS:
                 break
             kept.append(m)
-        return list(reversed(kept))
+        kept_list = list(reversed(kept))
+        stats = {"total_turns": len(raw_turns), "included_turns": len(kept_list), "excluded_turns": excluded}
+        return kept_list, stats
 
     def _build_manifest(self, reg: dict[str, Any], by_label: dict[str, dict[str, Any]], labels: list[str], health: dict[str, Any], picked: str,
                         decl: dict[str, Any], decision_id: str, context_tokens: int, now: datetime) -> dict[str, Any]:
@@ -589,7 +651,10 @@ class ModelChatService:
                 run["called_endpoint"] = None
                 return None
             headers["Authorization"] = f"Bearer {key}"
-        messages = self._history_messages(decl) + [{"role": "user", "content": decl["prompt"]}]
+        is_external = bool(ep.get("may_train")) or ep.get("kind") == "external_free"
+        hist_msgs, hist_stats = self._history_messages(decl, external_target=is_external)
+        run["history_privacy"] = hist_stats
+        messages = hist_msgs + [{"role": "user", "content": decl["prompt"]}]
         payload = json.dumps({"model": model, "messages": messages, "max_tokens": decl["max_tokens"], "stream": False}, ensure_ascii=False).encode("utf-8")
         timeout = float(decl["timeout_s"] or (300 if ep["kind"] == "local" else 120))
         url = f"{ep['endpoint_url']}/chat/completions"

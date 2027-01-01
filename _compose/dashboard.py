@@ -195,7 +195,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/approvals/decide": lambda h, b: h._handle_approvals_decide(b),
         "/api/model-chat/send": lambda h, b: h._require_mc().send(b),
         "/api/model-chat/reset": lambda h, _b: (h._require_mc().reset(), {"status": "ok"})[1],
-        "/api/model-chat/export-transcript": lambda h, _b: h._require_mc().export_transcript(),
+        "/api/model-chat/export-transcript": lambda h, b: h._require_mc().export_transcript(
+            external_safe=h._strict_bool(b, "external_safe", default=False, operation="model_chat_export")
+        ),
         "/api/model-chat/verdict": lambda h, b: h._handle_mc_verdict(b),
     }
 

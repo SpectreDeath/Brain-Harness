@@ -687,3 +687,105 @@ def test_counts_stay_125_recipes_144_connections():
     recipes = [p for p in (REPO_ROOT / "recipes").glob("*.json")]
     conns = json.loads((REPO_ROOT / "connections.json").read_text(encoding="utf-8"))
     assert len(recipes) == 125 and len(conns["connections"]) == 144
+
+
+# ---------------------------------------------------------------- Item 1 fix: history privacy binding
+
+
+def test_investigation_history_excluded_from_external_sends_user_and_assistant():
+    svc, prov, rec = make()
+    # 1. Local investigation turn (user + assistant)
+    r1 = svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="SECRET_INV_USER_PROMPT"))
+    assert r1["run"]["outcome"] == "completed"
+    # Verify assistant reply also carries bound data_class='investigation'
+    tr = svc.transcript()
+    assert len(tr) == 2
+    assert all(m["data_class"] == "investigation" and m["task_class"] == "execute" for m in tr)
+
+    # 2. Later general send to external may-train endpoint must exclude both turns
+    r2 = svc.send(body(endpoint="openrouter-free", data_class="general", prompt="hello public world"))
+    assert r2["run"]["outcome"] == "completed"
+    sent_payload = json.loads(prov.posts[-1].body.decode("utf-8"))
+    sent_blob = json.dumps(sent_payload)
+    assert "SECRET_INV_USER_PROMPT" not in sent_blob
+    assert sent_payload["messages"] == [{"role": "user", "content": "hello public world"}]
+    assert r2["run"]["history_privacy"] == {"total_turns": 2, "included_turns": 0, "excluded_turns": 2}
+
+
+def test_mixed_history_external_send_counts_exact_excluded_and_sends_general_only():
+    svc, prov, rec = make()
+    svc.send(body(endpoint="local-qwen-coder", data_class="general", prompt="PUBLIC_TURN_1"))
+    svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="PRIVATE_TURN_2"))
+    # Attempt to relabel via transcript() return copy must not downgrade stored history
+    exported_copy = svc.transcript()
+    for m in exported_copy:
+        m["data_class"] = "general"
+
+    r3 = svc.send(body(endpoint="openrouter-free", data_class="general", prompt="PUBLIC_TURN_3"))
+    assert r3["run"]["outcome"] == "completed"
+    sent_msgs = json.loads(prov.posts[-1].body.decode("utf-8"))["messages"]
+    sent_blob = json.dumps(sent_msgs)
+    assert "PUBLIC_TURN_1" in sent_blob and "PRIVATE_TURN_2" not in sent_blob and "PUBLIC_TURN_3" in sent_blob
+    assert r3["run"]["history_privacy"] == {"total_turns": 4, "included_turns": 2, "excluded_turns": 2}
+
+
+def test_investigation_history_still_sent_to_local_endpoint():
+    svc, prov, rec = make()
+    svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="LOCAL_INV_1"))
+    r2 = svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="LOCAL_INV_2"))
+    sent_msgs = json.loads(prov.posts[-1].body.decode("utf-8"))["messages"]
+    assert "LOCAL_INV_1" in json.dumps(sent_msgs)
+    assert r2["run"]["history_privacy"] == {"total_turns": 2, "included_turns": 2, "excluded_turns": 0}
+
+
+@pytest.mark.parametrize("bad_dc", [
+    None, "", "   ", "Investigation", "GENERAL", " general ", "general\n", "gen\u200beral",
+    "public", "safe", "unclassified", False, True, 0, 1, ["general"], {"class": "general"},
+])
+def test_missing_null_bool_alias_encoded_history_class_fails_closed_for_external(bad_dc):
+    svc, prov, rec = make()
+    svc.messages.append({"role": "user", "content": "SENSITIVE_UNKNOWN_TURN", "data_class": bad_dc, "task_class": "execute"})
+    svc.messages.append({"role": "assistant", "content": "SENSITIVE_UNKNOWN_REPLY", "data_class": bad_dc, "task_class": "execute"})
+    r = svc.send(body(endpoint="openrouter-free", data_class="general", prompt="safe prompt"))
+    sent_blob = prov.posts[-1].body.decode("utf-8")
+    assert "SENSITIVE_UNKNOWN_TURN" not in sent_blob and "SENSITIVE_UNKNOWN_REPLY" not in sent_blob
+    assert r["run"]["history_privacy"]["excluded_turns"] == 2
+    assert r["run"]["history_privacy"]["included_turns"] == 0
+
+
+def test_missing_data_class_key_fails_closed_for_external():
+    svc, prov, rec = make()
+    svc.messages.append({"role": "user", "content": "NO_CLASS_KEY_TURN"})
+    r = svc.send(body(endpoint="openrouter-free", data_class="general", prompt="safe prompt"))
+    assert "NO_CLASS_KEY_TURN" not in prov.posts[-1].body.decode("utf-8")
+    assert r["run"]["history_privacy"] == {"total_turns": 1, "included_turns": 0, "excluded_turns": 1}
+
+
+def test_export_transcript_labels_classes_and_external_safe_excludes_non_general():
+    svc, prov, rec = make()
+    svc.send(body(endpoint="local-qwen-coder", data_class="general", prompt="PUB_EXP"))
+    svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="INV_EXP"))
+
+    full = svc.export_transcript(external_safe=False)
+    assert full["external_safe"] is False and full["contains_investigation_or_unknown"] is True
+    assert full["included_turns"] == 4 and full["excluded_turns"] == 0
+    assert {m["data_class"] for m in full["messages"]} == {"general", "investigation"}
+
+    safe = svc.export_transcript(external_safe=True)
+    assert safe["external_safe"] is True and safe["contains_investigation_or_unknown"] is False
+    assert safe["included_turns"] == 2 and safe["excluded_turns"] == 2
+    assert "INV_EXP" not in json.dumps(safe) and "PUB_EXP" in json.dumps(safe)
+
+    with pytest.raises(ComposeFailure):
+        svc.export_transcript(external_safe="false")  # type: ignore[arg-type]
+
+
+def test_duplicate_send_preserves_bound_data_class_and_no_extra_turn():
+    svc, prov, rec = make()
+    b = body(endpoint="local-qwen-coder", data_class="investigation", prompt="ONCE_INV")
+    svc.send(b)
+    dup = svc.send({**b, "data_class": "general"})  # attempted relabel on duplicate request_id
+    assert dup["duplicate"] is True
+    assert all(m["data_class"] == "investigation" for m in svc.transcript())
+    svc.send(body(endpoint="openrouter-free", data_class="general", prompt="LATER_PUB"))
+    assert "ONCE_INV" not in prov.posts[-1].body.decode("utf-8")
