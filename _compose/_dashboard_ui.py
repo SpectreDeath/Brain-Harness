@@ -68,6 +68,22 @@ def render_dashboard_html() -> str:
   .iv-b { background: var(--green); height: 100%; }
   .iv-u { background: var(--amber); opacity: 0.65; height: 100%; }
   .iv-d { background: var(--red); opacity: 0.55; height: 100%; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .mc-ep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; margin-top: 10px; }
+  .mc-ep { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+  .mc-ep.selected { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+  .mc-ep.disabled { opacity: 0.72; }
+  .mc-msg { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; }
+  .mc-msg.user { border-left: 3px solid var(--blue); }
+  .mc-msg.assistant { border-left: 3px solid var(--green); }
+  .mc-msg.system { border-left: 3px solid var(--amber); }
+  .mc-tc { background: var(--surface2); border: 1px dashed var(--amber); border-radius: 6px; padding: 8px; margin-top: 6px; font-size: 12px; }
+  .mc-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  .mc-btn { min-height: 36px; min-width: 44px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
 </style>
 </head>
 <body>
@@ -82,15 +98,16 @@ def render_dashboard_html() -> str:
     </div>
   </header>
 
-  <div class="tabs">
-    <button class="tab active" data-tab="bench">1. Benchmark &amp; Ablations</button>
-    <button class="tab" data-tab="microscope">2. Prompt Microscope</button>
-    <button class="tab" data-tab="tests">3. Pytest Suite Runner</button>
-    <button class="tab" data-tab="graph">4. Landscape Graph &amp; Cards</button>
-    <button class="tab" data-tab="memory">5. Snap Memory Log</button>
-    <button class="tab" data-tab="studio">6. Snap Studio &amp; Triage</button>
-    <button class="tab" data-tab="approvals">7. Human Approval Inbox</button>
-    <button class="tab" data-tab="stylometry">8. Stylometry &amp; Veracity Lab</button>
+  <div class="tabs" role="tablist" aria-label="Dashboard sections">
+    <button class="tab active" id="tab-btn-bench" role="tab" aria-selected="true" aria-controls="tab-bench" data-tab="bench">1. Benchmark &amp; Ablations</button>
+    <button class="tab" id="tab-btn-microscope" role="tab" aria-selected="false" aria-controls="tab-microscope" data-tab="microscope">2. Prompt Microscope</button>
+    <button class="tab" id="tab-btn-tests" role="tab" aria-selected="false" aria-controls="tab-tests" data-tab="tests">3. Pytest Suite Runner</button>
+    <button class="tab" id="tab-btn-graph" role="tab" aria-selected="false" aria-controls="tab-graph" data-tab="graph">4. Landscape Graph &amp; Cards</button>
+    <button class="tab" id="tab-btn-memory" role="tab" aria-selected="false" aria-controls="tab-memory" data-tab="memory">5. Snap Memory Log</button>
+    <button class="tab" id="tab-btn-studio" role="tab" aria-selected="false" aria-controls="tab-studio" data-tab="studio">6. Snap Studio &amp; Triage</button>
+    <button class="tab" id="tab-btn-approvals" role="tab" aria-selected="false" aria-controls="tab-approvals" data-tab="approvals">7. Human Approval Inbox</button>
+    <button class="tab" id="tab-btn-stylometry" role="tab" aria-selected="false" aria-controls="tab-stylometry" data-tab="stylometry">8. Stylometry &amp; Veracity Lab</button>
+    <button class="tab" id="tab-btn-modelchat" role="tab" aria-selected="false" aria-controls="tab-modelchat" data-tab="modelchat">9. Model Chat</button>
   </div>
 
   <!-- TAB 1: BENCHMARK & ABLATIONS -->
@@ -362,6 +379,128 @@ def render_dashboard_html() -> str:
       </details>
     </div>
   </section>
+
+  <!-- TAB 9: MODEL CHAT BENCH -->
+  <section id="tab-modelchat" class="panel" role="tabpanel" aria-labelledby="tab-btn-modelchat">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <h2 style="margin:0;font-size:16px;">Model Chat Test Bench <span class="badge b-info">Gateway-Routed · Non-Executing</span></h2>
+          <div class="muted" style="margin-top:4px;">Model output is data, rendered as text only — no shell execution, no file writes, no patch application. Investigation material never routes to external may-train endpoints.</div>
+        </div>
+        <div class="row">
+          <button id="mc-refresh-btn" type="button" class="secondary mc-btn">Refresh Probes</button>
+          <span id="mc-status" class="badge b-info" role="status" aria-live="polite">Idle</span>
+        </div>
+      </div>
+      <div id="mc-picker-meta" class="muted" style="margin-top:8px;">Loading declared endpoints...</div>
+      <div id="mc-endpoints-grid" class="mc-ep-grid" role="region" aria-label="Declared model endpoints"></div>
+      <div id="mc-refused-decls" class="muted" style="margin-top:8px;"></div>
+    </div>
+
+    <div class="card" id="mc-routing-strip" role="region" aria-label="Routing decision strip" aria-live="polite">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Routing Decision Strip</strong>
+        <span id="mc-route-badge" class="badge b-info">No send yet</span>
+      </div>
+      <div id="mc-route-detail" class="muted mono" style="margin-top:6px;">Picked: — · Chosen: — · Called: — · Seal: — · Expires: —</div>
+      <div id="mc-route-refusal" class="muted" style="margin-top:4px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="grid-4" style="margin-bottom:10px;">
+        <div class="mc-field">
+          <label for="mc-endpoint-select">Endpoint (preference)</label>
+          <select id="mc-endpoint-select" aria-label="Preferred model endpoint"></select>
+        </div>
+        <div class="mc-field">
+          <label for="mc-model-select">Free Model Override (optional)</label>
+          <select id="mc-model-select" aria-label="Free model override">
+            <option value="">(endpoint default)</option>
+          </select>
+        </div>
+        <div class="mc-field">
+          <label for="mc-task-class">Task Class</label>
+          <select id="mc-task-class" aria-label="Task class">
+            <option value="execute">execute</option>
+            <option value="triage">triage</option>
+            <option value="check">check</option>
+            <option value="plan">plan</option>
+            <option value="hard-reasoning">hard-reasoning</option>
+          </select>
+        </div>
+        <div class="mc-field">
+          <label for="mc-data-class">Data Class</label>
+          <select id="mc-data-class" aria-label="Data class">
+            <option value="general">general</option>
+            <option value="investigation">investigation (local only)</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <div class="mc-field" style="width:120px;">
+          <label for="mc-max-tokens">Max Tokens</label>
+          <input id="mc-max-tokens" type="number" min="1" max="32768" value="1024" />
+        </div>
+        <div class="mc-field" style="width:120px;">
+          <label for="mc-max-attempts">Max Attempts (1–3)</label>
+          <input id="mc-max-attempts" type="number" min="1" max="3" value="1" />
+        </div>
+        <div class="mc-field" style="width:180px;">
+          <label for="mc-task-id">Task ID (optional)</label>
+          <input id="mc-task-id" type="text" placeholder="e.g. bench-smoke-1" />
+        </div>
+        <label class="chk" for="mc-use-history" style="margin-top:16px;">
+          <input id="mc-use-history" type="checkbox" checked /> Include session history
+        </label>
+      </div>
+      <div id="mc-transcript" role="log" aria-live="polite" aria-label="Chat transcript" style="max-height:360px;overflow:auto;margin-bottom:10px;border:1px solid var(--border);border-radius:8px;padding:10px;background:var(--surface2);">
+        <div class="muted">No messages in this session yet.</div>
+      </div>
+      <div class="mc-field">
+        <label for="mc-prompt">Composer</label>
+        <textarea id="mc-prompt" rows="3" placeholder="Type a prompt for the routed model endpoint... (Ctrl+Enter to send)"></textarea>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between;">
+        <div class="row">
+          <button id="mc-send-btn" type="button" class="mc-btn">Send</button>
+          <button id="mc-stop-btn" type="button" class="secondary mc-btn" disabled>Stop</button>
+          <button id="mc-reset-btn" type="button" class="secondary mc-btn">Reset Session</button>
+        </div>
+        <div class="row">
+          <button id="mc-export-transcript-btn" type="button" class="blue mc-btn">Export Transcript</button>
+          <button id="mc-export-checker-btn" type="button" class="purple mc-btn">Export Checker Bundle</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="mc-ledger-card" role="region" aria-label="Acceptance ledger strip" aria-live="polite">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Acceptance Ledger &amp; Promotion Strip</strong>
+        <div class="row">
+          <span id="mc-promotion-summary" class="badge b-info">Loading ledger...</span>
+          <button id="mc-ledger-refresh-btn" type="button" class="secondary mc-btn">Refresh Ledger</button>
+        </div>
+      </div>
+      <div id="mc-ledger-meta" class="muted" style="margin-top:6px;"></div>
+      <div style="overflow:auto;margin-top:8px;">
+        <table id="mc-ledger-table">
+          <thead>
+            <tr>
+              <th>Run / Time</th>
+              <th>Task Class</th>
+              <th>Model (source)</th>
+              <th>Outcome</th>
+              <th>Tokens (in/out)</th>
+              <th>Wall Clock</th>
+              <th>Human Verdict</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="7" class="muted">No ledger rows loaded yet.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -382,12 +521,39 @@ async function api(url, method = 'GET', body = null) {
   return data;
 }
 
-document.querySelectorAll('.tab').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    btn.classList.add('active');
-    $('#tab-' + btn.dataset.tab).classList.add('active');
+function activateTab(btn) {
+  document.querySelectorAll('.tab').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-selected', 'false');
+    b.setAttribute('tabindex', '-1');
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+  btn.setAttribute('tabindex', '0');
+  const panel = $('#tab-' + btn.dataset.tab);
+  if (panel) panel.classList.add('active');
+  if (btn.dataset.tab === 'modelchat' && typeof mcLoadPicker === 'function' && !MC_LOADED) {
+    MC_LOADED = true;
+    mcLoadPicker(false);
+    mcLoadLedger();
+  }
+}
+
+document.querySelectorAll('.tab').forEach((btn, idx, list) => {
+  btn.setAttribute('tabindex', btn.classList.contains('active') ? '0' : '-1');
+  btn.onclick = () => activateTab(btn);
+  btn.onkeydown = e => {
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (idx + 1) % list.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + list.length) % list.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = list.length - 1;
+    if (next >= 0) {
+      e.preventDefault();
+      list[next].focus();
+      activateTab(list[next]);
+    }
   };
 });
 
@@ -1021,6 +1187,286 @@ document.querySelectorAll('.stylo-preset').forEach(el => {
     }
   };
 });
+
+// TAB 9: MODEL CHAT BENCH
+let MC_LOADED = false;
+let MC_PICKER = null;
+let MC_ABORT = null;
+let MC_REQ_SEQ = 0;
+
+function mcBadgeForProbe(probe) {
+  const st = (probe && probe.status) || 'unknown';
+  const age = probe && probe.age_s != null ? `${probe.age_s}s` : 'n/a';
+  const reason = (probe && probe.reason) || '';
+  if (st === 'healthy') return { cls: 'b-ok', text: `HEALTHY (${age})` };
+  if (st === 'degraded') return { cls: 'b-warn', text: `DEGRADED: ${reason || 'check'} (${age})` };
+  if (st === 'unreachable') return { cls: 'b-err', text: `UNREACHABLE: ${reason || 'down'} (${age})` };
+  return { cls: 'b-warn', text: `UNKNOWN: ${reason || 'unprobed'} (${age})` };
+}
+
+function mcRenderPicker(data) {
+  MC_PICKER = data;
+  const grid = $('#mc-endpoints-grid');
+  const sel = $('#mc-endpoint-select');
+  const prevSel = sel.value;
+  const eps = data.endpoints || [];
+  $('#mc-picker-meta').textContent = `Registry source: ${data.source || 'n/a'} · As of: ${data.as_of_utc || 'n/a'} · Decision TTL: ${data.decision_ttl_s || 'n/a'}s · Deny-all: ${Boolean(data.deny_all)}`;
+  if (!eps.length) {
+    grid.innerHTML = '<div class="mc-ep"><strong>No endpoints declared (deny-all)</strong><div class="muted">Picker is empty; every send will be refused until valid endpoints are declared.</div></div>';
+    sel.innerHTML = '<option value="">(no endpoints — deny-all)</option>';
+    return;
+  }
+  grid.innerHTML = eps.map(ep => {
+    const b = mcBadgeForProbe(ep.probe);
+    const priv = ep.may_train ? `<span class="badge b-warn">${esc(ep.privacy_label || 'external, may-train')}</span>` : '';
+    const modeBadge = ep.callable ? '<span class="badge b-ok">CALLABLE</span>' : `<span class="badge b-err">NOT CALLABLE: ${esc(ep.mode || ep.mode_reason || 'disabled')}</span>`;
+    let budgetHtml = '';
+    if (ep.daily_budget) {
+      const db = ep.daily_budget;
+      if (db.status === 'known') {
+        budgetHtml = `<div class="muted" style="margin-top:4px;">Daily free budget: <strong>${db.used}/${db.limit}</strong> used (${db.remaining} remaining)${db.local_adjusted ? ' · locally adjusted' : ''}</div>`;
+      } else {
+        budgetHtml = `<div class="muted" style="margin-top:4px;">Daily free budget: <strong>unknown</strong> (${esc(db.reason || 'unavailable')})</div>`;
+      }
+    }
+    let discHtml = '';
+    if (ep.discovered_models) {
+      const dm = ep.discovered_models;
+      const staleTag = dm.stale ? '<span class="badge b-warn">STALE CACHE</span>' : '<span class="badge b-ok">FRESH CACHE</span>';
+      discHtml = `<div class="muted" style="margin-top:4px;">Discovered free models: ${(dm.models || []).length} ${staleTag} · age: ${dm.age_s != null ? dm.age_s + 's' : 'n/a'}${dm.error ? ' · err: ' + esc(dm.error) : ''}</div>`;
+    }
+    const retryHtml = ep.probe && ep.probe.retry_after_s != null ? `<div class="muted">Retry-After: ${ep.probe.retry_after_s}s</div>` : '';
+    return `<div class="mc-ep${ep.callable ? '' : ' disabled'}" data-ep="${esc(ep.label)}">
+      <div class="row" style="justify-content:space-between;">
+        <strong>${esc(ep.label)}</strong>
+        <span class="badge ${b.cls}">${esc(b.text)}</span>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <span class="badge b-info">${esc(ep.kind)}</span>
+        <span class="badge b-purp">${esc(ep.cost_class)}</span>
+        ${modeBadge}
+        ${priv}
+      </div>
+      <div class="muted" style="margin-top:6px;">Model: <code>${esc(ep.model_id || 'unset')}</code> · Context: ${ep.context_limit ?? 'n/a'} · Max tokens: ${ep.max_tokens ?? 'n/a'}</div>
+      <div class="muted">Key state: ${esc(ep.key_state || 'n/a')} · Fallbacks: ${(ep.fallbacks || []).length ? esc(ep.fallbacks.join(', ')) : 'none'}</div>
+      ${budgetHtml}${discHtml}${retryHtml}
+      <div class="muted" style="margin-top:4px;">${esc(ep.description || '')}</div>
+    </div>`;
+  }).join('');
+  sel.innerHTML = eps.map(ep => {
+    const tag = ep.callable ? '' : ` [${ep.mode || 'not callable'}]`;
+    return `<option value="${esc(ep.label)}">${esc(ep.label)} (${esc(ep.kind)}, ${esc(ep.cost_class)})${esc(tag)}</option>`;
+  }).join('');
+  if (prevSel && eps.some(e => e.label === prevSel)) sel.value = prevSel;
+  mcSyncModelsForSelected();
+  const ref = data.refused_declarations || [];
+  $('#mc-refused-decls').textContent = ref.length ? `Refused declarations: ${ref.map(r => `${r.label} (${r.reason_code})`).join(', ')}` : '';
+}
+
+function mcSyncModelsForSelected() {
+  const epLabel = $('#mc-endpoint-select').value;
+  const modSel = $('#mc-model-select');
+  modSel.innerHTML = '<option value="">(endpoint default)</option>';
+  if (!MC_PICKER || !epLabel) return;
+  const ep = (MC_PICKER.endpoints || []).find(e => e.label === epLabel);
+  if (!ep || !ep.discovered_models) return;
+  const staleSuffix = ep.discovered_models.stale ? ' [stale]' : '';
+  (ep.discovered_models.models || []).forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.id;
+    opt.textContent = `${m.id}${m.context_length ? ' (' + m.context_length + ' ctx)' : ''}${staleSuffix}`;
+    modSel.appendChild(opt);
+  });
+}
+
+function mcRenderRouting(routing) {
+  if (!routing) return;
+  const badge = $('#mc-route-badge');
+  const dec = routing.decision || 'unknown';
+  if (dec === 'routed' && !routing.refusal_code) {
+    badge.className = 'badge b-ok';
+    badge.textContent = `ROUTED${routing.fallback_used ? ' (fallback)' : ''}`;
+  } else if (routing.refusal_code === 'rate_limited') {
+    badge.className = 'badge b-warn';
+    badge.textContent = 'RATE LIMITED (429)';
+  } else {
+    badge.className = 'badge b-err';
+    badge.textContent = `REFUSED / ${String(routing.refusal_code || dec).toUpperCase()}`;
+  }
+  $('#mc-route-detail').textContent = `Picked: ${routing.picked_endpoint || '—'} · Chosen: ${routing.chosen_endpoint || '—'} · Called: ${routing.called_endpoint || '—'} · Seal: ${routing.seal_short || '—'} · Expires: ${routing.expires_at_utc || '—'}`;
+  const parts = [];
+  if (routing.refusal_code) parts.push(`Refusal: ${routing.refusal_code} — ${routing.refusal_detail || ''}`);
+  if ((routing.reason_codes || []).length) parts.push(`Reasons: ${routing.reason_codes.join(', ')}`);
+  $('#mc-route-refusal').textContent = parts.join(' | ');
+}
+
+function mcRenderTranscript(messages, lastReply) {
+  const box = $('#mc-transcript');
+  if (!messages || !messages.length) {
+    box.innerHTML = '<div class="muted">No messages in this session yet.</div>';
+    return;
+  }
+  box.innerHTML = messages.map(m => {
+    const role = m.role || 'system';
+    const meta = [role.toUpperCase(), m.endpoint || '', m.model || '', m.at_utc || ''].filter(Boolean).join(' · ');
+    return `<div class="mc-msg ${esc(role)}"><div class="muted mono">${esc(meta)}</div><pre style="margin:6px 0 0;border:none;padding:0;background:transparent;white-space:pre-wrap;">${esc(m.content || '')}</pre></div>`;
+  }).join('');
+  if (lastReply && lastReply.tool_calls && lastReply.tool_calls.length) {
+    const tcHtml = lastReply.tool_calls.map(tc => `<div class="mc-tc"><strong>Tool call (NOT executed):</strong> <code>${esc(tc.name || 'unnamed')}</code> · valid_json=${Boolean(tc.arguments_valid_json_object)} · executed=false<pre style="margin:4px 0 0;max-height:120px;">${esc(tc.arguments || '')}</pre></div>`).join('');
+    box.innerHTML += tcHtml;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+async function mcLoadPicker(refresh) {
+  $('#mc-status').textContent = refresh ? 'Refreshing probes...' : 'Loading endpoints...';
+  try {
+    const data = await api('/api/model-chat/picker' + (refresh ? '?refresh=1' : ''));
+    mcRenderPicker(data);
+    $('#mc-status').textContent = 'Ready';
+  } catch (e) {
+    $('#mc-status').textContent = 'Picker error: ' + e.message;
+  }
+}
+
+async function mcSend() {
+  const prompt = $('#mc-prompt').value;
+  if (!prompt.trim()) {
+    $('#mc-status').textContent = 'Enter a prompt first';
+    return;
+  }
+  MC_REQ_SEQ += 1;
+  const reqId = `ui-${Date.now()}-${MC_REQ_SEQ}`;
+  const payload = {
+    request_id: reqId,
+    endpoint: $('#mc-endpoint-select').value || null,
+    model_id: $('#mc-model-select').value || null,
+    task_class: $('#mc-task-class').value,
+    data_class: $('#mc-data-class').value,
+    max_tokens: Number($('#mc-max-tokens').value || 1024),
+    max_attempts: Number($('#mc-max-attempts').value || 1),
+    task_id: ($('#mc-task-id').value || '').trim() || null,
+    use_history: Boolean($('#mc-use-history').checked),
+    prompt,
+  };
+  if (MC_ABORT) MC_ABORT.abort();
+  MC_ABORT = new AbortController();
+  $('#mc-send-btn').disabled = true;
+  $('#mc-stop-btn').disabled = false;
+  $('#mc-status').textContent = 'Routing & sending...';
+  try {
+    const res = await fetch('/api/model-chat/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: MC_ABORT.signal,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.reason || res.statusText);
+    mcRenderRouting(data.routing);
+    const run = data.run || {};
+    if (run.outcome === 'rate_limited') {
+      const ra = run.retry_after_s != null ? ` (retry-after ${run.retry_after_s}s)` : '';
+      $('#mc-status').textContent = `Rate-limited 429${ra}`;
+    } else if (run.outcome === 'completed') {
+      $('#mc-status').textContent = `Completed (${run.wall_clock_s ?? 'n/a'}s, ${run.output_tokens ?? 'n/a'} out tok)`;
+    } else {
+      $('#mc-status').textContent = `${run.outcome || 'refused'}: ${run.refusal_code || ''}`;
+    }
+    const tr = await api('/api/model-chat/transcript');
+    mcRenderTranscript(tr.messages || [], data.reply);
+    $('#mc-prompt').value = '';
+    mcLoadLedger();
+  } catch (e) {
+    if (e.name === 'AbortError') $('#mc-status').textContent = 'Stopped client wait (server call may still finish)';
+    else $('#mc-status').textContent = 'Error: ' + e.message;
+  } finally {
+    $('#mc-send-btn').disabled = false;
+    $('#mc-stop-btn').disabled = true;
+    MC_ABORT = null;
+  }
+}
+
+function mcDownloadJson(filename, obj) {
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+async function mcLoadLedger() {
+  const tbody = $('#mc-ledger-table tbody');
+  try {
+    const data = await api('/api/model-chat/ledger');
+    const promo = data.promotion || {};
+    const overall = promo.overall || {};
+    const cls = overall.eligible ? 'b-ok' : 'b-info';
+    $('#mc-promotion-summary').className = `badge ${cls}`;
+    $('#mc-promotion-summary').textContent = `Marked: ${overall.pass_count ?? 0}/${overall.marked_count ?? 0} pass (${overall.total_rows ?? 0} total rows) · Eligible classes: ${(promo.eligible_classes || []).length}`;
+    $('#mc-ledger-meta').textContent = data.status === 'ok'
+      ? `Ledger rows: ${data.row_count ?? 0} · Schema: ${data.schema || 'n/a'}`
+      : `Ledger status: ${data.status || 'unavailable'} — ${data.reason || ''}`;
+    const rows = (data.rows || []).slice(-20).reverse();
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted">No ledger rows yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const pVal = r.pass === 'true' ? '<span class="badge b-ok">PASS</span>' : (r.pass === 'false' ? '<span class="badge b-err">FAIL</span>' : '<span class="badge b-info">UNMARKED</span>');
+      const mText = r.model ? `${esc(r.model)} (${esc(r.actual_model_source || 'response')})` : `<em>absent</em> (${esc(r.actual_model_source || 'absent')})`;
+      const rid = esc(r.run_id || '');
+      const verdictBtns = rid ? `<button type="button" class="secondary" style="padding:2px 8px;font-size:11px;" onclick="mcSetVerdict('${rid}', true)">Pass</button> <button type="button" class="secondary" style="padding:2px 8px;font-size:11px;" onclick="mcSetVerdict('${rid}', false)">Fail</button>` : '';
+      return `<tr>
+        <td class="mono" style="font-size:11px;">${esc(r.run_id || '')}<br/><span class="muted">${esc(r.date || '')}</span></td>
+        <td>${esc(r.task_class || '')}</td>
+        <td class="mono" style="font-size:11px;">${mText}</td>
+        <td>${esc(r.outcome || '')}${r.refusal_code ? ' · ' + esc(r.refusal_code) : ''}</td>
+        <td class="mono">${esc(r.prompt_tokens || '—')} / ${esc(r.output_tokens || '—')}</td>
+        <td class="mono">${esc(r.wall_clock_s || '—')}s</td>
+        <td>${pVal} ${verdictBtns}</td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    $('#mc-promotion-summary').textContent = 'Ledger unavailable';
+    $('#mc-ledger-meta').textContent = 'Ledger endpoint not active yet or error: ' + e.message;
+    tbody.innerHTML = '<tr><td colspan="7" class="muted">No ledger data available.</td></tr>';
+  }
+}
+
+async function mcSetVerdict(runId, passed) {
+  try {
+    await api('/api/model-chat/verdict', 'POST', { run_id: runId, pass: Boolean(passed), reviewer: 'dashboard-user' });
+    await mcLoadLedger();
+  } catch (e) {
+    $('#mc-status').textContent = 'Verdict error: ' + e.message;
+  }
+}
+
+$('#mc-endpoint-select').onchange = mcSyncModelsForSelected;
+$('#mc-refresh-btn').onclick = () => mcLoadPicker(true);
+$('#mc-send-btn').onclick = mcSend;
+$('#mc-stop-btn').onclick = () => { if (MC_ABORT) MC_ABORT.abort(); };
+$('#mc-reset-btn').onclick = async () => {
+  try {
+    await api('/api/model-chat/reset', 'POST', {});
+    mcRenderTranscript([], null);
+    $('#mc-status').textContent = 'Session reset';
+  } catch (e) { $('#mc-status').textContent = 'Reset error: ' + e.message; }
+};
+$('#mc-export-transcript-btn').onclick = async () => {
+  try { mcDownloadJson('model-chat-transcript.json', await api('/api/model-chat/export-transcript', 'POST', {})); }
+  catch (e) { $('#mc-status').textContent = 'Export error: ' + e.message; }
+};
+$('#mc-export-checker-btn').onclick = async () => {
+  try { mcDownloadJson('model-chat-checker-export.json', await api('/api/model-chat/export-checker')); }
+  catch (e) { $('#mc-status').textContent = 'Checker export error: ' + e.message; }
+};
+$('#mc-ledger-refresh-btn').onclick = mcLoadLedger;
+$('#mc-prompt').onkeydown = e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); mcSend(); }
+};
 
 loadOverview().then(() => Promise.all([loadMemory(), loadRecipes(), loadApprovals()]));
 </script>

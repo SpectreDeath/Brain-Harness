@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from ._dashboard_ui import render_dashboard_html as render_dashboard_html
 from .approval_store import ApprovalStore
@@ -37,6 +37,7 @@ from .dashboard_service import (
     update_runtime_settings,
 )
 from .io_guard import ComposeFailure
+from .model_chat import ModelChatService
 from .runtime_settings import SettingsRegistry
 
 _MAX_BODY_BYTES = 256 * 1024
@@ -52,11 +53,13 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         workspace_root: Path,
         approval_store: ApprovalStore,
         settings_registry: SettingsRegistry | None = None,
+        model_chat_service: ModelChatService | None = None,
         **kwargs: Any,
     ) -> None:
         self.workspace_root = workspace_root
         self.approval_store = approval_store
         self.settings_registry = settings_registry or SettingsRegistry()
+        self.model_chat_service = model_chat_service
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -162,6 +165,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/approvals": lambda h: h.approval_store.load_queue(),
         "/api/memory": lambda h: enrich_memory_payload(h.workspace_root, settings=h.settings_registry),
         "/api/settings": lambda h: inspect_runtime_settings(h.settings_registry),
+        "/api/model-chat/picker": lambda h: h._mc_picker(),
+        "/api/model-chat/transcript": lambda h: {"messages": h._require_mc().transcript()},
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
@@ -183,7 +188,20 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/stylometry/analyze": lambda h, b: run_stylometry_analysis(h.workspace_root, b, settings=h.settings_registry),
         "/api/approvals/submit": lambda h, b: h._handle_approvals_submit(b),
         "/api/approvals/decide": lambda h, b: h._handle_approvals_decide(b),
+        "/api/model-chat/send": lambda h, b: h._require_mc().send(b),
+        "/api/model-chat/reset": lambda h, _b: (h._require_mc().reset(), {"status": "ok"})[1],
+        "/api/model-chat/export-transcript": lambda h, _b: h._require_mc().export_transcript(),
     }
+
+    def _require_mc(self) -> ModelChatService:
+        if self.model_chat_service is None:
+            raise ComposeFailure("io", "Model chat service is not configured", operation="model_chat")
+        return self.model_chat_service
+
+    def _mc_picker(self) -> dict[str, Any]:
+        qs = parse_qs(urlparse(self.path).query)
+        refresh = qs.get("refresh", ["0"])[0] in ("1", "true")
+        return self._require_mc().picker_state(refresh=refresh)
 
     def _dispatch(self, fn: Callable[[], Any], *, not_found_op: str = "") -> None:
         try:
@@ -257,6 +275,7 @@ def create_dashboard_server(
     port: int = 8765,
     approval_store_path: str | Path | None = None,
     settings: SettingsRegistry | None = None,
+    model_chat_service: ModelChatService | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-confined ThreadingHTTPServer for the testing dashboard."""
     if host not in _LOOPBACK_HOSTS:
@@ -264,5 +283,12 @@ def create_dashboard_server(
     root = Path(workspace_root).resolve()
     reg = settings or SettingsRegistry.from_env()
     store = ApprovalStore(root, store_path=approval_store_path, settings=reg)
-    handler_cls = partial(DashboardRequestHandler, workspace_root=root, approval_store=store, settings_registry=reg)
+    mc_svc = model_chat_service if model_chat_service is not None else ModelChatService(root)
+    handler_cls = partial(
+        DashboardRequestHandler,
+        workspace_root=root,
+        approval_store=store,
+        settings_registry=reg,
+        model_chat_service=mc_svc,
+    )
     return ThreadingHTTPServer((host, int(port)), handler_cls)
