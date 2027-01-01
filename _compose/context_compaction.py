@@ -38,11 +38,14 @@ DEFAULT_THRESHOLD_PCT = 0.75
 DEFAULT_KEEP_TAIL = 4
 MAX_HISTORY_TURNS = 2000
 
-_CRED_KEY_RE = re.compile(
-    r"^(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key|authorization|auth|credential)$",
-    re.IGNORECASE,
+_CRED_NAME_PAT = (
+    r"(?:(?:[a-z0-9]+[\-_])*?"
+    r"(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|id[\-_]?token|"
+    r"refresh[\-_]?token|bearer[\-_]?token|token|secret|client[\-_]?secret|"
+    r"private[\-_]?key|signing[\-_]?key|encryption[\-_]?key|authorization|auth|"
+    r"set[\-_]?cookie|cookie|credentials?))"
 )
-_CRED_NAME_PAT = r"(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key)"
+_CRED_KEY_RE = re.compile(rf"^{_CRED_NAME_PAT}$", re.IGNORECASE)
 
 _SECRET_RXS = (
     re.compile(r"sk-[A-Za-z0-9_\-]{12,}"),

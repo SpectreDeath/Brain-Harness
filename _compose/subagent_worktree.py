@@ -190,19 +190,17 @@ def verify_subagent_result(
             return {"ok": False, "verdict": "partial", "reason": "invalid_agent_definition_digest", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
         if not isinstance(receipt.get("actual_model"), str) or not receipt["actual_model"].strip():
             return {"ok": False, "verdict": "partial", "reason": "missing_actual_model", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
-        # Registry binding is NOT opt-in: absence of registries demotes named unknown.
+        # Registry binding is NOT opt-in and case/whitespace-exact.
         if not isinstance(available_agents, dict) or not available_agents:
             return {"ok": False, "verdict": "unknown", "reason": "agent_registry_required", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
-        ag_map = {str(k).strip().lower(): v for k, v in available_agents.items() if isinstance(k, str)}
         ag_name = receipt.get("agent")
-        ag_rec = ag_map.get(ag_name.strip().lower()) if isinstance(ag_name, str) else None
+        ag_rec = available_agents.get(ag_name) if isinstance(ag_name, str) and ag_name == ag_name.strip() else None
         if not isinstance(ag_rec, dict) or ag_rec.get("definition_digest") != ag_digest:
             return {"ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
         if not isinstance(available_endpoints, dict) or not available_endpoints:
             return {"ok": False, "verdict": "unknown", "reason": "endpoint_registry_required", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
-        ep_map = {str(k).strip().lower(): v for k, v in available_endpoints.items() if isinstance(k, str)}
         ep_name = receipt.get("endpoint")
-        if not isinstance(ep_name, str) or ep_name.strip().lower() not in ep_map:
+        if not isinstance(ep_name, str) or ep_name != ep_name.strip() or ep_name not in available_endpoints:
             return {"ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
         # Ledger / roster binding: unverified model or row count cannot stay complete.
         if allowed_models is None or receipt["actual_model"] not in allowed_models:

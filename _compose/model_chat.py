@@ -893,11 +893,35 @@ class ModelChatService:
                     parsed = {"ok": False, "reason": "unparseable_response"}
                 code = "ok" if parsed.get("ok") else str(parsed.get("reason"))
             attempt["code"] = code
+            attempt["gateway_id"] = run.get("gateway_id")
+            attempt["actual_model"] = parsed.get("actual_model") if (code == "ok" and parsed is not None) else None
             run["attempts"].append(attempt)
+            if self.recorder is not None and n > 1:
+                try:
+                    self.recorder.record({
+                        "record_kind": "post_attempt",
+                        "run_id": run["run_id"],
+                        "request_id": run["request_id"],
+                        "at_utc": mr.utc_iso(self.clock()),
+                        "date": run["date"],
+                        "task_class": run["task_class"],
+                        "data_class": run["data_class"],
+                        "chosen_endpoint": run["chosen_endpoint"],
+                        "called_endpoint": ep["label"],
+                        "gateway_id": run.get("gateway_id"),
+                        "attempt_n": n,
+                        "status": res.status,
+                        "code": code,
+                        "actual_model": attempt["actual_model"],
+                        "outcome": "retry_attempt",
+                    })
+                except Exception:  # never mask transport error into silent success
+                    attempt["ledger_write_failed"] = True
             last_code = code
             retryable = code in ("timeout", "transport_error", "connect_failed") or (res.status is not None and res.status >= 500 and res.error is None)
             if code == "ok" or not retryable:
                 break
+        run["post_attempts_count"] = len(run["attempts"])
         run["wall_clock_s"] = round(call_s, 3)
         if last_code != "ok" or parsed is None or not parsed.get("ok"):
             run["outcome"] = "rate_limited" if last_code == "rate_limited" else "failed"

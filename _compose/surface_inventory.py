@@ -263,16 +263,25 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
                 ungated_http_callers.append(stem)
 
     raw_bypasses = sorted(raw_transport_users.keys())
-    all_gated = (not raw_bypasses) and (not ungated_post_callers) and (gate_defined_in == ["model_chat"])
+    all_post_gated = (not raw_bypasses) and (not ungated_post_callers) and (gate_defined_in == ["model_chat"])
+    all_http_gated = all_post_gated and (not ungated_http_callers)
+    ungated_http_scope = {
+        caller: ("get_discovery_only" if caller == "model_registry" else "unknown_method")
+        for caller in sorted(set(ungated_http_callers))
+    }
     return {
-        "schema": "compose_core.send_surface_inventory/2",
+        "schema": "compose_core.send_surface_inventory/3",
         "derivation": "ast_call_site_and_method_audit",
         "raw_transport_users": dict(sorted(raw_transport_users.items())),
         "raw_transport_bypasses": raw_bypasses,
         "gated_post_callers": sorted(set(gated_post_callers)),
         "ungated_post_callers": sorted(set(ungated_post_callers)),
         "ungated_http_callers": sorted(set(ungated_http_callers)),
+        "ungated_http_scope": ungated_http_scope,
         "gate_defined_in": sorted(set(gate_defined_in)),
-        "all_model_sends_gated": all_gated,
+        "all_model_post_sends_gated": all_post_gated,
+        "all_http_callers_gated": all_http_gated,
+        "all_model_sends_gated": all_post_gated,
+        "claim_scope": "model_post_sends_only_excludes_get_discovery" if (all_post_gated and not all_http_gated) else "all_http",
         "absence_claimable": False,
     }

@@ -141,29 +141,27 @@ def create_session(
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "absence_claimable": False}
     if not isinstance(data_class, str) or data_class not in _VALID_DATA_CLASSES:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_data_class", "absence_claimable": False}
-    if not isinstance(agent, str) or not agent.strip():
+    if not isinstance(agent, str) or not agent or agent != agent.strip():
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_agent", "absence_claimable": False}
-    if not isinstance(endpoint, str) or not endpoint.strip():
+    if not isinstance(endpoint, str) or not endpoint or endpoint != endpoint.strip():
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_endpoint", "absence_claimable": False}
     for dname, dval in (("agent_definition_digest", agent_definition_digest), ("config_sha256", config_sha256), ("history_digest", history_digest)):
         if not isinstance(dval, str) or not _HEX64_RX.match(dval):
             return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": f"invalid_{dname}", "absence_claimable": False}
-    # Registry binding is NOT opt-in: both registries are required (absent or empty refuses).
+    # Registry binding is NOT opt-in and case/whitespace-exact (no silent folding into another identity).
     if not isinstance(available_agents, dict) or not available_agents:
         return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "agent_registry_required", "absence_claimable": False}
-    ag_map = {_canon_id(k): v for k, v in available_agents.items() if isinstance(k, str)}
-    ag_rec = ag_map.get(_canon_id(agent))
+    ag_rec = available_agents.get(agent)
     if not isinstance(ag_rec, dict):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_agent", "absence_claimable": False}
     if ag_rec.get("definition_digest") != agent_definition_digest:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "absence_claimable": False}
     if not isinstance(available_endpoints, dict) or not available_endpoints:
         return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "endpoint_registry_required", "absence_claimable": False}
-    ep_map = {_canon_id(k): v for k, v in available_endpoints.items() if isinstance(k, str)}
-    if _canon_id(endpoint) not in ep_map:
+    if endpoint not in available_endpoints:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "absence_claimable": False}
     if endpoint_record is None:
-        endpoint_record = ep_map[_canon_id(endpoint)]
+        endpoint_record = available_endpoints[endpoint]
     ok_ep, ep_err = _endpoint_matches_record(endpoint, endpoint_record)
     if not ok_ep:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": ep_err, "absence_claimable": False}
@@ -222,7 +220,7 @@ def resume_session(
     if not ok_ep:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": ep_err, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     sess_ep = session.get("endpoint")
-    if not isinstance(sess_ep, str) or _canon_id(sess_ep) != _canon_id(target_endpoint):
+    if not isinstance(sess_ep, str) or sess_ep != target_endpoint:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_endpoint_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("data_class") != "general" and _is_external_ep(target_endpoint_record):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
