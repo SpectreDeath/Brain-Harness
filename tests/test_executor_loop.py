@@ -269,7 +269,10 @@ def test_step_limit_and_token_bound_never_overrun(tmp_path: Path) -> None:
         {"model": "pool-a", "choices": [{"message": {"content": '{"tool":"git_status_readonly","args":{}}'}}], "usage": {"prompt_tokens": 100, "completion_tokens": 50}},
     ])
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
-    run = mgr.start_run({"task": "check status", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 2})
+    run = mgr.start_run({
+        "task": "check status", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 2,
+        "pre_approved_scope": {"tools": ["git_status_readonly"], "paths": []},
+    })
     assert run["steps_completed"] == 2
     assert run["stop_reason"] == "step_limit"
     assert run["verdict"] == "partial"
@@ -280,7 +283,10 @@ def test_step_limit_and_token_bound_never_overrun(tmp_path: Path) -> None:
         {"model": "pool-a", "choices": [{"message": {"content": '{"tool":"git_status_readonly","args":{}}'}}], "usage": {"prompt_tokens": 80, "completion_tokens": 30}},
     ])
     mgr2 = el.ExecutorManager(tmp_path, svc2, clock=lambda: NOW)
-    run2 = mgr2.start_run({"task": "token cap", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 5, "max_total_tokens": 100})
+    run2 = mgr2.start_run({
+        "task": "token cap", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 5, "max_total_tokens": 100,
+        "pre_approved_scope": {"tools": ["git_status_readonly"], "paths": []},
+    })
     assert run2["stop_reason"] == "token_bound"
     assert run2["steps_completed"] == 1
     assert len(prov2.posts) == 1
@@ -293,7 +299,10 @@ def test_doom_loop_catches_relabelled_repetition_and_pauses(tmp_path: Path) -> N
         {"model": "pool-a", "choices": [{"message": {"content": '{"tool":"read_file_excerpt","args":{"path":"missing.py","note":"third try","step_id":"c"}}'}}]},
     ])
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
-    run = mgr.start_run({"task": "read missing", "data_class": "general", "endpoint": "kilo-auto-free", "doom_loop_threshold": 3})
+    run = mgr.start_run({
+        "task": "read missing", "data_class": "general", "endpoint": "kilo-auto-free", "doom_loop_threshold": 3,
+        "pre_approved_scope": {"tools": ["read_file_excerpt"], "paths": []},
+    })
     assert run["status"] == "paused_doom_loop"
     assert run["doom_loop_triggered"] is True
     assert run["verdict"] == "unknown"

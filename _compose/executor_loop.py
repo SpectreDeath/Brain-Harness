@@ -526,7 +526,7 @@ def execute_declared_tool(
 
 
 def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
-    """Compute SHA-256 over declared input files (and symlink flags) of a named test suite."""
+    """Compute SHA-256 over declared suite test files AND imported local ``_compose/*.py`` helpers."""
     targets = NAMED_TEST_SUITES.get(suite_name)
     if not targets:
         return ""
@@ -534,12 +534,31 @@ def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
     root = workspace_root.resolve()
     h.update(json.dumps(list(targets)).encode("utf-8"))
     entries: list[tuple[str, str, str]] = []
+    helper_mods: set[str] = set()
+    _imp_re = re.compile(r"from\s+_compose\s+import\s+([A-Za-z0-9_,\s]+)|from\s+_compose\.([A-Za-z0-9_]+)\s+import")
+
+    def _scan_py(fpath: Path) -> None:
+        try:
+            txt = fpath.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return
+        for m in _imp_re.finditer(txt):
+            if m.group(2):
+                helper_mods.add(m.group(2))
+            elif m.group(1):
+                for tok in m.group(1).split(","):
+                    mod = tok.strip().split(" ")[0].strip()
+                    if mod:
+                        helper_mods.add(mod)
+
     for rel in targets:
         p = root / rel
         if p.is_symlink():
             entries.append((rel, "symlink", str(p.readlink() if hasattr(p, "readlink") else "")))
         elif p.is_file():
             entries.append((rel, "file", hashlib.sha256(p.read_bytes()).hexdigest()))
+            if p.suffix.lower() == ".py":
+                _scan_py(p)
         elif p.is_dir():
             for child in sorted(p.rglob("*")):
                 crel = child.relative_to(root).as_posix()
@@ -547,9 +566,18 @@ def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
                     entries.append((crel, "symlink", str(child.readlink() if hasattr(child, "readlink") else "")))
                 elif child.is_file():
                     entries.append((crel, "file", hashlib.sha256(child.read_bytes()).hexdigest()))
+                    if child.suffix.lower() == ".py":
+                        _scan_py(child)
         else:
             entries.append((rel, "missing", ""))
-    for row in sorted(entries):
+    for mod in sorted(helper_mods):
+        hp = root / "_compose" / f"{mod}.py"
+        hrel = f"_compose/{mod}.py"
+        if hp.is_symlink():
+            entries.append((hrel, "symlink", str(hp.readlink() if hasattr(hp, "readlink") else "")))
+        elif hp.is_file():
+            entries.append((hrel, "file", hashlib.sha256(hp.read_bytes()).hexdigest()))
+    for row in sorted(set(entries)):
         h.update(json.dumps(row).encode("utf-8"))
     return h.hexdigest()
 
@@ -802,6 +830,27 @@ class ExecutorManager:
 
         req_max_steps = _strict_pos_int(body.get("max_steps"), "max_steps", lo=1, hi=HARD_MAX_STEPS, default=DEFAULT_MAX_STEPS)
         max_steps = min(req_max_steps, int(agent_rec["steps"]))
+
+        # Item 0.3: resolve agent.model at run start through roster-bound validation (never silent override).
+        body_model = model_id.strip() if isinstance(model_id, str) else None
+        agent_model = agent_rec.get("model")
+        if agent_model is not None and body_model is not None and body_model != agent_model:
+            raise ComposeFailure("selection", f"model_id {body_model!r} conflicts with agent model {agent_model!r} (agent_model_conflict)", operation="executor_start")
+        resolved_model = agent_model if agent_model is not None else body_model
+        ep_dict = next((e for e in self.mc_service.registry["endpoints"] if e["label"] == endpoint.strip()), None)
+        if ep_dict is not None and agent_model is not None:
+            disc_cur = self.mc_service.store.models.get(ep_dict["label"])
+            disc_ids: set[str] | None = None
+            if disc_cur is not None:
+                fetched_cur = mr.parse_utc(disc_cur.get("fetched_at_utc"))
+                if fetched_cur is not None and 0 <= (self.clock() - fetched_cur).total_seconds() <= self.mc_service.registry["settings"]["models_cache_max_age_s"]:
+                    disc_ids = {m["id"] for m in disc_cur.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
+            ok_m, m_err = ar.validate_agent_model(agent_rec, ep_dict, discovered_ids=disc_ids)
+            if not ok_m:
+                raise ComposeFailure("selection", f"Agent model refused: {m_err}", operation="executor_start")
+
+        # Item 0.6: capture permission config state at RUN START (absent has its own marker digest).
+        run_cfg = pe.load_permission_config(self.workspace_root, config_path=self.permission_config_path)
         max_total_tokens = _strict_pos_int(
             body.get("max_total_tokens"), "max_total_tokens", lo=1, hi=HARD_MAX_TOTAL_TOKENS, default=DEFAULT_MAX_TOTAL_TOKENS
         )
@@ -853,7 +902,7 @@ class ExecutorManager:
             "agent_definition_digest": agent_rec["definition_digest"],
             "agent_record": agent_rec,
             "endpoint": endpoint.strip(),
-            "model_id": model_id.strip() if isinstance(model_id, str) else None,
+            "model_id": resolved_model,
             "use_history": use_history,
             "gateway_id": None,
             "status": "running",
@@ -883,7 +932,7 @@ class ExecutorManager:
             "doom_loop_triggered": False,
             "pending_approval": None,
             "permission_ledger": [],
-            "config_sha256": self.permission_config.get("config_sha256", ""),
+            "config_sha256": run_cfg.get("config_sha256", pe.ABSENT_CONFIG_DIGEST),
             "history_privacy": {
                 "total_turns": 0, "included_turns": 0, "excluded_privacy": 0,
                 "truncated": 0, "excluded_turns": 0, "truncation_reason": None, "reconciled": True,
@@ -959,6 +1008,39 @@ class ExecutorManager:
                 return self.get_run(run_id)
             prompt = _build_step_prompt(run)
             step_n = run["steps_completed"] + 1
+            ep_dict = next((e for e in self.mc_service.registry["endpoints"] if e["label"] == run["endpoint"]), None)
+            is_ext = bool(ep_dict.get("may_train")) if ep_dict else False
+            # Item 0.4: evaluate model_send BEFORE any provider POST (Plan/Ask deny = zero POSTs).
+            send_perm = self._evaluate_and_ledger(
+                run,
+                tool="model_send",
+                may_train=is_ext,
+                expected_config_sha256=run.get("config_sha256"),
+            )
+            if send_perm["decision"] == "deny":
+                run["steps"].append({
+                    "step_id": f"{run_id}-s{len(run['steps']) + 1}",
+                    "step_n": step_n,
+                    "at_utc": _utc_iso(self.clock()),
+                    "requested_model": run["model_id"],
+                    "actual_model": None,
+                    "actual_model_source": "absent",
+                    "gateway_id": run["gateway_id"],
+                    "endpoint": run["endpoint"],
+                    "prompt_tokens": 0,
+                    "output_tokens": 0,
+                    "wall_clock_s": 0.0,
+                    "tool": "model_send",
+                    "args_summary": {},
+                    "outcome": "blocked",
+                    "refusal_code": send_perm["reason_code"],
+                    "output_summary": f"model_send blocked by permission evaluator: {send_perm['reason_code']}",
+                })
+                run["status"] = "blocked"
+                run["stop_reason"] = send_perm["reason_code"]
+                run["refusal_code"] = send_perm["reason_code"]
+                run["verdict"] = "blocked"
+                return self.get_run(run_id)
             req_body = {
                 "request_id": f"{run_id}-s{step_n}-{uuid.uuid4().hex[:6]}",
                 "task_class": run["task_class"],
@@ -1059,20 +1141,69 @@ class ExecutorManager:
                 return self.get_run(run_id)
 
             calls = parsed["calls"]
-            # Check if every call is strictly read-only -> may execute in parallel.
+            # Check if every call is strictly read-only -> evaluate ALL first, then execute ONLY allowed calls in parallel.
             all_ro = all(
                 isinstance(c, dict) and isinstance(c.get("tool"), str) and c["tool"] in READ_ONLY_TOOLS
                 for c in calls
             )
             if all_ro and len(calls) > 1:
-                with ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
-                    futures = [
-                        (c, pool.submit(execute_declared_tool, self.workspace_root, c.get("tool"), c.get("args"), pytest_runner=self.pytest_runner))
-                        for c in calls
-                    ]
-                    results = [(c, f.result()) for c, f in futures]
-                for c, tr in results:
-                    self._record_tool_step(run, base_step, c, tr)
+                allowed_batch: list[dict[str, Any]] = []
+                for c in calls:
+                    tname = c["tool"]
+                    targs = c.get("args") if isinstance(c.get("args"), dict) else {}
+                    perm = self._evaluate_and_ledger(
+                        run,
+                        tool=tname,
+                        path=targs.get("path") if isinstance(targs.get("path"), str) else None,
+                        expected_config_sha256=run.get("config_sha256"),
+                    )
+                    if perm["decision"] == "deny":
+                        doom = self._record_tool_step(
+                            run, base_step, c,
+                            {"ok": False, "outcome": "blocked", "refusal_code": perm["reason_code"], "output": perm["reason_code"], "mutated": False},
+                        )
+                        if doom:
+                            return self.get_run(run_id)
+                    elif perm["decision"] == "ask":
+                        step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                        run["pending_approval"] = {
+                            "step_id": step_id,
+                            "tool": tname,
+                            "args": _redact_obj(targs),
+                            "raw_args": targs,
+                            "pre_sha256": None,
+                            "post_sha256": None,
+                            "diff": "",
+                            "permission_decision": perm,
+                            "config_sha256": perm.get("config_sha256"),
+                            "agent_definition_digest": run.get("agent_definition_digest"),
+                            "requested_at_utc": _utc_iso(self.clock()),
+                            "base_step": dict(base_step),
+                        }
+                        run["steps"].append({
+                            **base_step,
+                            "step_id": step_id,
+                            "tool": tname,
+                            "args_summary": _redact_obj(targs),
+                            "outcome": "paused_approval",
+                            "refusal_code": "human_approval_required",
+                            "output_summary": f"awaiting human approve/reject ({tname})",
+                        })
+                        run["status"] = "paused_approval"
+                        run["stop_reason"] = "human_approval_required"
+                        run["verdict"] = "partial" if run["mutations_applied"] > 0 else "unknown"
+                        return self.get_run(run_id)
+                    else:
+                        allowed_batch.append(c)
+                if allowed_batch:
+                    with ThreadPoolExecutor(max_workers=min(4, len(allowed_batch))) as pool:
+                        futures = [
+                            (c, pool.submit(execute_declared_tool, self.workspace_root, c.get("tool"), c.get("args"), pytest_runner=self.pytest_runner))
+                            for c in allowed_batch
+                        ]
+                        results = [(c, f.result()) for c, f in futures]
+                    for c, tr in results:
+                        self._record_tool_step(run, base_step, c, tr)
                 return self.get_run(run_id)
 
             # Mutating or mixed batch: serialize strictly one by one.
@@ -1101,7 +1232,7 @@ class ExecutorManager:
                     tool=tname,
                     path=targs.get("path") if isinstance(targs.get("path"), str) else None,
                     command=targs.get("suite") if tname == "run_named_test_suite" and isinstance(targs.get("suite"), str) else None,
-                    expected_config_sha256=run.get("config_sha256") if self.permission_config.get("status") == "loaded" else None,
+                    expected_config_sha256=run.get("config_sha256"),
                 )
                 if perm["decision"] == "deny":
                     doom = self._record_tool_step(
@@ -1113,7 +1244,7 @@ class ExecutorManager:
                     if doom:
                         return self.get_run(run_id)
                     continue
-                if tname in APPROVAL_REQUIRED_TOOLS and perm["decision"] == "ask":
+                if perm["decision"] == "ask":
                     if tname in EDIT_TOOLS:
                         # Prepare hash-bound proposal FIRST via edit_protocol (touches zero bytes on disk).
                         prop = _prepare_edit_tool(self.workspace_root, tname, targs, endpoint_label=run["endpoint"])
@@ -1134,10 +1265,12 @@ class ExecutorManager:
                             "diff": redact_secrets(prop.get("diff") or "")[:MAX_DIFF_CHARS],
                             "result_seal": prop.get("result_seal"),
                             "permission_decision": perm,
+                            "config_sha256": run.get("config_sha256"),
+                            "agent_definition_digest": run.get("agent_definition_digest"),
                             "requested_at_utc": _utc_iso(self.clock()),
                             "base_step": dict(base_step),
                         }
-                    else:
+                    elif tname == "run_named_test_suite":
                         # Named test suite approval binds suite name + target definition digest + workspace tree digest.
                         suite_name = str(targs.get("suite") or "").strip()
                         if suite_name not in NAMED_TEST_SUITES:
@@ -1165,6 +1298,25 @@ class ExecutorManager:
                             "post_sha256": suite_tree_digest,
                             "diff": "",
                             "permission_decision": perm,
+                            "config_sha256": run.get("config_sha256"),
+                            "agent_definition_digest": run.get("agent_definition_digest"),
+                            "requested_at_utc": _utc_iso(self.clock()),
+                            "base_step": dict(base_step),
+                        }
+                    else:
+                        # Read-only tool ask pauses for human approval (never executes under ask).
+                        step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                        run["pending_approval"] = {
+                            "step_id": step_id,
+                            "tool": tname,
+                            "args": _redact_obj(targs),
+                            "raw_args": targs,
+                            "pre_sha256": None,
+                            "post_sha256": None,
+                            "diff": "",
+                            "permission_decision": perm,
+                            "config_sha256": run.get("config_sha256"),
+                            "agent_definition_digest": run.get("agent_definition_digest"),
                             "requested_at_utc": _utc_iso(self.clock()),
                             "base_step": dict(base_step),
                         }
@@ -1265,32 +1417,45 @@ class ExecutorManager:
             base_step = pend["base_step"]
             proposal = pend.get("proposal")
 
-        if isinstance(proposal, dict):
-            applied = ep.apply_edit_proposal(
-                self.workspace_root,
-                proposal,
-                expected_pre_sha256=expected_pre_sha256 or pend.get("pre_sha256"),
-                expected_post_sha256=expected_post_sha256 or pend.get("post_sha256"),
-            )
-            tr = _edit_result_to_tool_out(applied)
-        elif tname == "run_named_test_suite":
-            suite_name = str(targs.get("suite") or "").strip()
-            expected_suite = pend.get("suite_name")
-            expected_digest = pend.get("suite_digest")
-            expected_tree_digest = pend.get("suite_tree_digest")
-            if suite_name != expected_suite or suite_name not in NAMED_TEST_SUITES:
-                tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_approval_mismatch", "output": "approval bound to a different suite", "mutated": False}
-            else:
-                cur_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
-                cur_tree_digest = compute_suite_tree_digest(self.workspace_root, suite_name)
-                if cur_digest != expected_digest:
-                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_definition_drifted", "output": "suite definition changed after approval", "mutated": False}
-                elif expected_tree_digest and cur_tree_digest != expected_tree_digest:
-                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_tree_drifted_approval_void", "output": "suite input files changed after approval; re-ask required", "mutated": False}
-                else:
-                    tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+        # Item 0.5 & 0.6: re-verify config digest (incl. absent<->present) and agent definition digest at approve time.
+        cur_cfg = pe.load_permission_config(self.workspace_root, config_path=self.permission_config_path)
+        exp_cfg_sha = pend.get("config_sha256")
+        if cur_cfg["status"] == "invalid":
+            tr = {"ok": False, "outcome": "blocked", "refusal_code": "invalid_permission_config", "output": "permission config invalid at approve time", "mutated": False}
+        elif exp_cfg_sha is not None and cur_cfg.get("config_sha256") != exp_cfg_sha:
+            tr = {"ok": False, "outcome": "blocked", "refusal_code": "config_changed_reask", "output": "permission config changed after pause; approval void, re-ask required", "mutated": False}
         else:
-            tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+            exp_agent_dig = pend.get("agent_definition_digest")
+            cur_agents = ar.load_agents(self.workspace_root)
+            cur_agent = cur_agents["agents"].get(run.get("agent", "code"))
+            if exp_agent_dig is not None and (cur_agent is None or cur_agent.get("definition_digest") != exp_agent_dig):
+                tr = {"ok": False, "outcome": "blocked", "refusal_code": "agent_definition_drifted", "output": "agent definition changed after pause; approval void", "mutated": False}
+            elif isinstance(proposal, dict):
+                applied = ep.apply_edit_proposal(
+                    self.workspace_root,
+                    proposal,
+                    expected_pre_sha256=expected_pre_sha256 or pend.get("pre_sha256"),
+                    expected_post_sha256=expected_post_sha256 or pend.get("post_sha256"),
+                )
+                tr = _edit_result_to_tool_out(applied)
+            elif tname == "run_named_test_suite":
+                suite_name = str(targs.get("suite") or "").strip()
+                expected_suite = pend.get("suite_name")
+                expected_digest = pend.get("suite_digest")
+                expected_tree_digest = pend.get("suite_tree_digest")
+                if suite_name != expected_suite or suite_name not in NAMED_TEST_SUITES:
+                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_approval_mismatch", "output": "approval bound to a different suite", "mutated": False}
+                else:
+                    cur_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
+                    cur_tree_digest = compute_suite_tree_digest(self.workspace_root, suite_name)
+                    if cur_digest != expected_digest:
+                        tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_definition_drifted", "output": "suite definition changed after approval", "mutated": False}
+                    elif expected_tree_digest and cur_tree_digest != expected_tree_digest:
+                        tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_tree_drifted_approval_void", "output": "suite input files changed after approval; re-ask required", "mutated": False}
+                    else:
+                        tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+            else:
+                tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         with self._lock:
             self._record_tool_step(run, base_step, {"tool": tname, "args": targs}, tr)
             if run["status"] == "paused_approval":

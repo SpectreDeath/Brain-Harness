@@ -33,6 +33,7 @@ from .record_binding_guard import guard_favourable_verdict
 
 SCHEMA = "compose_core.permission_evaluator/1"
 SEAL_PREFIX = "perm:"
+ABSENT_CONFIG_DIGEST = "absent:" + "0" * 56
 VALID_DECISIONS = frozenset({"allow", "ask", "deny"})
 VALID_VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
 KNOWN_RULE_KEYS = frozenset({"decision", "tool", "path_glob", "command_glob", "endpoint", "data_class", "scope_note"})
@@ -261,7 +262,7 @@ def load_permission_config(workspace_root: Path, *, config_path: Path | None = N
     """
     target = config_path if config_path is not None else (workspace_root / "executor_permissions.json")
     if not target.is_file():
-        return {"status": "absent", "rules": [], "config_sha256": compute_config_sha256([]), "errors": [], "sandbox": None, "headless": False, "auto_mode": False}
+        return {"status": "absent", "rules": [], "config_sha256": ABSENT_CONFIG_DIGEST, "errors": [], "sandbox": None, "headless": False, "auto_mode": False}
     try:
         raw = json.loads(target.read_text(encoding="utf-8"), parse_constant=lambda t: (_ for _ in ()).throw(ValueError(t)))
     except (OSError, UnicodeDecodeError, ValueError) as exc:
@@ -375,7 +376,7 @@ def evaluate_permission(
     if allow_hit is not None:
         return _make_decision("allow", "rule_allow", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=allow_hit, config_sha256=cfg_sha)
     if ask_hit is not None:
-        if headless and (tool in MUTATING_TOOLS or may_train):
+        if headless:
             return _make_decision("deny", "headless_cannot_ask", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=ask_hit, config_sha256=cfg_sha)
         return _make_decision("ask", "rule_ask", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=ask_hit, config_sha256=cfg_sha)
 
@@ -385,8 +386,8 @@ def evaluate_permission(
             return _make_decision("allow", "auto_mode_sandbox_verified", tool=tool, path=path, command=command, endpoint=endpoint, approver_surface="auto_sandbox", config_sha256=cfg_sha)
         return _make_decision("deny" if headless else "ask", "auto_mode_missing_sandbox_declaration", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
 
-    # No match = ask (deny in headless mode for mutating/external).
-    if headless and (tool in MUTATING_TOOLS or may_train):
+    # No match = ask (deny in headless mode).
+    if headless:
         return _make_decision("deny", "headless_no_match_deny", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
     return _make_decision("ask", "no_match_ask", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
 

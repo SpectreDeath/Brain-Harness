@@ -134,13 +134,19 @@ def test_executor_manager_prod_wiring_agent_caps_and_ledger(tmp_path: Path) -> N
     reg["source"] = "seed"
     svc = mc.ModelChatService(tmp_path, registry=reg, transport=_transport, gateway_runner=_gw, clock=lambda: NOW)
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW, permission_config_path=cfg)
-    # Requesting 20 steps on `ask` (cap 4) is mechanically capped at 4
-    run = mgr.start_run({"agent": "ask", "task": "read safe", "data_class": "general", "endpoint": "local-qwen-coder", "max_steps": 20})
+    # Requesting 20 steps on `debug` (cap 10) is mechanically capped at 10; use max_steps=4 to verify 4 allowed reads.
+    run = mgr.start_run({"agent": "debug", "task": "read safe", "data_class": "general", "endpoint": "local-qwen-coder", "max_steps": 4})
     assert run["bounds"]["max_steps"] == 4
-    assert run["agent"] == "ask"
+    assert run["agent"] == "debug"
     assert isinstance(run["agent_definition_digest"], str) and len(run["agent_definition_digest"]) == 64
-    assert len(run["permission_ledger"]) == 4
-    assert all(d["decision"] == "allow" for d in run["permission_ledger"])
+    read_decs = [d for d in run["permission_ledger"] if d["tool"] == "read_file_excerpt"]
+    assert len(read_decs) == 4
+    assert all(d["decision"] == "allow" for d in read_decs)
+
+    # Requesting 20 steps on `ask` (cap 4) is mechanically capped at 4 and model_send is denied.
+    run_ask = mgr.start_run({"agent": "ask", "task": "read safe", "data_class": "general", "endpoint": "local-qwen-coder", "max_steps": 20})
+    assert run_ask["bounds"]["max_steps"] == 4
+    assert run_ask["permission_ledger"][0]["decision"] == "deny"
 
     # Invalid/unparseable permission config fails closed (deny, never allow)
     cfg.write_text("{not valid json", encoding="utf-8")

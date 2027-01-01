@@ -53,7 +53,7 @@ _BUILT_IN_DECLS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "plan",
-        "description": "Read-only planning agent; edits, suite runs, and external sends denied.",
+        "description": "Read-only planning agent; edits, suite runs, and model_send denied under default rules (local/human-only analysis).",
         "mode": "primary",
         "model": None,
         "steps": 8,
@@ -72,7 +72,7 @@ _BUILT_IN_DECLS: tuple[dict[str, Any], ...] = (
     },
     {
         "name": "ask",
-        "description": "Read-only Q&A agent; edits, suite runs, and external sends denied.",
+        "description": "Read-only Q&A agent; edits, suite runs, and model_send denied under default rules (local/human-only analysis).",
         "mode": "primary",
         "model": None,
         "steps": 4,

@@ -715,12 +715,17 @@ class ModelChatService:
                 return None
             headers["Authorization"] = f"Bearer {key}"
         is_external = bool(ep.get("may_train")) or ep.get("kind") == "external_free"
+        extra_rules = decl.get("permission_rules") if isinstance(decl.get("permission_rules"), list) else None
+        if extra_rules is not None:
+            send_rules = extra_rules
+        else:
+            send_rules = [{"decision": "allow", "tool": "model_send", "data_class": "general"}] if is_external else [{"decision": "allow", "tool": "model_send"}]
         perm_dec = pe.evaluate_permission(
             tool="model_send",
             endpoint=ep["label"],
             may_train=is_external,
             data_class=decl["data_class"],
-            rules=[{"decision": "allow", "tool": "model_send", "data_class": "general"}] if is_external else [{"decision": "allow", "tool": "model_send"}],
+            rules=send_rules,
         )
         run["permission_decision"] = perm_dec
         if perm_dec["decision"] == "deny":
