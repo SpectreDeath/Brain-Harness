@@ -220,9 +220,10 @@ def test_derived_routing_and_send_surface_inventories() -> None:
 
     send_inv = si.build_send_surface_inventory(REPO_ROOT)
     assert send_inv["absence_claimable"] is False
+    assert "all_model_sends_gated" not in send_inv
     assert send_inv["raw_transport_bypasses"] == []
     assert send_inv["gate_defined_in"] == ["model_chat"]
-    assert send_inv["all_model_sends_gated"] is True
+    assert send_inv["all_model_post_sends_gated"] is True
 
 
 def test_dashboard_fixture_routes_labelled_and_http_send_ignores_body_rules(tmp_path: Path) -> None:

@@ -105,6 +105,8 @@ def test_send_inventory_guard_fails_on_ungated_post_or_raw_transport(tmp_path: P
     )
     (comp / "raw_sock.py").write_text("import urllib.request\n", encoding="utf-8")
     send_inv = si.build_send_surface_inventory(tmp_path)
-    assert send_inv["all_model_sends_gated"] is False
+    assert "all_model_sends_gated" not in send_inv
+    assert send_inv["all_model_post_sends_gated"] is False
+    assert send_inv["all_http_callers_gated"] is False
     assert "rogue_post" in send_inv["ungated_post_callers"]
     assert "raw_sock" in send_inv["raw_transport_bypasses"]

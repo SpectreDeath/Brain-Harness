@@ -31,7 +31,7 @@ AUDITED_MODULES: tuple[str, ...] = (
     "model_http",
 )
 
-_RAW_TRANSPORT_MODULES: frozenset[str] = frozenset({"http.client", "urllib.request", "urllib", "socket"})
+_RAW_TRANSPORT_MODULES: frozenset[str] = frozenset({"http.client", "urllib.request", "urllib", "socket", "requests", "httpx"})
 
 
 def _iter_compose_py(workspace_root: Path) -> list[Path]:
@@ -270,8 +270,10 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         for caller in sorted(set(ungated_http_callers))
     }
     return {
-        "schema": "compose_core.send_surface_inventory/3",
+        "schema": "compose_core.send_surface_inventory/4",
         "derivation": "ast_call_site_and_method_audit",
+        "scan_scope": "_compose/*.py_only",
+        "unscanned_scope": ["harness-*", "scripts", "external_processes"],
         "raw_transport_users": dict(sorted(raw_transport_users.items())),
         "raw_transport_bypasses": raw_bypasses,
         "gated_post_callers": sorted(set(gated_post_callers)),
@@ -281,7 +283,6 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         "gate_defined_in": sorted(set(gate_defined_in)),
         "all_model_post_sends_gated": all_post_gated,
         "all_http_callers_gated": all_http_gated,
-        "all_model_sends_gated": all_post_gated,
-        "claim_scope": "model_post_sends_only_excludes_get_discovery" if (all_post_gated and not all_http_gated) else "all_http",
+        "claim_scope": "compose_only_model_post_sends_excludes_get_discovery" if (all_post_gated and not all_http_gated) else "compose_only_all_http",
         "absence_claimable": False,
     }

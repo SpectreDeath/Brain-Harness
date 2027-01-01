@@ -43,7 +43,7 @@ _CRED_NAME_PAT = (
     r"(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|id[\-_]?token|"
     r"refresh[\-_]?token|bearer[\-_]?token|token|secret|client[\-_]?secret|"
     r"private[\-_]?key|signing[\-_]?key|encryption[\-_]?key|authorization|auth|"
-    r"set[\-_]?cookie|cookie|credentials?))"
+    r"set[\-_]?cookie|cookie|session[\-_]?(?:id|token|key|secret|cookie)|session|credentials?))"
 )
 _CRED_KEY_RE = re.compile(rf"^{_CRED_NAME_PAT}$", re.IGNORECASE)
 

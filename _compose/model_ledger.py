@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import threading
@@ -386,6 +387,17 @@ class ModelChatLedger:
                 "row_count": len(rows),
                 "header_migrated": migrated,
             }
+
+    def record_attempt(self, attempt_row: dict[str, Any]) -> dict[str, Any]:
+        """Append one per-POST attempt record to sibling ``.attempts.jsonl`` (never double-counts run CSV)."""
+        with self._lock:
+            path = self._ensure_path()
+            att_path = path.with_suffix(".attempts.jsonl")
+            att_path.parent.mkdir(parents=True, exist_ok=True)
+            line = json.dumps(attempt_row, sort_keys=True, ensure_ascii=False)
+            with att_path.open("a", encoding="utf-8", newline="\n") as fh:
+                fh.write(line + "\n")
+            return {"status": "recorded", "path": str(att_path)}
 
     def set_verdict(
         self,

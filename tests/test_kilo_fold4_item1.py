@@ -131,7 +131,9 @@ def test_send_inventory_claim_matches_ungated_http_callers() -> None:
     assert inv["all_http_callers_gated"] is False
     assert inv["all_model_post_sends_gated"] is True
     assert inv["ungated_http_scope"]["model_registry"] == "get_discovery_only"
-    assert inv["claim_scope"] == "model_post_sends_only_excludes_get_discovery"
+    assert inv["claim_scope"] == "compose_only_model_post_sends_excludes_get_discovery"
+    assert "all_model_sends_gated" not in inv
+    assert inv["scan_scope"] == "_compose/*.py_only"
 
 
 # ---- #5 Retry ledgering per POST proven ----
@@ -142,6 +144,10 @@ def test_retry_post_count_matches_ledger_rows_with_model_and_gateway(tmp_path: P
 
     class _Rec:
         def record(self, row: dict[str, Any]) -> dict[str, Any]:
+            recorded.append(copy.deepcopy(row))
+            return {"status": "recorded", "row": len(recorded)}
+
+        def record_attempt(self, row: dict[str, Any]) -> dict[str, Any]:
             recorded.append(copy.deepcopy(row))
             return {"status": "recorded", "row": len(recorded)}
 
@@ -183,10 +189,9 @@ def test_retry_post_count_matches_ledger_rows_with_model_and_gateway(tmp_path: P
     assert run["outcome"] == "completed"
     assert len(posts) == 2
     assert run["post_attempts_count"] == 2
-    # 1 retry post_attempt row + 1 final run row == 2 total rows matching 2 POSTs!
-    assert len(recorded) == len(posts)
-    retry_rows = [r for r in recorded if r.get("record_kind") == "post_attempt"]
-    assert len(retry_rows) == 1
-    assert retry_rows[0]["attempt_n"] == 2
-    assert retry_rows[0]["actual_model"] == "qwen3-coder-30b-a3b-Q4_K_M"
-    assert retry_rows[0]["gateway_id"] == run["gateway_id"]
+    # 2 per-POST post_attempt rows (first + retry) == len(posts); final run row reconciles count.
+    attempt_rows = [r for r in recorded if r.get("record_kind") == "post_attempt"]
+    assert len(attempt_rows) == len(posts) == 2
+    assert [r["attempt_n"] for r in attempt_rows] == [1, 2]
+    assert attempt_rows[1]["actual_model"] == "qwen3-coder-30b-a3b-Q4_K_M"
+    assert attempt_rows[1]["gateway_id"] == run["gateway_id"]
