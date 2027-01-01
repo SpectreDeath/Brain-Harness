@@ -61,8 +61,12 @@ MODEL_DEBIT_SCHEMA = "portal_core.model_completion_debit/1"
 ROUTING_SEAL_PREFIX = "mgrd:"
 
 VALID_TASK_CLASSES = frozenset({"plan", "execute", "check", "triage", "hard-reasoning"})
-VALID_ENDPOINT_KINDS = frozenset({"frontier", "executor", "local"})
-VALID_COST_CLASSES = frozenset({"cap_metered", "local_free"})
+VALID_ENDPOINT_KINDS = frozenset({"frontier", "executor", "local", "external_free"})
+VALID_COST_CLASSES = frozenset({"cap_metered", "local_free", "external_free"})
+# Kinds whose endpoints are remote https hosts (SSRF-checked identically).
+_REMOTE_KINDS = frozenset({"frontier", "executor", "external_free"})
+# Cost classes that may appear in a free endpoint's fallback chain (never paid/cap-metered).
+_FREE_COST_CLASSES = frozenset({"local_free", "external_free"})
 VALID_TRANSPORTS = frozenset({"openai_compatible_http", "loopback_http", "declared_api"})
 VALID_HEALTH_STATUSES = frozenset({"healthy", "degraded", "unreachable", "unknown"})
 VALID_SPEND_COVERAGE = frozenset({"complete", "partial", "unknown"})
@@ -127,6 +131,11 @@ _KNOWN_ENDPOINT_KEYS = frozenset({
     "claimed_model",
     "fingerprint_record",
     "notes",
+    # Declarative chat-bench metadata (inert data; the gateway never reads env or calls out).
+    "model_id",
+    "api_key_env",
+    "allowed_hosts",
+    "privacy_label",
 })
 _KNOWN_BOUND_KEYS = frozenset({
     "max_tokens",
@@ -321,7 +330,7 @@ def _validate_endpoint_url(raw_url: Any, kind: str) -> str:
         is_local = (host_raw in _LOOPBACK_HOSTNAMES) or (ip_obj is not None and ip_obj.is_loopback)
         if not is_local:
             raise TargetFailure("policy", f"Local model endpoint must use loopback host/IP, got {host_raw!r}", operation="model_gateway")
-    elif kind in ("frontier", "executor"):
+    elif kind in _REMOTE_KINDS:
         if scheme != "https":
             raise TargetFailure("policy", f"Remote {kind} endpoint must use https, got {scheme!r}", operation="model_gateway")
         if host_raw in _LOOPBACK_HOSTNAMES:
@@ -378,6 +387,8 @@ def _validate_endpoint_entry(raw: Any, idx: int, unknown_keys: list[str]) -> dic
     url = _validate_endpoint_url(raw.get("endpoint_url"), kind)
     if cost_class == "local_free" and kind != "local":
         raise TargetFailure("policy", "cost_class='local_free' is only permitted for loopback local endpoints", operation="model_gateway")
+    if (cost_class == "external_free") != (kind == "external_free"):
+        raise TargetFailure("policy", "kind='external_free' and cost_class='external_free' must be declared together", operation="model_gateway")
 
     runtime = str(raw.get("runtime") or "").strip().lower()
     raw_lc = str(raw.get("loop_control") or ("startup_bound" if kind == "local" else "fixed")).strip().lower()
@@ -1166,11 +1177,11 @@ def _route_single_request(
     if chosen_ep is None or chosen_applied_bounds is None:
         return _refuse(all_rejection_codes or ["no_eligible_endpoint"])
 
-    if chosen_ep["cost_class"] == "local_free":
+    if chosen_ep["cost_class"] in _FREE_COST_CLASSES:
         debit_body = {
             "debit_allowed": True,
             "receipt_digest": receipt_digest,
-            "cost_class": "local_free",
+            "cost_class": chosen_ep["cost_class"],
             "cap_pct_debit": 0.0,
             "tokens_debit": req_tokens,
             "loops_debit": int(chosen_applied_bounds["loop_count"]),
@@ -1385,6 +1396,19 @@ def evaluate_model_gateway(
             raise TargetFailure("conflict", f"Duplicate endpoint label rejected: {ep['label']!r}", operation="model_gateway")
         endpoints.append(ep)
         endpoints_by_label[ep["label"]] = ep
+
+    # A free endpoint may never fall back to a paid (cap_metered/unknown) endpoint: silent billing is refused.
+    for ep in endpoints:
+        if ep["kind"] != "external_free":
+            continue
+        for fb_label in ep["fallbacks"]:
+            fb_ep = endpoints_by_label.get(fb_label)
+            if fb_ep is not None and fb_ep["cost_class"] not in _FREE_COST_CLASSES:
+                raise TargetFailure(
+                    "policy",
+                    f"external_free endpoint {ep['label']!r} names non-free fallback {fb_label!r} (paid fallback refused)",
+                    operation="model_gateway",
+                )
 
     fingerprint_views, fingerprint_verdicts, fingerprint_enforcement, fingerprint_declared = _resolve_endpoint_fingerprints(
         manifest, endpoints_by_label, as_of_dt
@@ -1728,6 +1752,12 @@ def verify_routing_decision(
             cap_d = debit.get("cap_pct_debit")
             if not _is_strict_number(cap_d) or float(cap_d) != 0.0:
                 raise TargetFailure("integrity", "Inconsistent decision: local_free route must have 0.0 cap_pct_debit", operation="verify_routing_decision")
+        elif dec.get("cost_class") == "external_free":
+            if dec.get("endpoint_kind") != "external_free":
+                raise TargetFailure("integrity", "Inconsistent decision: external_free cost_class requires endpoint_kind='external_free'", operation="verify_routing_decision")
+            cap_d = debit.get("cap_pct_debit")
+            if not _is_strict_number(cap_d) or float(cap_d) != 0.0:
+                raise TargetFailure("integrity", "Inconsistent decision: external_free route must have 0.0 cap_pct_debit", operation="verify_routing_decision")
         else:
             raise TargetFailure("integrity", f"Invalid cost_class on routed decision: {dec.get('cost_class')!r}", operation="verify_routing_decision")
     elif dec.get("decision") == "refused":
