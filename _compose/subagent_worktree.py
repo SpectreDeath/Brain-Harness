@@ -82,6 +82,22 @@ def make_subagent_receipt(
     return rec
 
 
+_LOCAL_DECL = {"kind": "local", "transport": "loopback_http", "may_train": False}
+
+
+def _is_external_ep(may_train: bool, endpoint_record: dict[str, Any] | None) -> bool:
+    """Locality from declared endpoint registry/kind (NEVER label prefix); unknown = external."""
+    if may_train:
+        return True
+    if isinstance(endpoint_record, dict):
+        return not (
+            endpoint_record.get("kind") == "local"
+            and endpoint_record.get("transport") == "loopback_http"
+            and endpoint_record.get("may_train") is False
+        )
+    return True
+
+
 def validate_delegation(
     *,
     agent_name: str,
@@ -89,6 +105,7 @@ def validate_delegation(
     depth: int,
     active_count: int,
     endpoint: str,
+    endpoint_record: dict[str, Any] | None = None,
     may_train: bool = False,
     data_class: str = "general",
     parent_rules: list[dict[str, Any]] | None = None,
@@ -103,8 +120,7 @@ def validate_delegation(
     ok_inv, inv_err = ar.validate_agent_invocation(ag, invoke_as="subagent")
     if not ok_inv or ag is None:
         return {"ok": False, "verdict": "blocked", "reason": inv_err, "absence_claimable": False}
-    is_ext = may_train or not (endpoint or "").strip().lower().startswith("local")
-    if data_class != "general" and is_ext:
+    if data_class != "general" and _is_external_ep(may_train, endpoint_record):
         return {"ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "absence_claimable": False}
 
     # Permission intersection: parent ∩ agent ∩ session (deny wins).
@@ -136,11 +152,17 @@ def verify_subagent_result(
     parent_claimed_verdict: str,
     receipt: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Bind parent claim strictly to a valid, task-matching child receipt."""
+    """Bind parent claim strictly to a valid, task-matching child receipt (closed-set type validation)."""
     if not isinstance(receipt, dict):
         return {"ok": False, "verdict": "unknown", "reason": "missing_subagent_receipt", "absence_claimable": False}
     if receipt.get("absence_claimable") is not False:
         return {"ok": False, "verdict": "blocked", "reason": "absence_claimable_must_be_false", "absence_claimable": False}
+    for int_f in ("steps", "tool_calls", "ledger_row_count"):
+        val = receipt.get(int_f)
+        if type(val) is not int or val < 0:
+            return {"ok": False, "verdict": "blocked", "reason": f"invalid_receipt_field:{int_f}", "absence_claimable": False}
+    if receipt.get("verdict") not in ("complete", "partial", "unknown", "blocked"):
+        return {"ok": False, "verdict": "blocked", "reason": "invalid_receipt_verdict", "absence_claimable": False}
     if receipt.get("receipt_seal") != compute_receipt_seal(receipt):
         return {"ok": False, "verdict": "blocked", "reason": "receipt_seal_mismatch", "absence_claimable": False}
     if receipt.get("task_id") != task_id:
@@ -164,16 +186,40 @@ def verify_subagent_result(
 
 
 def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str, Any]]) -> dict[str, Any]:
-    """Honest denominator for parallel subagent batch results."""
-    returned_ids = {str(r.get("task_id")) for r in results if isinstance(r, dict) and r.get("task_id")}
+    """Honest denominator for parallel subagent batch results (names missing, extra, and duplicate tasks)."""
     declared_set = set(tasks_declared)
-    missing = sorted(declared_set - returned_ids)
-    verdict = "complete" if (declared_set and not missing and all(r.get("verdict") == "complete" for r in results)) else ("partial" if returned_ids else "unknown")
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    extras: list[str] = []
+    returned_valid: set[str] = set()
+    for r in results:
+        if not isinstance(r, dict) or not isinstance(r.get("task_id"), str) or not r["task_id"].strip():
+            continue
+        tid = r["task_id"].strip()
+        if tid in seen:
+            duplicates.append(tid)
+            continue
+        seen.add(tid)
+        if tid not in declared_set:
+            extras.append(tid)
+        else:
+            returned_valid.add(tid)
+    missing = sorted(declared_set - returned_valid)
+    all_complete = (
+        bool(declared_set)
+        and not missing
+        and not duplicates
+        and not extras
+        and all(r.get("verdict") == "complete" for r in results if isinstance(r, dict) and r.get("task_id") in returned_valid)
+    )
+    verdict = "complete" if all_complete else ("partial" if returned_valid else "unknown")
     return {
         "schema": SCHEMA,
         "tasks_declared": len(declared_set),
-        "tasks_returned": len(declared_set & returned_ids),
+        "tasks_returned": len(returned_valid),
         "missing_tasks": missing,
+        "extra_tasks": sorted(set(extras)),
+        "duplicate_tasks": sorted(set(duplicates)),
         "verdict": verdict,
         "absence_claimable": False,
     }
@@ -182,20 +228,22 @@ def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str
 def validate_worktree_path(base_dir: Path, rel_path: Any) -> tuple[Path | None, str | None]:
     if not isinstance(rel_path, str) or not rel_path.strip():
         return None, "invalid_worktree_path"
-    raw = rel_path.strip()
+    raw = rel_path.strip().replace("\\", "/")
     p = Path(raw)
-    if p.is_absolute() or ".." in p.parts:
+    if p.is_absolute() or raw.startswith("/") or ".." in p.parts:
         return None, "worktree_path_traversal_blocked"
     if ".git" in [part.rstrip(" .").lower() for part in p.parts]:
         return None, "worktree_git_dir_blocked"
     if is_secret_file_path(p, block_git_dir=True):
         return None, "worktree_secret_path_blocked"
     root = base_dir.resolve()
-    target = root / p
-    if target.is_symlink():
-        return None, "worktree_symlink_blocked"
+    cur = root
+    for part in p.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return None, "worktree_symlink_blocked"
     try:
-        resolved = target.resolve(strict=False)
+        resolved = (root / p).resolve(strict=False)
         resolved.relative_to(root)
     except ValueError:
         return None, "worktree_outside_base_dir"
@@ -203,13 +251,14 @@ def validate_worktree_path(base_dir: Path, rel_path: Any) -> tuple[Path | None, 
 
 
 def check_worktree_isolation(assignments: dict[str, str]) -> dict[str, Any]:
-    """Refuse if two subagents are assigned the same resolved worktree path."""
-    seen: dict[str, str] = {}
+    """Refuse if two subagents target the same OR nested parent/child worktree path."""
+    resolved_list: list[tuple[str, Path]] = []
     for sub_id, wt_path in sorted(assignments.items()):
-        norm = str(Path(wt_path).resolve()).lower()
-        if norm in seen:
-            return {"ok": False, "verdict": "blocked", "reason": "shared_tree_write_refused", "conflict": [seen[norm], sub_id], "absence_claimable": False}
-        seen[norm] = sub_id
+        cur = Path(wt_path).resolve()
+        for prev_id, prev_p in resolved_list:
+            if cur == prev_p or cur.is_relative_to(prev_p) or prev_p.is_relative_to(cur):
+                return {"ok": False, "verdict": "blocked", "reason": "shared_tree_write_refused", "conflict": [prev_id, sub_id], "absence_claimable": False}
+        resolved_list.append((sub_id, cur))
     return {"ok": True, "verdict": "complete", "reason": None, "absence_claimable": False}
 
 
@@ -220,11 +269,14 @@ def check_worktree_apply(
     expected_diff_sha256: str,
     current_diff_text: str,
 ) -> dict[str, Any]:
+    if not expected_head_sha or not current_head_sha or not expected_diff_sha256 or not current_diff_text:
+        return {"ok": False, "verdict": "unknown", "reason": "empty_head_or_diff", "absence_claimable": False}
+    # Bind digest to UNFILTERED diff so secret-only drift cannot hide!
+    raw_diff_sha = _sha256_text(current_diff_text)
     filtered = filter_secret_diff_hunks(current_diff_text)
-    cur_diff_sha = _sha256_text(filtered)
-    if expected_head_sha != current_head_sha or expected_diff_sha256 != cur_diff_sha:
+    if expected_head_sha != current_head_sha or expected_diff_sha256 != raw_diff_sha:
         return {"ok": False, "verdict": "blocked", "reason": "worktree_drift_refused", "absence_claimable": False}
-    return {"ok": True, "verdict": "complete", "reason": None, "diff_sha256": cur_diff_sha, "diff_preview": filtered[:4000], "absence_claimable": False}
+    return {"ok": True, "verdict": "complete", "reason": None, "diff_sha256": raw_diff_sha, "diff_preview": filtered[:4000], "absence_claimable": False}
 
 
 def check_worktree_discard(

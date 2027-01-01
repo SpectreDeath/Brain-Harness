@@ -28,7 +28,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .path_guards import is_agent_definition_path, is_permission_config_path, is_secret_file_path
+from .path_guards import is_agent_definition_path, is_command_definition_path, is_permission_config_path, is_secret_file_path
 from .record_binding_guard import guard_favourable_verdict
 
 SCHEMA = "compose_core.permission_evaluator/1"
@@ -347,6 +347,8 @@ def evaluate_permission(
             return _make_decision("deny", "permission_config_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
         if is_agent_definition_path(p_obj):
             return _make_decision("deny", "agent_definition_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+        if is_command_definition_path(p_obj):
+            return _make_decision("deny", "command_definition_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
         if is_secret_file_path(p_obj, block_git_dir=True):
             return _make_decision("deny", "secret_or_git_path_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
 

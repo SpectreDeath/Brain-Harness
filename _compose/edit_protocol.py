@@ -37,7 +37,7 @@ import re
 from typing import Any
 
 from .io_guard import ComposeFailure, assert_confined_path
-from .path_guards import is_agent_definition_path, is_permission_config_path, is_secret_file_path
+from .path_guards import is_agent_definition_path, is_command_definition_path, is_permission_config_path, is_secret_file_path
 
 SCHEMA = "compose_core.edit_protocol/1"
 VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
@@ -87,6 +87,8 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
         return None, "permission_config_write_blocked"
     if is_agent_definition_path(p):
         return None, "agent_definition_write_blocked"
+    if is_command_definition_path(p):
+        return None, "command_definition_write_blocked"
     if is_secret_file_path(p, block_git_dir=True):
         return None, "secret_file_blocked"
     if _SHELL_BYPASS_RX.search(raw):
@@ -107,6 +109,8 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
         return None, "permission_config_write_blocked"
     if is_agent_definition_path(resolved.relative_to(root)):
         return None, "agent_definition_write_blocked"
+    if is_command_definition_path(resolved.relative_to(root)):
+        return None, "command_definition_write_blocked"
     if is_secret_file_path(resolved.relative_to(root), block_git_dir=True):
         return None, "secret_file_blocked"
     try:
@@ -493,28 +497,33 @@ def prepare_full_function_edit(
 
 
 def is_patch_envelope_unlocked(ledger_rows: list[dict[str, Any]], endpoint_label: str) -> dict[str, Any]:
-    """Derive patch-envelope unlock strictly from DISTINCT qualifying ledger runs with a real ``run_id``."""
+    """Derive patch-envelope unlock strictly from DISTINCT canonicalized ``run_id``s (never malformed rows)."""
     if not isinstance(endpoint_label, str) or not endpoint_label.strip():
         return {"unlocked": False, "reason": "endpoint_missing", "diff_passes": 0, "required": PATCH_UNLOCK_MIN_PASSES}
     lbl = endpoint_label.strip()
     pass_run_ids: set[str] = set()
     fail_run_ids: set[str] = set()
-    skipped_no_run_id = 0
+    skipped_malformed = 0
     for r in ledger_rows:
         if not isinstance(r, dict):
+            skipped_malformed += 1
             continue
-        if (r.get("called_endpoint") or "").strip() != lbl:
+        ce, tc, oc, pv = r.get("called_endpoint"), r.get("task_class"), r.get("outcome"), r.get("pass")
+        if not all(isinstance(v, str) for v in (ce, tc, oc, pv)):
+            skipped_malformed += 1
             continue
-        if (r.get("task_class") or "").strip().lower() != "diff-edit":
+        if ce.strip() != lbl:
+            continue
+        if tc.strip().lower() != "diff-edit":
             continue
         raw_rid = r.get("run_id")
         if not isinstance(raw_rid, str) or not raw_rid.strip():
-            skipped_no_run_id += 1
+            skipped_malformed += 1
             continue
-        rid = raw_rid.strip()
-        if (r.get("outcome") or "").strip().lower() == "completed" and (r.get("pass") or "").strip().lower() == "true":
+        rid = raw_rid.strip().lower()
+        if oc.strip().lower() == "completed" and pv.strip().lower() == "true":
             pass_run_ids.add(rid)
-        elif (r.get("pass") or "").strip().lower() == "false" or (r.get("refusal_code") or "").strip() == "patch_context_mismatch":
+        elif pv.strip().lower() == "false" or (isinstance(r.get("refusal_code"), str) and r["refusal_code"].strip() == "patch_context_mismatch"):
             fail_run_ids.add(rid)
     passes = len(pass_run_ids)
     failures = len(fail_run_ids)
@@ -524,7 +533,7 @@ def is_patch_envelope_unlocked(ledger_rows: list[dict[str, Any]], endpoint_label
         "reason": "ledger_verified" if unlocked else ("context_failures_present" if failures > 0 else "insufficient_ledger_proof"),
         "diff_passes": passes,
         "diff_failures": failures,
-        "skipped_no_run_id": skipped_no_run_id,
+        "skipped_no_run_id": skipped_malformed,
         "required": PATCH_UNLOCK_MIN_PASSES,
     }
 

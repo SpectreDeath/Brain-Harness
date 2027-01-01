@@ -27,13 +27,23 @@ PERMISSION_CONFIG_BASENAMES: frozenset[str] = frozenset({
 })
 AGENT_DIRS: frozenset[str] = frozenset({".agents", "agents"})
 _BENIGN_DOC_SUFFIX_RE = re.compile(r"^[a-z0-9][a-z0-9._\-]*-(?:guide|docs|doc|reference|overview)\.md$", re.IGNORECASE)
+COMMAND_DIRS: frozenset[str] = frozenset({"commands", ".commands"})
 _SECRET_STEM_RE = re.compile(
     r"(?:credentials?|secrets?|tokens?|passwords?|passwd|api[\s._\-]?keys?|private[\s._\-]?keys?|"
     r"id_(?:rsa|ed25519|ecdsa|dsa)|\.env(?:rc)?\b|\.netrc\b|\.npmrc\b|\.pypirc\b|"
-    r"service[\s._\-]?account|auth\.(?:json|ya?ml|toml|ini|cfg)\b|session(?:[\s._\-]?id|s)?\b|cookie(?:s|[\s._\-]?jar)?\b|oauth|"
+    r"service[\s._\-]?account|auth\.(?:json|ya?ml|toml|ini|cfg|txt|xml|env)\b|session(?:[\s._\-]?id|s)?\b|cookie(?:s|[\s._\-]?jar)?\b|oauth|"
     r"\.(?:pem|key|p12|pfx|jks|keystore)(?:\.|$))",
     re.IGNORECASE,
 )
+
+
+def is_command_definition_path(rel_or_abs: Path) -> bool:
+    """True when ``rel_or_abs`` points to a slash-command definition Markdown file (human-writable only)."""
+    norm_parts = [p.rstrip(" .").lower() for p in rel_or_abs.parts if p and p not in (".", "/", "\\")]
+    if not norm_parts:
+        return False
+    base = norm_parts[-1]
+    return base.endswith(".md") and len(norm_parts) >= 2 and norm_parts[-2] in COMMAND_DIRS
 
 
 def _unquote_diff_path(raw: str) -> str:
@@ -57,7 +67,7 @@ def filter_secret_diff_hunks(diff_text: str) -> str:
     if "diff --git " in diff_text:
         chunks = re.split(r"(?m)(?=^diff --git )", diff_text)
         hdr_re = re.compile(r'^diff --git ("?(?:a/)?.+?"?) ("?(?:b/)?.+?"?)$', re.MULTILINE)
-        ren_re = re.compile(r"^rename (?:from|to) (.+?)$", re.MULTILINE)
+        ren_re = re.compile(r"^(?:rename|copy) (?:from|to) (.+?)$", re.MULTILINE)
         out: list[str] = []
         matched_any = False
         for chunk in chunks:

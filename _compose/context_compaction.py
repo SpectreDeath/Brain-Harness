@@ -100,6 +100,16 @@ def check_compaction_threshold(
     }
 
 
+def _exact_id_bound(text: str, bound_record_ids: set[str] | None) -> bool:
+    """Exact token match for non-empty bound record ids (empty/substring never binds)."""
+    if not bound_record_ids:
+        return False
+    valid_ids = [rid.strip() for rid in bound_record_ids if isinstance(rid, str) and rid.strip()]
+    if not valid_ids:
+        return False
+    return any(re.search(rf"(?<![A-Za-z0-9._\-]){re.escape(rid)}(?![A-Za-z0-9._\-])", text) for rid in valid_ids)
+
+
 def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None = None) -> tuple[bool, dict[str, Any], list[str], list[str], int]:
     """Validate all 5 required summary sections, redact secrets, and mark unbound sections unverified."""
     if not isinstance(summary, dict):
@@ -118,9 +128,8 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             red, n = _redact_text(val)
             redactions += n
             clean[sec] = red
-            if red.strip():
-                if not bound_record_ids or not any(rid in red for rid in bound_record_ids):
-                    unverified_sections.append(sec)
+            if red.strip() and not _exact_id_bound(red, bound_record_ids):
+                unverified_sections.append(sec)
         elif isinstance(val, list) and all(isinstance(item, str) for item in val):
             red_list: list[str] = []
             for item in val:
@@ -128,9 +137,8 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
                 redactions += n
                 red_list.append(red)
             clean[sec] = red_list
-            if red_list:
-                if not bound_record_ids or not any(any(rid in item for rid in bound_record_ids) for item in red_list):
-                    unverified_sections.append(sec)
+            if red_list and not all(_exact_id_bound(item, bound_record_ids) for item in red_list if item.strip()):
+                unverified_sections.append(sec)
         else:
             return False, {}, [f"invalid_section_type:{sec}"], [], 0
     return True, clean, [], unverified_sections, redactions
@@ -150,13 +158,18 @@ def _split_tail_preserving_pairs(turns: list[dict[str, Any]], keep_tail: int) ->
     return turns[:cut], turns[cut:]
 
 
-def _is_external_endpoint(endpoint: str, may_train: bool) -> bool:
+def _is_external_endpoint(endpoint: str, may_train: bool, endpoint_record: dict[str, Any] | None = None) -> bool:
+    """Determine locality from declared endpoint registry/kind (NEVER label prefix); unknown = external."""
     if may_train:
         return True
-    low = (endpoint or "").strip().lower()
-    if not low:
-        return True
-    return not low.startswith("local")
+    if isinstance(endpoint_record, dict):
+        return not (
+            endpoint_record.get("kind") == "local"
+            and endpoint_record.get("transport") == "loopback_http"
+            and endpoint_record.get("may_train") is False
+        )
+    # Without a declared registry record, fail closed: treat as external.
+    return True
 
 
 def compact_history(
@@ -165,6 +178,7 @@ def compact_history(
     summary_payload: dict[str, Any] | None = None,
     keep_tail: int = DEFAULT_KEEP_TAIL,
     endpoint: str = "local-qwen-coder",
+    endpoint_record: dict[str, Any] | None = None,
     may_train: bool = False,
     data_class: str = "general",
     permission_rules: list[dict[str, Any]] | None = None,
@@ -184,8 +198,8 @@ def compact_history(
         if not isinstance(t, dict) or not isinstance(t.get("role"), str) or not isinstance(t.get("content", ""), str):
             return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "malformed_turn", "kept_uncompacted": True, "absence_claimable": False}
 
-    # Investigation-class history compacts local-only or refuses on EVERY external endpoint (may-train or not).
-    is_ext = _is_external_endpoint(endpoint, may_train)
+    # Investigation-class history compacts local-only or refuses on EVERY external endpoint (never label prefix).
+    is_ext = _is_external_endpoint(endpoint, may_train, endpoint_record)
     if data_class != "general" and is_ext:
         res_inv: dict[str, Any] = {
             "schema": SCHEMA,
