@@ -1,6 +1,8 @@
-"""Derived routing and send-surface inventories (AST-generated from code, both directions).
+"""Derived routing and send-surface inventories (AST call-site audit, both directions).
 
-Stdlib only. Never hand-maintained lists that can drift from code.
+Stdlib only. Never counts an unused import as a live caller, never maps routes by
+substring matching, and never declares ``all_model_sends_gated: true`` from import
+shape alone.
 """
 
 from __future__ import annotations
@@ -9,14 +11,12 @@ import ast
 from pathlib import Path
 from typing import Any
 
-# Surfaces explicitly evaluated in Kilo completion fold-2 Item 0.
 TRACKED_SURFACES: tuple[str, ...] = (
     "context_compaction",
     "subagent_worktree",
     "session_protocol",
 )
 
-# All kilo companion modules audited for production callers.
 AUDITED_MODULES: tuple[str, ...] = (
     "edit_protocol",
     "permission_evaluator",
@@ -31,9 +31,13 @@ AUDITED_MODULES: tuple[str, ...] = (
     "model_http",
 )
 
+_RAW_TRANSPORT_MODULES: frozenset[str] = frozenset({"http.client", "urllib.request", "urllib", "socket"})
+
 
 def _iter_compose_py(workspace_root: Path) -> list[Path]:
     compose_dir = workspace_root / "_compose"
+    if not compose_dir.is_dir():
+        return []
     return sorted(p for p in compose_dir.glob("*.py") if p.is_file() and not p.name.startswith("__"))
 
 
@@ -44,22 +48,61 @@ def _parse_module(path: Path) -> ast.Module | None:
         return None
 
 
-def _imported_compose_modules(tree: ast.Module) -> set[str]:
-    mods: set[str] = set()
+def _build_alias_maps(tree: ast.Module) -> tuple[dict[str, str], dict[str, tuple[str, str]]]:
+    """Return ``(module_aliases, symbol_aliases)`` mapping local alias -> target compose module."""
+    mod_aliases: dict[str, str] = {}
+    sym_aliases: dict[str, tuple[str, str]] = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom):
+            if node.level == 1 and not node.module:
+                for alias in node.names:
+                    if alias.name == "*":
+                        continue
+                    local = alias.asname or alias.name
+                    mod_aliases[local] = alias.name
+                continue
+            mod = ""
             if node.level == 1 and node.module:
-                mods.add(node.module.split(".")[0])
+                mod = node.module.split(".")[0]
             elif node.module and node.module.startswith("_compose."):
-                mods.add(node.module.split(".")[1])
+                mod = node.module.split(".")[1]
+            if mod:
+                for alias in node.names:
+                    local = alias.asname or alias.name
+                    if alias.name == "*":
+                        continue
+                    sym_aliases[local] = (mod, alias.name)
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name.startswith("_compose."):
-                    mods.add(alias.name.split(".")[1])
-    return mods
+                    target_mod = alias.name.split(".")[1]
+                    local = alias.asname or target_mod
+                    mod_aliases[local] = target_mod
+    return mod_aliases, sym_aliases
 
 
-def _extract_dashboard_routes(dashboard_path: Path) -> dict[str, list[dict[str, Any]]]:
+def _called_compose_targets(node: ast.AST, mod_aliases: dict[str, str], sym_aliases: dict[str, tuple[str, str]]) -> set[tuple[str, str]]:
+    """Return set of ``(module_name, symbol_name)`` actually invoked via ``ast.Call`` inside ``node``."""
+    called: set[tuple[str, str]] = set()
+    for sub in ast.walk(node):
+        if not isinstance(sub, ast.Call):
+            continue
+        fn = sub.func
+        if isinstance(fn, ast.Name) and fn.id in sym_aliases:
+            called.add(sym_aliases[fn.id])
+        elif isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Name):
+            if fn.value.id in mod_aliases:
+                called.add((mod_aliases[fn.value.id], fn.attr))
+            elif fn.value.id in sym_aliases:
+                called.add((sym_aliases[fn.value.id][0], f"{sym_aliases[fn.value.id][1]}.{fn.attr}"))
+    return called
+
+
+def _extract_dashboard_routes(
+    dashboard_path: Path,
+    mod_aliases: dict[str, str],
+    sym_aliases: dict[str, tuple[str, str]],
+) -> dict[str, list[dict[str, Any]]]:
     tree = _parse_module(dashboard_path)
     out: dict[str, list[dict[str, Any]]] = {"GET": [], "POST": []}
     if tree is None:
@@ -79,11 +122,13 @@ def _extract_dashboard_routes(dashboard_path: Path) -> dict[str, list[dict[str, 
                     if isinstance(k_node, ast.Constant) and isinstance(k_node.value, str):
                         route = k_node.value
                         is_fixture = route.endswith("-fixture") or route.endswith("/fixture")
+                        targets = sorted({m for m, _s in _called_compose_targets(v_node, mod_aliases, sym_aliases)})
                         out[method].append(
                             {
                                 "route": route,
                                 "method": method,
                                 "fixture_only": is_fixture,
+                                "called_modules": targets,
                                 "handler_src": ast.unparse(v_node) if hasattr(ast, "unparse") else "",
                             }
                         )
@@ -91,57 +136,79 @@ def _extract_dashboard_routes(dashboard_path: Path) -> dict[str, list[dict[str, 
 
 
 def build_routing_inventory(workspace_root: str | Path) -> dict[str, Any]:
-    """Generate bidirectional routing/caller inventory from ``_compose/*.py`` ASTs."""
+    """Generate bidirectional routing/caller inventory from actual ``ast.Call`` sites."""
     root = Path(workspace_root).resolve()
     files = _iter_compose_py(root)
-    imports_by_module: dict[str, set[str]] = {}
+    call_callers_of: dict[str, list[str]] = {m: [] for m in AUDITED_MODULES}
+    import_only_of: dict[str, list[str]] = {m: [] for m in AUDITED_MODULES}
+    dash_mod_aliases: dict[str, str] = {}
+    dash_sym_aliases: dict[str, tuple[str, str]] = {}
+
     for f in files:
         tree = _parse_module(f)
         if tree is None:
             continue
-        imports_by_module[f.stem] = _imported_compose_modules(tree)
+        stem = f.stem
+        mod_a, sym_a = _build_alias_maps(tree)
+        if stem == "dashboard":
+            dash_mod_aliases, dash_sym_aliases = mod_a, sym_a
+        imported = set(mod_a.values()) | {m for m, _s in sym_a.values()}
+        called = {m for m, _s in _called_compose_targets(tree, mod_a, sym_a)}
+        for dep in imported:
+            if dep in call_callers_of and dep != stem:
+                if dep in called:
+                    call_callers_of[dep].append(stem)
+                else:
+                    import_only_of[dep].append(stem)
 
-    # Reverse map: module -> list of callers
-    callers_of: dict[str, list[str]] = {m: [] for m in AUDITED_MODULES}
-    for caller, deps in sorted(imports_by_module.items()):
-        for dep in deps:
-            if dep in callers_of and dep != caller:
-                callers_of[dep].append(caller)
-
-    routes = _extract_dashboard_routes(root / "_compose" / "dashboard.py")
-    fixture_routes = [r["route"] for r in routes["GET"] + routes["POST"] if r["fixture_only"]]
+    routes = _extract_dashboard_routes(root / "_compose" / "dashboard.py", dash_mod_aliases, dash_sym_aliases)
+    all_routes = routes["GET"] + routes["POST"]
+    fixture_routes = [r["route"] for r in all_routes if r["fixture_only"]]
 
     surface_status: dict[str, dict[str, Any]] = {}
     for surf in TRACKED_SURFACES:
-        callers = sorted(callers_of.get(surf, []))
+        callers = sorted(set(call_callers_of.get(surf, [])))
         live_callers = [c for c in callers if c != "dashboard"]
-        surface_routes = [r["route"] for r in routes["GET"] + routes["POST"] if surf.split("_")[0] in r["route"]]
+        # Exact call-site route mapping (never substring match on route path).
+        surface_routes = sorted(r["route"] for r in all_routes if surf in r.get("called_modules", []))
         is_live = bool(live_callers)
         surface_status[surf] = {
             "status": "live_wired" if is_live else "de_scoped_fixture_only",
             "live_callers": live_callers,
-            "all_callers": callers,
+            "all_call_site_callers": callers,
+            "import_only_refs": sorted(set(import_only_of.get(surf, []))),
             "routes": surface_routes,
             "fixture_only": not is_live,
         }
 
     return {
-        "schema": "compose_core.routing_inventory/1",
+        "schema": "compose_core.routing_inventory/2",
+        "derivation": "ast_call_site_with_alias_resolution",
         "routes": routes,
         "fixture_routes": sorted(fixture_routes),
-        "callers_of": {k: sorted(v) for k, v in sorted(callers_of.items())},
+        "callers_of": {k: sorted(set(v)) for k, v in sorted(call_callers_of.items())},
+        "import_only_of": {k: sorted(set(v)) for k, v in sorted(import_only_of.items())},
         "surfaces": surface_status,
         "absence_claimable": False,
     }
 
 
+def _extract_http_method_from_call(call: ast.Call) -> str | None:
+    """Inspect ``HttpRequest(...)`` / ``http_request(...)`` call kwargs for HTTP method literal."""
+    for kw in call.keywords:
+        if kw.arg == "method" and isinstance(kw.value, ast.Constant) and isinstance(kw.value.value, str):
+            return kw.value.value.upper()
+    return None
+
+
 def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
-    """Generate bidirectional inventory of every module that can issue HTTP/model POST calls."""
+    """Generate bidirectional inventory of every transport / HTTP call site in ``_compose/*.py``."""
     root = Path(workspace_root).resolve()
     files = _iter_compose_py(root)
-    http_client_users: list[str] = []
-    model_http_callers: list[str] = []
-    mc_send_callers: list[str] = []
+    raw_transport_users: dict[str, list[str]] = {}
+    gated_post_callers: list[str] = []
+    ungated_http_callers: list[str] = []
+    ungated_post_callers: list[str] = []
     gate_defined_in: list[str] = []
 
     for f in files:
@@ -149,37 +216,63 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         if tree is None:
             continue
         stem = f.stem
-        deps = _imported_compose_modules(tree)
-        if "model_http" in deps:
-            model_http_callers.append(stem)
+        mod_a, sym_a = _build_alias_maps(tree)
 
+        # Raw transport imports (http.client, urllib.request, socket, subprocess).
+        raw_hits: set[str] = set()
         for node in ast.walk(tree):
-            if isinstance(node, ast.Import) and any(a.name in ("http.client", "urllib.request") for a in node.names):
-                if stem not in http_client_users:
-                    http_client_users.append(stem)
-            if isinstance(node, ast.ImportFrom) and node.module in ("http.client", "urllib.request"):
-                if stem not in http_client_users:
-                    http_client_users.append(stem)
-            if isinstance(node, ast.FunctionDef) and node.name == "_gate_send":
-                if stem not in gate_defined_in:
-                    gate_defined_in.append(stem)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "send":
-                if isinstance(node.func.value, ast.Attribute) and node.func.value.attr == "mc_service":
-                    if stem not in mc_send_callers:
-                        mc_send_callers.append(stem)
-                elif isinstance(node.func.value, ast.Call) and ast.unparse(node.func.value).endswith("_require_mc()"):
-                    if stem not in mc_send_callers:
-                        mc_send_callers.append(stem)
+            if isinstance(node, ast.Import):
+                for a in node.names:
+                    if a.name in _RAW_TRANSPORT_MODULES:
+                        raw_hits.add(a.name)
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module in _RAW_TRANSPORT_MODULES or node.module.startswith(("urllib.request", "http.client")):
+                    raw_hits.add(node.module)
+        if raw_hits and stem != "model_http":
+            raw_transport_users[stem] = sorted(raw_hits)
 
-    # Check whether every HTTP transport caller goes through model_http (no raw bypass).
-    raw_http_bypasses = sorted(m for m in http_client_users if m != "model_http")
+        if any(isinstance(n, ast.FunctionDef) and n.name == "_gate_send" for n in ast.walk(tree)):
+            gate_defined_in.append(stem)
+
+        # Check actual calls to model_http.http_request (including aliased imports) and HttpRequest(method=...).
+        http_calls = [
+            (m, s)
+            for m, s in _called_compose_targets(tree, mod_a, sym_a)
+            if m == "model_http" and s in ("http_request", "HttpRequest")
+        ]
+        # Also detect direct self._transport / transport(...) invocations.
+        uses_transport_callable = False
+        has_post_literal = False
+        calls_gate_send = False
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                if isinstance(node.func, ast.Attribute) and node.func.attr == "_gate_send":
+                    calls_gate_send = True
+                if isinstance(node.func, ast.Attribute) and node.func.attr == "transport":
+                    uses_transport_callable = True
+                if _extract_http_method_from_call(node) == "POST":
+                    has_post_literal = True
+
+        if http_calls or uses_transport_callable:
+            if has_post_literal or uses_transport_callable:
+                if calls_gate_send:
+                    gated_post_callers.append(stem)
+                else:
+                    ungated_post_callers.append(stem)
+            else:
+                ungated_http_callers.append(stem)
+
+    raw_bypasses = sorted(raw_transport_users.keys())
+    all_gated = (not raw_bypasses) and (not ungated_post_callers) and (gate_defined_in == ["model_chat"])
     return {
-        "schema": "compose_core.send_surface_inventory/1",
-        "http_client_users": sorted(http_client_users),
-        "raw_http_bypasses": raw_http_bypasses,
-        "model_http_callers": sorted(model_http_callers),
-        "mc_send_callers": sorted(mc_send_callers),
-        "gate_defined_in": sorted(gate_defined_in),
-        "all_model_sends_gated": (not raw_http_bypasses) and (gate_defined_in == ["model_chat"]),
+        "schema": "compose_core.send_surface_inventory/2",
+        "derivation": "ast_call_site_and_method_audit",
+        "raw_transport_users": dict(sorted(raw_transport_users.items())),
+        "raw_transport_bypasses": raw_bypasses,
+        "gated_post_callers": sorted(set(gated_post_callers)),
+        "ungated_post_callers": sorted(set(ungated_post_callers)),
+        "ungated_http_callers": sorted(set(ungated_http_callers)),
+        "gate_defined_in": sorted(set(gate_defined_in)),
+        "all_model_sends_gated": all_gated,
         "absence_claimable": False,
     }
