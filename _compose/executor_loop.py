@@ -501,6 +501,45 @@ def _build_step_prompt(run: dict[str, Any]) -> str:
     )
 
 
+REQUIRED_A11Y_GATES: tuple[str, ...] = (
+    "tab_role_semantics",
+    "labeled_controls",
+    "live_regions",
+    "offline_html",
+    "inert_escaping",
+    "may_train_disclosure",
+    "secret_redaction_ui",
+)
+
+
+def check_a11y_gates(gates: Any) -> dict[str, Any]:
+    """Fail-closed UI/UX accessibility & safety gate evaluator.
+
+    Rejects missing, empty, null, NaN, int, and string-boolean (``"true"``/``"false"``) values.
+    Every required gate must be strict Python ``True``.
+    """
+    if not isinstance(gates, dict) or not gates:
+        return {
+            "passed": False,
+            "verdict": "blocked",
+            "reason": "gates_missing_or_empty",
+            "failed_gates": list(REQUIRED_A11Y_GATES),
+            "absence_claimable": False,
+        }
+    failed: list[str] = []
+    for name in REQUIRED_A11Y_GATES:
+        val = gates.get(name)
+        if type(val) is not bool or val is not True:
+            failed.append(name)
+    return {
+        "passed": len(failed) == 0,
+        "verdict": "complete" if not failed else "blocked",
+        "reason": "ok" if not failed else "gates_failed",
+        "failed_gates": failed,
+        "absence_claimable": False,
+    }
+
+
 def verdict_fixture() -> dict[str, Any]:
     """Generic honest complete/partial/unknown/blocked reference fixture (field-by-field)."""
     base = {

@@ -108,6 +108,7 @@ def render_dashboard_html() -> str:
     <button class="tab" id="tab-btn-approvals" role="tab" aria-selected="false" aria-controls="tab-approvals" data-tab="approvals">7. Human Approval Inbox</button>
     <button class="tab" id="tab-btn-stylometry" role="tab" aria-selected="false" aria-controls="tab-stylometry" data-tab="stylometry">8. Stylometry &amp; Veracity Lab</button>
     <button class="tab" id="tab-btn-modelchat" role="tab" aria-selected="false" aria-controls="tab-modelchat" data-tab="modelchat">9. Model Chat</button>
+    <button class="tab" id="tab-btn-executor" role="tab" aria-selected="false" aria-controls="tab-executor" data-tab="executor">10. Executor</button>
   </div>
 
   <!-- TAB 1: BENCHMARK & ABLATIONS -->
@@ -498,6 +499,102 @@ def render_dashboard_html() -> str:
           </thead>
           <tbody><tr><td colspan="7" class="muted">No ledger rows loaded yet.</td></tr></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 10: EXECUTOR AGENT LOOP -->
+  <section id="tab-executor" class="panel" role="tabpanel" aria-labelledby="tab-btn-executor">
+    <div class="card" role="region" aria-label="Executor endpoint picker" aria-live="polite">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Executor Endpoint Picker (Kilo Auto Free / Local / OpenRouter)</strong>
+        <div class="row">
+          <span class="badge b-warn">Keys env-only; never in UI/repo/ledger</span>
+          <button id="ex-refresh-btn" type="button" class="secondary mc-btn">Refresh Endpoints</button>
+        </div>
+      </div>
+      <div id="ex-endpoints" style="margin-top:8px;" class="muted">Click Refresh Endpoints to inspect live health, may-train labels, and discovery age.</div>
+    </div>
+
+    <div class="card" role="region" aria-label="Executor task declaration">
+      <div class="row" style="justify-content: space-between; margin-bottom:8px;">
+        <strong>Task Declaration &amp; Bounds</strong>
+        <span id="ex-status" class="badge b-info" aria-live="polite">Idle</span>
+      </div>
+      <div class="row" style="margin-bottom:8px;">
+        <div class="mc-field" style="width:200px;">
+          <label for="ex-endpoint">Endpoint</label>
+          <select id="ex-endpoint">
+            <option value="local-qwen-coder">local-qwen-coder (local)</option>
+            <option value="kilo-auto-free">kilo-auto-free (may-train, unknown limits)</option>
+            <option value="openrouter-free">openrouter-free (may-train, 50/day)</option>
+            <option value="executor-escalation">executor-escalation (manual unconfigured)</option>
+          </select>
+        </div>
+        <div class="mc-field" style="width:160px;">
+          <label for="ex-data-class">Data Class</label>
+          <select id="ex-data-class">
+            <option value="general">general</option>
+            <option value="investigation">investigation (local only)</option>
+          </select>
+        </div>
+        <div class="mc-field" style="width:180px;">
+          <label for="ex-model-override">Model Override (optional)</label>
+          <input id="ex-model-override" type="text" placeholder="auto router default" />
+        </div>
+        <div class="mc-field" style="width:100px;">
+          <label for="ex-max-steps">Max Steps</label>
+          <input id="ex-max-steps" type="number" min="1" max="32" value="8" />
+        </div>
+        <div class="mc-field" style="width:130px;">
+          <label for="ex-max-tokens">Max Total Tokens</label>
+          <input id="ex-max-tokens" type="number" min="1" max="500000" value="64000" />
+        </div>
+        <div class="mc-field" style="width:110px;">
+          <label for="ex-doom">Doom Threshold</label>
+          <input id="ex-doom" type="number" min="2" max="10" value="3" />
+        </div>
+        <label class="chk" for="ex-use-history" style="margin-top:16px;">
+          <input id="ex-use-history" type="checkbox" checked /> Include history
+        </label>
+      </div>
+      <div class="mc-field">
+        <label for="ex-task">Task</label>
+        <textarea id="ex-task" rows="2" placeholder="Bounded task (one file/function per task; no shell; exact-unique replace)..."></textarea>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="ex-start-btn" type="button" class="mc-btn">Start Run</button>
+        <button id="ex-step-btn" type="button" class="secondary mc-btn" disabled>Step Once</button>
+        <button id="ex-stop-btn" type="button" class="secondary mc-btn" disabled>Stop Run</button>
+      </div>
+    </div>
+
+    <div class="card" id="ex-run-card" role="region" aria-label="Executor run transcript" aria-live="polite">
+      <div class="row" style="justify-content: space-between;">
+        <strong>Loop Transcript, Todo State &amp; Diff Review</strong>
+        <span id="ex-history-stats" class="muted">History: not run yet</span>
+      </div>
+      <div id="ex-approval-banner" style="margin-top:8px;"></div>
+      <div id="ex-todos" style="margin-top:8px;" class="muted">Todo state: (none)</div>
+      <div style="overflow:auto;margin-top:8px;">
+        <table id="ex-steps-table">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Gateway / Endpoint</th>
+              <th>Actual Model (source)</th>
+              <th>Tool</th>
+              <th>Outcome / Code</th>
+              <th>Tokens</th>
+              <th>Output (redacted, inert)</th>
+            </tr>
+          </thead>
+          <tbody><tr><td colspan="7" class="muted">No steps recorded yet.</td></tr></tbody>
+        </table>
+      </div>
+      <div style="margin-top:10px;">
+        <strong>Git Diff Review (git-generated, inert)</strong>
+        <pre id="ex-diff" style="max-height:220px;overflow:auto;background:var(--surface2);padding:8px;border:1px solid var(--border);border-radius:6px;">(no diff)</pre>
       </div>
     </div>
   </section>
@@ -1466,6 +1563,144 @@ $('#mc-export-checker-btn').onclick = async () => {
 $('#mc-ledger-refresh-btn').onclick = mcLoadLedger;
 $('#mc-prompt').onkeydown = e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); mcSend(); }
+};
+
+// -------------------- Tab 10: Executor Agent Loop --------------------
+let EX_ACTIVE_RUN_ID = null;
+
+function exRedact(v) {
+  let s = String(v ?? '');
+  s = s.replace(/sk-[A-Za-z0-9_\-]{12,}/g, '[REDACTED]');
+  s = s.replace(/\b(?:gh[pousr]_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_\-]{12,}/g, '[REDACTED]');
+  s = s.replace(/([Bb]earer\s+)\S{8,}/g, '$1[REDACTED]');
+  return s;
+}
+
+function exSafe(v) {
+  return esc(exRedact(v));
+}
+
+async function exLoadPicker(refresh = false) {
+  const el = $('#ex-endpoints');
+  try {
+    const data = await api('/api/model-chat/picker' + (refresh ? '?refresh=1' : ''));
+    const eps = Array.isArray(data.endpoints) ? data.endpoints : [];
+    const sel = $('#ex-endpoint');
+    const prev = sel.value;
+    sel.innerHTML = eps.map(ep => {
+      const priv = ep.may_train ? 'may-train' : (ep.kind === 'local' ? 'local' : ep.kind);
+      const lim = ep.gateway_id === 'kilo' ? 'limits unknown-until-observed'
+        : (ep.daily_budget && ep.daily_budget.limit != null ? `${ep.daily_budget.remaining}/${ep.daily_budget.limit} daily` : ep.mode);
+      return `<option value="${esc(ep.label)}">${exSafe(ep.label)} (${exSafe(priv)}, ${exSafe(lim)})</option>`;
+    }).join('');
+    if (prev && eps.some(e => e.label === prev)) sel.value = prev;
+    el.innerHTML = eps.map(ep => {
+      const pstat = (ep.probe && ep.probe.status) || 'unknown';
+      const pcls = pstat === 'healthy' ? 'b-ok' : (pstat === 'unreachable' || pstat === 'degraded' ? 'b-err' : 'b-warn');
+      const trainBadge = ep.may_train ? '<span class="badge b-warn">may-train</span>' : '';
+      const disc = ep.discovered_models;
+      let discTxt = '';
+      if (disc) {
+        const ageTxt = disc.age_s != null ? `${disc.age_s}s old` : 'unfetched';
+        const staleTxt = disc.stale ? ' [STALE]' : '';
+        discTxt = ` | roster: ${Array.isArray(disc.models) ? disc.models.length : 0} free (${ageTxt}${staleTxt})`;
+      }
+      const limTxt = ep.gateway_id === 'kilo'
+        ? ' | limits: unknown-until-observed'
+        : (ep.daily_budget && ep.daily_budget.status === 'known'
+          ? ` | daily: ${ep.daily_budget.remaining}/${ep.daily_budget.limit}`
+          : (ep.kind === 'cap_metered' ? ' | manual-unconfigured' : ''));
+      return `<div style="margin:4px 0;"><span class="badge ${pcls}">${exSafe(pstat)}</span> <strong>${exSafe(ep.label)}</strong> [${exSafe(ep.gateway_id || ep.kind)}] ${trainBadge}${exSafe(discTxt)}${exSafe(limTxt)}</div>`;
+    }).join('') || '<div class="muted">No endpoints declared.</div>';
+  } catch (e) {
+    el.innerHTML = `<span class="badge b-err">picker unavailable</span> ${exSafe(e.message)}`;
+  }
+}
+
+function exRenderRun(run) {
+  EX_ACTIVE_RUN_ID = run.run_id || null;
+  const st = $('#ex-status');
+  const verdict = run.verdict || 'unknown';
+  st.textContent = `${run.status || 'unknown'} | verdict: ${verdict} | absence_claimable: ${String(Boolean(run.absence_claimable))}`;
+  st.className = 'badge ' + (verdict === 'complete' ? 'b-ok' : (verdict === 'blocked' || run.status === 'paused_doom_loop' ? 'b-err' : 'b-warn'));
+  $('#ex-step-btn').disabled = run.status !== 'running';
+  $('#ex-stop-btn').disabled = !['running', 'paused_approval', 'paused_doom_loop'].includes(run.status);
+
+  const hp = run.history_privacy || {};
+  $('#ex-history-stats').textContent =
+    `History: total=${hp.total_turns ?? 0} included=${hp.included_turns ?? 0} excluded_privacy=${hp.excluded_privacy ?? 0} truncated=${hp.truncated ?? 0} reconciled=${String(hp.reconciled)}`;
+
+  const banner = $('#ex-approval-banner');
+  if (run.status === 'paused_approval' && run.pending_approval) {
+    const pa = run.pending_approval;
+    banner.innerHTML = `<div style="padding:8px;border:1px solid var(--warn,#d97706);border-radius:6px;">
+      <strong>Approval required:</strong> <code>${exSafe(pa.tool)}</code> <code>${exSafe(JSON.stringify(pa.args || {}))}</code>
+      <button id="ex-approve-btn" type="button" class="mc-btn" style="margin-left:8px;">Approve Step</button>
+      <button id="ex-reject-btn" type="button" class="secondary mc-btn" style="margin-left:4px;">Reject Step</button>
+    </div>`;
+    $('#ex-approve-btn').onclick = () => exDecide(run.run_id, pa.step_id, true);
+    $('#ex-reject-btn').onclick = () => exDecide(run.run_id, pa.step_id, false);
+  } else if (run.status === 'paused_doom_loop') {
+    banner.innerHTML = `<div style="padding:8px;border:1px solid var(--err,#dc2626);border-radius:6px;"><strong>Doom-loop paused:</strong> repeated identical failing action detected. Human review required.</div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  const todos = Array.isArray(run.todos) ? run.todos : [];
+  $('#ex-todos').innerHTML = todos.length
+    ? 'Todo state: ' + todos.map(t => `<span class="badge b-info">[${exSafe(t.status || 'pending')}] ${exSafe(t.title || '')}</span>`).join(' ')
+    : 'Todo state: (none)';
+
+  const tbody = $('#ex-steps-table tbody');
+  const steps = Array.isArray(run.steps) ? run.steps : [];
+  tbody.innerHTML = steps.length ? steps.map(s => {
+    const am = s.actual_model ? `${s.actual_model} (${s.actual_model_source || 'response'})` : `absent (${s.actual_model_source || 'absent'})`;
+    return `<tr>
+      <td>${exSafe(s.step_n)}</td>
+      <td>${exSafe(s.gateway_id || '?')} / ${exSafe(s.endpoint || '')}</td>
+      <td>${exSafe(am)}</td>
+      <td><code>${exSafe(s.tool || '-')}</code></td>
+      <td>${exSafe(s.outcome || '')}${s.refusal_code ? ' / ' + exSafe(s.refusal_code) : ''}</td>
+      <td>${exSafe(s.prompt_tokens ?? 0)}/${exSafe(s.output_tokens ?? 0)}</td>
+      <td><code>${exSafe(s.output_summary || '')}</code></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="7" class="muted">No steps recorded yet.</td></tr>';
+
+  $('#ex-diff').textContent = exRedact(run.git_diff || '(no diff)');
+}
+
+async function exStart() {
+  const payload = {
+    task: $('#ex-task').value,
+    data_class: $('#ex-data-class').value,
+    endpoint: $('#ex-endpoint').value,
+    model_id: $('#ex-model-override').value.trim() || null,
+    max_steps: Number($('#ex-max-steps').value),
+    max_total_tokens: Number($('#ex-max-tokens').value),
+    doom_loop_threshold: Number($('#ex-doom').value),
+    use_history: Boolean($('#ex-use-history').checked),
+  };
+  $('#ex-status').textContent = 'Running...';
+  try { exRenderRun(await api('/api/executor/start', 'POST', payload)); }
+  catch (e) { $('#ex-status').textContent = 'Error: ' + exRedact(e.message); $('#ex-status').className = 'badge b-err'; }
+}
+
+async function exDecide(runId, stepId, approve) {
+  try { exRenderRun(await api('/api/executor/approve', 'POST', { run_id: runId, step_id: stepId, approve: Boolean(approve), reviewer: 'dashboard-user' })); }
+  catch (e) { $('#ex-status').textContent = 'Approve error: ' + exRedact(e.message); }
+}
+
+$('#ex-refresh-btn').onclick = () => exLoadPicker(true);
+$('#ex-start-btn').onclick = exStart;
+$('#ex-step-btn').onclick = async () => {
+  if (!EX_ACTIVE_RUN_ID) return;
+  try { exRenderRun(await api('/api/executor/step', 'POST', { run_id: EX_ACTIVE_RUN_ID })); }
+  catch (e) { $('#ex-status').textContent = 'Step error: ' + exRedact(e.message); }
+};
+$('#ex-stop-btn').onclick = async () => {
+  if (!EX_ACTIVE_RUN_ID) return;
+  try { exRenderRun(await api('/api/executor/stop', 'POST', { run_id: EX_ACTIVE_RUN_ID })); }
+  catch (e) { $('#ex-status').textContent = 'Stop error: ' + exRedact(e.message); }
 };
 
 loadOverview().then(() => Promise.all([loadMemory(), loadRecipes(), loadApprovals()]));

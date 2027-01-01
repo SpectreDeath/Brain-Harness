@@ -37,6 +37,7 @@ from .dashboard_service import (
     update_runtime_settings,
 )
 from .io_guard import ComposeFailure
+from .executor_loop import ExecutorManager, verdict_fixture as executor_verdict_fixture
 from .model_chat import ModelChatService
 from .model_ledger import ModelChatLedger
 from .runtime_settings import SettingsRegistry
@@ -56,6 +57,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         settings_registry: SettingsRegistry | None = None,
         model_chat_service: ModelChatService | None = None,
         model_chat_ledger: ModelChatLedger | None = None,
+        executor_manager: ExecutorManager | None = None,
         **kwargs: Any,
     ) -> None:
         self.workspace_root = workspace_root
@@ -63,6 +65,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         self.settings_registry = settings_registry or SettingsRegistry()
         self.model_chat_service = model_chat_service
         self.model_chat_ledger = model_chat_ledger
+        self.executor_manager = executor_manager
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -172,6 +175,9 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/model-chat/transcript": lambda h: {"messages": h._require_mc().transcript()},
         "/api/model-chat/ledger": lambda h: h._require_mc_ledger().read_all(),
         "/api/model-chat/export-checker": lambda h: h._require_mc_ledger().export_checker_bundle(),
+        "/api/executor/runs": lambda h: h._require_exec().list_runs(),
+        "/api/executor/run": lambda h: h._exec_get_run(),
+        "/api/executor/fixture": lambda _h: executor_verdict_fixture(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
@@ -199,7 +205,26 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
             external_safe=h._strict_bool(b, "external_safe", default=False, operation="model_chat_export")
         ),
         "/api/model-chat/verdict": lambda h, b: h._handle_mc_verdict(b),
+        "/api/executor/start": lambda h, b: h._require_exec().start_run(b),
+        "/api/executor/step": lambda h, b: h._require_exec().step_run(str(b.get("run_id") or "")),
+        "/api/executor/approve": lambda h, b: h._require_exec().approve_step(
+            str(b.get("run_id") or ""),
+            str(b.get("step_id") or ""),
+            approve=b.get("approve"),
+            reviewer=str(b.get("reviewer") or "dashboard-user"),
+        ),
+        "/api/executor/stop": lambda h, b: h._require_exec().stop_run(str(b.get("run_id") or "")),
     }
+
+    def _require_exec(self) -> ExecutorManager:
+        if self.executor_manager is None:
+            raise ComposeFailure("io", "Executor manager is not configured", operation="executor_loop")
+        return self.executor_manager
+
+    def _exec_get_run(self) -> dict[str, Any]:
+        qs = parse_qs(urlparse(self.path).query)
+        run_id = qs.get("run_id", [""])[0]
+        return self._require_exec().get_run(run_id)
 
     def _require_mc_ledger(self) -> ModelChatLedger:
         if self.model_chat_ledger is None:
@@ -298,6 +323,7 @@ def create_dashboard_server(
     settings: SettingsRegistry | None = None,
     model_chat_service: ModelChatService | None = None,
     model_chat_ledger: ModelChatLedger | None = None,
+    executor_manager: ExecutorManager | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-confined ThreadingHTTPServer for the testing dashboard."""
     if host not in _LOOPBACK_HOSTS:
@@ -307,6 +333,7 @@ def create_dashboard_server(
     store = ApprovalStore(root, store_path=approval_store_path, settings=reg)
     mc_ledger = model_chat_ledger if model_chat_ledger is not None else ModelChatLedger(root)
     mc_svc = model_chat_service if model_chat_service is not None else ModelChatService(root, recorder=mc_ledger)
+    exec_mgr = executor_manager if executor_manager is not None else ExecutorManager(root, mc_svc)
     handler_cls = partial(
         DashboardRequestHandler,
         workspace_root=root,
@@ -314,5 +341,6 @@ def create_dashboard_server(
         settings_registry=reg,
         model_chat_service=mc_svc,
         model_chat_ledger=mc_ledger,
+        executor_manager=exec_mgr,
     )
     return ThreadingHTTPServer((host, int(port)), handler_cls)
