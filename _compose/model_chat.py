@@ -32,6 +32,7 @@ from typing import Any, Callable, Protocol
 from .dag_runner import invoke_harness_cli
 from .io_guard import ComposeFailure
 from . import model_registry as mr
+from . import permission_evaluator as pe
 from .model_http import HttpRequest, HttpResult, Transport, http_request, json_loads_strict
 
 VALID_TASK_CLASSES = frozenset({"plan", "execute", "check", "triage", "hard-reasoning"})
@@ -714,6 +715,17 @@ class ModelChatService:
                 return None
             headers["Authorization"] = f"Bearer {key}"
         is_external = bool(ep.get("may_train")) or ep.get("kind") == "external_free"
+        perm_dec = pe.evaluate_permission(
+            tool="model_send",
+            endpoint=ep["label"],
+            may_train=is_external,
+            data_class=decl["data_class"],
+            rules=[{"decision": "allow", "tool": "model_send", "data_class": "general"}] if is_external else [{"decision": "allow", "tool": "model_send"}],
+        )
+        run["permission_decision"] = perm_dec
+        if perm_dec["decision"] == "deny":
+            run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", perm_dec["reason_code"], "blocked by permission evaluator"
+            return None
         hist_msgs, hist_stats = self._history_messages(decl, external_target=is_external)
         run["history_privacy"] = hist_stats
         messages = hist_msgs + [{"role": "user", "content": decl["prompt"]}]

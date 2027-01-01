@@ -37,7 +37,7 @@ import re
 from typing import Any
 
 from .io_guard import ComposeFailure, assert_confined_path
-from .path_guards import is_permission_config_path, is_secret_file_path
+from .path_guards import is_agent_definition_path, is_permission_config_path, is_secret_file_path
 
 SCHEMA = "compose_core.edit_protocol/1"
 VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
@@ -85,6 +85,8 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
         return None, "git_dir_write_blocked"
     if is_permission_config_path(p):
         return None, "permission_config_write_blocked"
+    if is_agent_definition_path(p):
+        return None, "agent_definition_write_blocked"
     if is_secret_file_path(p, block_git_dir=True):
         return None, "secret_file_blocked"
     if _SHELL_BYPASS_RX.search(raw):
@@ -103,6 +105,8 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
         return None, "path_outside_repo_root"
     if is_permission_config_path(resolved.relative_to(root)):
         return None, "permission_config_write_blocked"
+    if is_agent_definition_path(resolved.relative_to(root)):
+        return None, "agent_definition_write_blocked"
     if is_secret_file_path(resolved.relative_to(root), block_git_dir=True):
         return None, "secret_file_blocked"
     try:

@@ -524,17 +524,46 @@ def execute_declared_tool(
 # --------------------------------------------------------------------------- Run state & Manager
 
 
-def _is_pre_approved(run: dict[str, Any], tool: str, args: dict[str, Any]) -> bool:
+def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
+    """Compute SHA-256 over declared input files (and symlink flags) of a named test suite."""
+    targets = NAMED_TEST_SUITES.get(suite_name)
+    if not targets:
+        return ""
+    h = hashlib.sha256()
+    root = workspace_root.resolve()
+    h.update(json.dumps(list(targets)).encode("utf-8"))
+    entries: list[tuple[str, str, str]] = []
+    for rel in targets:
+        p = root / rel
+        if p.is_symlink():
+            entries.append((rel, "symlink", str(p.readlink() if hasattr(p, "readlink") else "")))
+        elif p.is_file():
+            entries.append((rel, "file", hashlib.sha256(p.read_bytes()).hexdigest()))
+        elif p.is_dir():
+            for child in sorted(p.rglob("*")):
+                crel = child.relative_to(root).as_posix()
+                if child.is_symlink():
+                    entries.append((crel, "symlink", str(child.readlink() if hasattr(child, "readlink") else "")))
+                elif child.is_file():
+                    entries.append((crel, "file", hashlib.sha256(child.read_bytes()).hexdigest()))
+        else:
+            entries.append((rel, "missing", ""))
+    for row in sorted(entries):
+        h.update(json.dumps(row).encode("utf-8"))
+    return h.hexdigest()
+
+
+def _frozen_scope_rules(run: dict[str, Any]) -> list[dict[str, Any]]:
+    """Express frozen pre-approval scope as declared rules (never a bypass around the evaluator)."""
     scope = run["frozen_approval_scope"]
-    if tool not in scope["tools"]:
-        return False
-    if tool == "replace_exact_unique":
-        p = args.get("path")
-        if not isinstance(p, str):
-            return False
-        norm = p.strip().replace("\\", "/")
-        return norm in scope["paths"]
-    return True
+    rules: list[dict[str, Any]] = []
+    for t in scope.get("tools", []):
+        if t in EDIT_TOOLS:
+            for p in scope.get("paths", []):
+                rules.append({"decision": "allow", "tool": t, "path_glob": p})
+        else:
+            rules.append({"decision": "allow", "tool": t})
+    return rules
 
 
 def _build_step_prompt(run: dict[str, Any]) -> str:
@@ -669,13 +698,59 @@ class ExecutorManager:
         *,
         pytest_runner: Callable[[Path, tuple[str, ...]], dict[str, Any]] | None = None,
         clock: Callable[[], datetime] | None = None,
+        permission_config_path: Path | None = None,
+        headless: bool | None = None,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self.mc_service = model_chat_service
         self.pytest_runner = pytest_runner
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.permission_config_path = permission_config_path
+        self.permission_config = pe.load_permission_config(self.workspace_root, config_path=permission_config_path)
+        self._headless_override = headless
         self._lock = threading.RLock()
         self._runs: dict[str, dict[str, Any]] = {}
+
+    def _evaluate_and_ledger(
+        self,
+        run: dict[str, Any],
+        *,
+        tool: str,
+        path: str | None = None,
+        command: str | None = None,
+        may_train: bool = False,
+        expected_config_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Single production wiring through ``permission_evaluator``; ledgers every decision."""
+        cfg = pe.load_permission_config(self.workspace_root, config_path=self.permission_config_path)
+        if cfg["status"] == "invalid":
+            dec = pe._make_decision(
+                "deny",
+                f"invalid_permission_config:{cfg['errors'][0] if cfg['errors'] else 'parse_error'}",
+                tool=tool,
+                path=path,
+                command=command,
+                endpoint=run["endpoint"],
+                config_sha256="",
+            )
+        else:
+            combined_rules = list(cfg["rules"]) + _frozen_scope_rules(run)
+            headless = cfg["headless"] if self._headless_override is None else self._headless_override
+            dec = pe.evaluate_permission(
+                tool=tool,
+                path=path,
+                command=command,
+                endpoint=run["endpoint"],
+                may_train=may_train,
+                data_class=run["data_class"],
+                rules=combined_rules,
+                headless=headless,
+                auto_mode=bool(cfg.get("auto_mode")),
+                sandbox=cfg.get("sandbox"),
+                expected_config_sha256=expected_config_sha256,
+            )
+        run.setdefault("permission_ledger", []).append(dec)
+        return dec
 
     def start_run(self, body: Any, *, auto_run: bool = True) -> dict[str, Any]:
         """Validate declaration, freeze approval scope, and optionally execute bounded steps."""
@@ -777,6 +852,8 @@ class ExecutorManager:
             "doom_loop_counts": {},
             "doom_loop_triggered": False,
             "pending_approval": None,
+            "permission_ledger": [],
+            "config_sha256": self.permission_config.get("config_sha256", ""),
             "history_privacy": {
                 "total_turns": 0, "included_turns": 0, "excluded_privacy": 0,
                 "truncated": 0, "excluded_turns": 0, "truncation_reason": None, "reconciled": True,
@@ -980,25 +1057,33 @@ class ExecutorManager:
                     continue
                 tname = c.get("tool")
                 targs = c.get("args")
-                if tname in APPROVAL_REQUIRED_TOOLS and isinstance(targs, dict) and not _is_pre_approved(run, tname, targs):
-                    # Route every gated action through the single permission_evaluator first.
-                    perm = pe.evaluate_permission(
-                        tool=tname,
-                        path=targs.get("path") if isinstance(targs.get("path"), str) else None,
-                        command=targs.get("suite") if tname == "run_named_test_suite" and isinstance(targs.get("suite"), str) else None,
-                        endpoint=run["endpoint"],
-                        data_class=run["data_class"],
+                if not isinstance(tname, str) or not isinstance(targs, dict):
+                    self._record_tool_step(
+                        run,
+                        base_step,
+                        c,
+                        {"ok": False, "outcome": "blocked", "refusal_code": "malformed_call", "output": "", "mutated": False},
                     )
-                    if perm["decision"] == "deny":
-                        doom = self._record_tool_step(
-                            run,
-                            base_step,
-                            c,
-                            {"ok": False, "outcome": "blocked", "refusal_code": perm["reason_code"], "output": perm["reason_code"], "mutated": False},
-                        )
-                        if doom:
-                            return self.get_run(run_id)
-                        continue
+                    continue
+                # Route EVERY tool call (read-only, edit, suite) through the single permission_evaluator.
+                perm = self._evaluate_and_ledger(
+                    run,
+                    tool=tname,
+                    path=targs.get("path") if isinstance(targs.get("path"), str) else None,
+                    command=targs.get("suite") if tname == "run_named_test_suite" and isinstance(targs.get("suite"), str) else None,
+                    expected_config_sha256=run.get("config_sha256") if self.permission_config.get("status") == "loaded" else None,
+                )
+                if perm["decision"] == "deny":
+                    doom = self._record_tool_step(
+                        run,
+                        base_step,
+                        c,
+                        {"ok": False, "outcome": "blocked", "refusal_code": perm["reason_code"], "output": perm["reason_code"], "mutated": False},
+                    )
+                    if doom:
+                        return self.get_run(run_id)
+                    continue
+                if tname in APPROVAL_REQUIRED_TOOLS and perm["decision"] == "ask":
                     if tname in EDIT_TOOLS:
                         # Prepare hash-bound proposal FIRST via edit_protocol (touches zero bytes on disk).
                         prop = _prepare_edit_tool(self.workspace_root, tname, targs, endpoint_label=run["endpoint"])
@@ -1023,7 +1108,7 @@ class ExecutorManager:
                             "base_step": dict(base_step),
                         }
                     else:
-                        # Named test suite approval binds suite name + target definition digest.
+                        # Named test suite approval binds suite name + target definition digest + workspace tree digest.
                         suite_name = str(targs.get("suite") or "").strip()
                         if suite_name not in NAMED_TEST_SUITES:
                             doom = self._record_tool_step(
@@ -1036,6 +1121,7 @@ class ExecutorManager:
                                 return self.get_run(run_id)
                             continue
                         suite_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
+                        suite_tree_digest = compute_suite_tree_digest(self.workspace_root, suite_name)
                         step_id = f"{run_id}-s{len(run['steps']) + 1}"
                         run["pending_approval"] = {
                             "step_id": step_id,
@@ -1044,8 +1130,9 @@ class ExecutorManager:
                             "raw_args": targs,
                             "suite_name": suite_name,
                             "suite_digest": suite_digest,
-                            "pre_sha256": suite_digest,
-                            "post_sha256": suite_digest,
+                            "suite_tree_digest": suite_tree_digest,
+                            "pre_sha256": suite_tree_digest,
+                            "post_sha256": suite_tree_digest,
                             "diff": "",
                             "permission_decision": perm,
                             "requested_at_utc": _utc_iso(self.clock()),
@@ -1160,12 +1247,16 @@ class ExecutorManager:
             suite_name = str(targs.get("suite") or "").strip()
             expected_suite = pend.get("suite_name")
             expected_digest = pend.get("suite_digest")
+            expected_tree_digest = pend.get("suite_tree_digest")
             if suite_name != expected_suite or suite_name not in NAMED_TEST_SUITES:
                 tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_approval_mismatch", "output": "approval bound to a different suite", "mutated": False}
             else:
                 cur_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
+                cur_tree_digest = compute_suite_tree_digest(self.workspace_root, suite_name)
                 if cur_digest != expected_digest:
                     tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_definition_drifted", "output": "suite definition changed after approval", "mutated": False}
+                elif expected_tree_digest and cur_tree_digest != expected_tree_digest:
+                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_tree_drifted_approval_void", "output": "suite input files changed after approval; re-ask required", "mutated": False}
                 else:
                     tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         else:

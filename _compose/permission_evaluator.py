@@ -22,14 +22,14 @@ Design invariants (stdlib only, no new dependencies, no vendor code):
 
 from __future__ import annotations
 
-import fnmatch
 import hashlib
 import json
 from pathlib import Path
 import re
 from typing import Any
 
-from .path_guards import is_permission_config_path, is_secret_file_path
+from .path_guards import is_agent_definition_path, is_permission_config_path, is_secret_file_path
+from .record_binding_guard import guard_favourable_verdict
 
 SCHEMA = "compose_core.permission_evaluator/1"
 SEAL_PREFIX = "perm:"
@@ -76,6 +76,18 @@ def _make_decision(
     config_sha256: str = "",
 ) -> dict[str, Any]:
     verdict = "complete" if decision == "allow" else ("blocked" if decision == "deny" else "unknown")
+    if verdict == "complete":
+        guarded, _reasons, _lbl, _red = guard_favourable_verdict(
+            surface="permission_evaluator",
+            candidate_verdict=verdict,
+            records={"decision": decision, "reason_code": reason_code, "tool": tool, "config_sha256": config_sha256},
+            declared_label=None,
+            unknown_verdict="unknown",
+            blocked_verdict="blocked",
+            require_non_empty=True,
+            check_text_polarity=False,
+        )
+        verdict = guarded
     out: dict[str, Any] = {
         "schema": SCHEMA,
         "decision": decision,
@@ -111,21 +123,44 @@ def verify_permission_decision(dec: dict[str, Any]) -> tuple[bool, str | None]:
 
 
 def _glob_match(pattern: str | None, value: str | None) -> bool:
-    """Strict glob matching without case-folding or traversal escapes."""
+    """Segment-aware glob matching: ``*`` never crosses ``/``; ``**`` crosses segments only when declared.
+
+    No case-folding. Rejects ``..``, empty segments (``//``), backslashes in patterns, and
+    mid-segment ``**`` (e.g. ``src/a**b.py``).
+    """
     if pattern is None:
         return True
     if not isinstance(pattern, str) or not isinstance(value, str):
         return False
-    if ".." in pattern or ".." in value:
+    if ".." in pattern or ".." in value or "//" in pattern or "//" in value:
         return False
-    pat = pattern.replace("\\", "/")
+    if "\\" in pattern:
+        return False
+    pat = pattern.rstrip("/")
     val = value.replace("\\", "/")
+    if val.endswith("/"):
+        return False
+    if not pat:
+        return False
+    # Reject mid-segment ** (only full segment '**' is permitted).
+    pat_parts = pat.split("/")
+    for seg in pat_parts:
+        if "**" in seg and seg != "**":
+            return False
     if pat == "**":
         return True
-    if "**" in pat:
-        rx = re.escape(pat).replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
-        return bool(re.fullmatch(rx, val))
-    return fnmatch.fnmatchcase(val, pat)
+    # Compile segment by segment: * -> [^/]*, ** -> (?:[^/]+/)* or .*
+    rx_parts: list[str] = []
+    for i, seg in enumerate(pat_parts):
+        if seg == "**":
+            if i == len(pat_parts) - 1:
+                rx_parts.append(".*")
+            else:
+                rx_parts.append("(?:.+/)?")
+        else:
+            rx_parts.append(re.escape(seg).replace(r"\*", "[^/]*"))
+    full_rx = "^" + "/".join(rx_parts).replace("/(?:.+/)?/", "/(?:.+/|)").replace("(?:.+/)?/", "(?:.+/)?") + "$"
+    return bool(re.match(full_rx, val))
 
 
 def validate_rules(raw_rules: Any) -> tuple[list[dict[str, Any]], list[str]]:
@@ -160,25 +195,91 @@ def validate_rules(raw_rules: Any) -> tuple[list[dict[str, Any]], list[str]]:
     return clean, errors
 
 
-def validate_always_rule(shown_scope: dict[str, Any], saved_rule: dict[str, Any]) -> tuple[bool, str]:
-    """Ensure an approve-always rule never widens beyond what was shown/approved."""
+def validate_always_rule(
+    shown_scope: dict[str, Any],
+    saved_rule: dict[str, Any],
+    *,
+    binding: dict[str, Any] | None = None,
+    expected_repo_root: str | None = None,
+    expected_session_id: str | None = None,
+    expected_endpoint: str | None = None,
+) -> tuple[bool, str]:
+    """Ensure an approve-always rule validates under ``validate_rules`` and never widens silently.
+
+    * Uses the **same** ``validate_rules`` schema as hand-written rules (no second shape).
+    * Requires a non-null shown target (``path`` or ``command``).
+    * Allows exact match OR a declared single-level wildcard in the same parent dir
+      (e.g. ``src/a.py`` -> ``src/*.py``); ``**`` is NEVER allowed from a single-file approval.
+    * Binds to ``repo_root``, ``session_id``, and ``endpoint`` via ``binding``.
+    """
     if not isinstance(shown_scope, dict) or not isinstance(saved_rule, dict):
         return False, "invalid_scope_or_rule"
+    clean, errs = validate_rules([saved_rule])
+    if errs or not clean:
+        return False, f"invalid_saved_rule:{errs[0] if errs else 'empty'}"
     if saved_rule.get("tool") != shown_scope.get("tool"):
         return False, "always_rule_tool_widened"
     shown_path = shown_scope.get("path")
-    saved_path = saved_rule.get("path_glob")
-    if shown_path is not None and saved_path != shown_path:
-        return False, "always_rule_path_widened"
     shown_cmd = shown_scope.get("command")
+    if shown_path is None and shown_cmd is None:
+        return False, "always_rule_missing_shown_target"
+    saved_path = saved_rule.get("path_glob")
+    if shown_path is not None:
+        if not isinstance(saved_path, str) or not saved_path or "**" in saved_path:
+            return False, "always_rule_path_widened"
+        if not _glob_match(saved_path, shown_path):
+            return False, "always_rule_does_not_match_shown_target"
+        if saved_path != shown_path:
+            # Allow widening only within the exact same parent directory (no parent traversal or cross-dir *).
+            sp = Path(shown_path.replace("\\", "/")).parent.as_posix()
+            gp = Path(saved_path.replace("\\", "/")).parent.as_posix()
+            if sp != gp:
+                return False, "always_rule_path_widened"
+    elif saved_path is not None:
+        return False, "always_rule_unexpected_path_glob"
     saved_cmd = saved_rule.get("command_glob")
     if shown_cmd is not None and saved_cmd != shown_cmd:
         return False, "always_rule_command_widened"
     if saved_rule.get("endpoint") != shown_scope.get("endpoint"):
         return False, "always_rule_endpoint_mismatch"
-    if saved_rule.get("repo_root") != shown_scope.get("repo_root"):
-        return False, "always_rule_repo_mismatch"
+    if binding is not None:
+        if expected_repo_root is not None and binding.get("repo_root") != expected_repo_root:
+            return False, "always_rule_repo_mismatch"
+        if expected_session_id is not None and binding.get("session_id") != expected_session_id:
+            return False, "always_rule_session_mismatch"
+        if expected_endpoint is not None and binding.get("endpoint") != expected_endpoint:
+            return False, "always_rule_endpoint_mismatch"
     return True, "ok"
+
+
+def load_permission_config(workspace_root: Path, *, config_path: Path | None = None) -> dict[str, Any]:
+    """Load human-written ``executor_permissions.json`` through the declared-data parser.
+
+    * Absent file = empty rule set (ask-all, deny mutating/external if headless).
+    * Present but unparseable/invalid file = fail closed (``status="invalid"``, empty rules,
+      named errors; callers must deny or ask, never allow).
+    """
+    target = config_path if config_path is not None else (workspace_root / "executor_permissions.json")
+    if not target.is_file():
+        return {"status": "absent", "rules": [], "config_sha256": compute_config_sha256([]), "errors": [], "sandbox": None, "headless": False, "auto_mode": False}
+    try:
+        raw = json.loads(target.read_text(encoding="utf-8"), parse_constant=lambda t: (_ for _ in ()).throw(ValueError(t)))
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        return {"status": "invalid", "rules": [], "config_sha256": "", "errors": [f"config_parse_error:{type(exc).__name__}"], "sandbox": None, "headless": False, "auto_mode": False}
+    if not isinstance(raw, dict):
+        return {"status": "invalid", "rules": [], "config_sha256": "", "errors": ["config_not_object"], "sandbox": None, "headless": False, "auto_mode": False}
+    rules, errs = validate_rules(raw.get("rules", []))
+    if errs:
+        return {"status": "invalid", "rules": [], "config_sha256": "", "errors": errs, "sandbox": None, "headless": False, "auto_mode": False}
+    return {
+        "status": "loaded",
+        "rules": rules,
+        "config_sha256": compute_config_sha256(rules),
+        "errors": [],
+        "sandbox": raw.get("sandbox") if isinstance(raw.get("sandbox"), dict) else None,
+        "headless": raw.get("headless") is True,
+        "auto_mode": raw.get("auto_mode") is True,
+    }
 
 
 def _sandbox_valid(sandbox: Any) -> bool:
@@ -238,6 +339,8 @@ def evaluate_permission(
             return _make_decision("deny", "external_or_traversal_path_denied", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
         if is_permission_config_path(p_obj):
             return _make_decision("deny", "permission_config_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+        if is_agent_definition_path(p_obj):
+            return _make_decision("deny", "agent_definition_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
         if is_secret_file_path(p_obj, block_git_dir=True):
             return _make_decision("deny", "secret_or_git_path_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
 

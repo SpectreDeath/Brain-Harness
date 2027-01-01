@@ -207,11 +207,38 @@ def test_permission_auto_mode_and_investigation_absolute_deny() -> None:
 
 
 def test_always_rule_widening_replay_config_drift_and_fixture() -> None:
-    shown = {"tool": "replace_exact_unique", "path": "src/a.py", "command": None, "endpoint": "kilo-auto-free", "repo_root": "/repo"}
-    assert pe.validate_always_rule(shown, {"tool": "replace_exact_unique", "path_glob": "src/a.py", "command_glob": None, "endpoint": "kilo-auto-free", "repo_root": "/repo"}) == (True, "ok")
-    assert pe.validate_always_rule(shown, {"tool": "replace_exact_unique", "path_glob": "src/**", "command_glob": None, "endpoint": "kilo-auto-free", "repo_root": "/repo"})[0] is False
-    assert pe.validate_always_rule(shown, {"tool": "replace_exact_unique", "path_glob": "src/a.py", "command_glob": None, "endpoint": "openrouter-free", "repo_root": "/repo"})[0] is False
-    assert pe.validate_always_rule(shown, {"tool": "replace_exact_unique", "path_glob": "src/a.py", "command_glob": None, "endpoint": "kilo-auto-free", "repo_root": "/other"})[0] is False
+    # Single schema: saved rule passes validate_rules (no repo_root unknown key inside rule dict).
+    shown = {"tool": "replace_exact_unique", "path": "src/a.py", "command": None, "endpoint": "kilo-auto-free"}
+    binding = {"repo_root": "/repo", "session_id": "s1", "endpoint": "kilo-auto-free"}
+    valid_rule = {"decision": "allow", "tool": "replace_exact_unique", "path_glob": "src/a.py", "command_glob": None, "endpoint": "kilo-auto-free"}
+    assert pe.validate_always_rule(shown, valid_rule, binding=binding, expected_repo_root="/repo", expected_session_id="s1", expected_endpoint="kilo-auto-free") == (True, "ok")
+    # Single-level same-dir widening allowed when matching shown target
+    widened_same_dir = {"decision": "allow", "tool": "replace_exact_unique", "path_glob": "src/*.py", "command_glob": None, "endpoint": "kilo-auto-free"}
+    assert pe.validate_always_rule(shown, widened_same_dir, binding=binding, expected_repo_root="/repo") == (True, "ok")
+    # ** widening refused
+    assert pe.validate_always_rule(shown, {**valid_rule, "path_glob": "src/**"})[0] is False
+    # Shown None refused
+    assert pe.validate_always_rule({"tool": "replace_exact_unique", "path": None, "command": None}, {**valid_rule, "path_glob": "**"})[0] is False
+    # Unknown key (repo_root) inside rule dict refused
+    assert pe.validate_always_rule(shown, {**valid_rule, "repo_root": "/repo"})[0] is False
+    # Cross-repo / cross-session / cross-endpoint binding replay refused
+    assert pe.validate_always_rule(shown, valid_rule, binding=binding, expected_repo_root="/other")[0] is False
+    assert pe.validate_always_rule(shown, valid_rule, binding=binding, expected_session_id="s2")[0] is False
+    assert pe.validate_always_rule(shown, valid_rule, binding=binding, expected_endpoint="openrouter-free")[0] is False
+
+    # Item 0.4: segment-aware glob * MUST NOT cross /
+    assert pe._glob_match("src/*.py", "src/a.py") is True
+    assert pe._glob_match("src/*.py", "src/sub/a.py") is False
+    assert pe._glob_match("src/**/*.py", "src/sub/a.py") is True
+    assert pe._glob_match("src/a**b.py", "src/axb.py") is False
+    assert pe._glob_match("src/*.py", "src//a.py") is False
+    assert pe._glob_match("src/*.py", "SRC/a.py") is False
+
+    # Item 0.6: expanded secret stems blocked even with -guide.md
+    for bad in ("token.txt", "password.txt", "api_key.txt", "private_key.txt", "id_ed25519", "token-guide.md", "password-guide.md", "api-key-guide.md", "my-token.txt", "tokens.json", "passwd", ".envrc", "key.pem.txt", "API_KEY.txt"):
+        assert pg.is_secret_file_path(Path(bad)) is True, bad
+    for good in ("setup-guide.md", "api-reference.md", "auth-overview.md"):
+        assert pg.is_secret_file_path(Path(good)) is False, good
 
     # Config drift mid-session voids prior approval
     r_drift = pe.evaluate_permission(
@@ -231,8 +258,8 @@ def test_always_rule_widening_replay_config_drift_and_fixture() -> None:
     for name, case in fx["cases"].items():
         assert case["verdict"] == name
         assert case["absence_claimable"] is False
-    good = pe.evaluate_permission(tool="read_file_excerpt", path="a.py", rules=[{"decision": "allow", "tool": "read_file_excerpt"}])
-    assert pe.verify_permission_decision(good) == (True, None)
-    tampered = dict(good)
+    good_dec = pe.evaluate_permission(tool="read_file_excerpt", path="a.py", rules=[{"decision": "allow", "tool": "read_file_excerpt"}])
+    assert pe.verify_permission_decision(good_dec) == (True, None)
+    tampered = dict(good_dec)
     tampered["reason_code"] = "forged"
     assert pe.verify_permission_decision(tampered) == (False, "decision_seal_mismatch")

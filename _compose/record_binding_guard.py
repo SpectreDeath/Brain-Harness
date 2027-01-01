@@ -3193,6 +3193,10 @@ _NON_FAVOURABLE_CLASS_RE = re.compile(
 FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
     {
         "adaptive_selector",
+        "agents_registry",
+        "edit_protocol",
+        "executor_loop",
+        "permission_evaluator",
         "adversarial_demotion_gate",
         "background_job_lifecycle",
         "capability_contracts",
