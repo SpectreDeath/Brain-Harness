@@ -3229,6 +3229,7 @@ FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
         "session_surface_isolation",
         "skill_trigger_eval",
         "snapshot_asof",
+        "subagent_worktree",
         "spatial_provenance",
         "speculative_draft",
         "tabular_quarantine",

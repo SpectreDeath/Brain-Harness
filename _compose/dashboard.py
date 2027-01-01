@@ -40,6 +40,7 @@ from .io_guard import ComposeFailure
 from .agents_registry import agents_fixture, load_agents
 from .context_compaction import context_compaction_fixture
 from .edit_protocol import edit_protocol_fixture
+from .subagent_worktree import subagent_worktree_fixture
 from .turn_snapshot import turn_snapshot_fixture
 from .executor_loop import ExecutorManager, verdict_fixture as executor_verdict_fixture
 from .permission_evaluator import permission_evaluator_fixture
@@ -189,6 +190,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/executor/agents-fixture": lambda _h: agents_fixture(),
         "/api/executor/snapshot-fixture": lambda _h: turn_snapshot_fixture(),
         "/api/executor/compaction-fixture": lambda _h: context_compaction_fixture(),
+        "/api/executor/subagent-fixture": lambda _h: subagent_worktree_fixture(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
