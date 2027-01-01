@@ -47,7 +47,7 @@ def _refusal_codes(reg):
 
 def test_seed_manifest_loads_with_no_refusals_and_generic_labels():
     reg = mr.load_registry_manifest(mr.SEED_MANIFEST)
-    assert _labels(reg) == ["local-qwen-coder", "openrouter-free", "executor-escalation"]
+    assert _labels(reg) == ["local-qwen-coder", "kilo-auto-free", "openrouter-free", "executor-escalation"]
     assert reg["refused"] == []
     orf = next(e for e in reg["endpoints"] if e["label"] == "openrouter-free")
     assert orf["may_train"] is True and "may-train" in orf["privacy_label"]

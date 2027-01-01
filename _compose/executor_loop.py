@@ -1,0 +1,1037 @@
+"""Bounded executor agent loop over gateway-routed models (Item 1, kilo #1).
+
+Design invariants (stdlib only, no new dependencies, no vendor code):
+* Calls go strictly through ``ModelChatService`` (sealed routing decision, SSRF/loopback guards,
+  privacy binding on both prompt and history, paid-model refusal, gateway identity binding).
+* Closed-set declared tools ONLY: ``read_file_excerpt``, ``replace_exact_unique``,
+  ``run_named_test_suite``, ``git_status_readonly``, ``git_diff_readonly``. No general shell.
+  Shell-spelling bypasses (quoting, env assignments, redirects, chaining, ``git -C``/``--git-dir``)
+  are blocked, ledgered, and never executed.
+* Exact-unique string replace only — NO unified-diff authoring by the model. Anchor occurring
+  0 or 2+ times refuses cleanly leaving the tree untouched. Optional Python AST / required-name /
+  no-new-import validation runs before write. Diffs for review come from ``git diff``.
+* Read-only tool calls may execute in parallel; any mutating call serializes strictly.
+* Approval gate: mutating steps require explicit human approval or a pre-approved scope declared
+  at run start. Pre-approved (approve-always) scope is immutable — widening mid-run is refused.
+* Stop conditions: ``done``, ``step_limit``, ``token_bound``, ``wall_clock_bound``, ``doom_loop``
+  (canonical action signature catches relabelled repetitions and pauses for human review).
+* Every step (including blocked, refused, paused) is recorded with ``actual_model`` (``None`` when
+  absent, never filled from ``requested_model``) AND ``gateway_id`` so Kilo and OpenRouter runs
+  are never misattributed.
+* Verdicts: ``complete`` | ``partial`` | ``unknown`` | ``blocked``; ``absence_claimable`` is
+  strictly ``False``; closed-set polarity demotes hedged claims to ``unknown``.
+* Secret-shaped values are redacted before storage or display.
+"""
+
+from __future__ import annotations
+
+import ast
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import sys
+import threading
+import time
+from typing import Any, Callable
+import uuid
+
+from .io_guard import ComposeFailure, assert_confined_path
+from . import model_chat as mc
+from . import model_registry as mr
+
+SCHEMA = "compose_core.executor_loop/1"
+VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
+READ_ONLY_TOOLS = frozenset({"read_file_excerpt", "git_status_readonly", "git_diff_readonly"})
+MUTATING_TOOLS = frozenset({"replace_exact_unique", "run_named_test_suite"})
+DECLARED_TOOLS = READ_ONLY_TOOLS | MUTATING_TOOLS
+APPROVAL_REQUIRED_TOOLS = frozenset({"replace_exact_unique"})
+
+# Closed-set named test suites ONLY (no arbitrary commands or arguments).
+NAMED_TEST_SUITES: dict[str, tuple[str, ...]] = {
+    "compose": ("tests/",),
+    "model_chat": ("tests/test_model_chat.py",),
+    "model_chat_ui": ("tests/test_model_chat_ui.py",),
+    "model_ledger": ("tests/test_model_ledger.py",),
+    "model_registry": ("tests/test_model_registry.py",),
+    "executor_loop": ("tests/test_executor_loop.py",),
+    "extractor": ("tests/test_tiny_specialist_extractor.py",),
+}
+
+DEFAULT_MAX_STEPS = 8
+HARD_MAX_STEPS = 32
+DEFAULT_MAX_TOTAL_TOKENS = 64_000
+HARD_MAX_TOTAL_TOKENS = 500_000
+DEFAULT_MAX_WALL_CLOCK_S = 180.0
+HARD_MAX_WALL_CLOCK_S = 900.0
+DEFAULT_DOOM_LOOP_THRESHOLD = 3
+MAX_EXCERPT_LINES = 200
+MAX_TOOL_OUTPUT_CHARS = 12_000
+MAX_DIFF_CHARS = 24_000
+
+_SHELL_BYPASS_RX = re.compile(
+    r"(?:[;&|<>`\r\n]|\$\(|\$\{|['\"]|\b(?:cd|export|set|env|eval|exec|bash|sh|pwsh|powershell|cmd)\b|^[A-Za-z_][A-Za-z0-9_]*=|(?:\s|^)(?:-C|--git-dir|--work-tree|--exec|--ext-diff|--output|-c)\b)",
+    re.IGNORECASE,
+)
+
+_SECRET_REDACT_RXS = (
+    re.compile(r"sk-[A-Za-z0-9_\-]{12,}"),
+    re.compile(r"\b(?:gh[pousr]_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_\-]{12,}"),
+    re.compile(r"([Bb]earer\s+)\S{8,}"),
+    re.compile(r"(api[_-]?key[\"']?\s*[:=]\s*[\"']?)[^\s\"',;}]{8,}", re.IGNORECASE),
+    re.compile(r"(token[\"']?\s*[:=]\s*[\"']?)[^\s\"',;}]{8,}", re.IGNORECASE),
+)
+
+_AFFIRMED_COMPLETE_RX = re.compile(
+    r"^(?:complete|verified\s+complete|all\s+checks\s+passed|done\s+and\s+verified)$",
+    re.IGNORECASE,
+)
+_HEDGED_RX = re.compile(
+    r"\b(?:appears?|seems?|likely|probably|possibly|maybe|might|should\s+be|i\s+think|presumably|roughly|almost|mostly|looks?\s+like|believed?|assumed?)\b",
+    re.IGNORECASE,
+)
+
+_JSON_BLOCK_RX = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
+_CODE_BLOCK_RX = re.compile(r"```[A-Za-z0-9_+\-]*\s*\n(.*?)```", re.DOTALL)
+
+
+def _utc_iso(dt: datetime | None = None) -> str:
+    return (dt or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def redact_secrets(text: Any) -> str:
+    """Redact key-shaped literals from any text before storing or displaying."""
+    if text is None:
+        return ""
+    s = str(text)
+    for rx in _SECRET_REDACT_RXS:
+        if rx.groups:
+            s = rx.sub(r"\1[REDACTED]", s)
+        else:
+            s = rx.sub("[REDACTED]", s)
+    return s
+
+
+def _redact_obj(obj: Any) -> Any:
+    if isinstance(obj, str):
+        return redact_secrets(obj)
+    if isinstance(obj, list):
+        return [_redact_obj(v) for v in obj]
+    if isinstance(obj, dict):
+        return {str(k): _redact_obj(v) for k, v in obj.items()}
+    return obj
+
+
+def _strict_pos_int(value: Any, name: str, *, lo: int, hi: int, default: int) -> int:
+    if value is None:
+        return default
+    if not mr.is_strict_int(value) or value < lo or value > hi:
+        raise ComposeFailure("selection", f"{name} must be an integer in [{lo}, {hi}]", operation="executor_loop")
+    return value
+
+
+def _strict_pos_float(value: Any, name: str, *, lo: float, hi: float, default: float) -> float:
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+        raise ComposeFailure("selection", f"{name} must be a finite number", operation="executor_loop")
+    f = float(value)
+    if f < lo or f > hi:
+        raise ComposeFailure("selection", f"{name} must be in [{lo}, {hi}]", operation="executor_loop")
+    return f
+
+
+def check_verdict_polarity(raw_status: Any) -> str:
+    """Closed-set polarity gate: only exact affirmed completion tokens yield ``complete``."""
+    if not isinstance(raw_status, str):
+        return "unknown"
+    cleaned = raw_status.strip()
+    if not cleaned:
+        return "unknown"
+    if _HEDGED_RX.search(cleaned):
+        return "unknown"
+    if _AFFIRMED_COMPLETE_RX.fullmatch(cleaned):
+        return "complete"
+    low = cleaned.lower()
+    if low == "blocked":
+        return "blocked"
+    if low == "partial":
+        return "partial"
+    return "unknown"
+
+
+def _confine_repo_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None, str | None]:
+    """Confine a relative path strictly inside ``workspace_root``; reject traversal, symlinks, and protected paths."""
+    if not isinstance(rel_path, str) or not rel_path.strip():
+        return None, "invalid_path"
+    raw = rel_path.strip()
+    if "\x00" in raw or "\n" in raw or "\r" in raw:
+        return None, "invalid_path"
+    if _SHELL_BYPASS_RX.search(raw):
+        return None, "shell_spelling_blocked"
+    p = Path(raw)
+    if p.is_absolute():
+        return None, "path_outside_repo_root"
+    if ".." in p.parts:
+        return None, "path_traversal_blocked"
+    root = workspace_root.resolve()
+    candidate = root / p
+    # Reject symlink escapes at the target or any parent between root and target.
+    cur = root
+    for part in p.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return None, "symlink_escape_blocked"
+    try:
+        resolved = candidate.resolve(strict=False)
+        resolved.relative_to(root)
+    except ValueError:
+        return None, "path_outside_repo_root"
+    try:
+        assert_confined_path(resolved, operation="executor_loop")
+    except ComposeFailure:
+        return None, "protected_path_blocked"
+    return resolved, None
+
+
+def validate_python_replacement(
+    new_source: str,
+    old_source: str,
+    *,
+    required_names: list[str] | None = None,
+    forbid_new_imports: bool = False,
+) -> tuple[bool, str | None]:
+    """Validate Python code before writing: ``ast.parse``, optional required names, optional no new imports."""
+    try:
+        new_tree = ast.parse(new_source)
+    except SyntaxError as exc:
+        return False, f"ast_syntax_error:line_{exc.lineno}"
+    if required_names:
+        defined: set[str] = set()
+        for node in ast.walk(new_tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                defined.add(node.name)
+            elif isinstance(node, ast.Assign):
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name):
+                        defined.add(tgt.id)
+        missing = sorted(n for n in required_names if n not in defined)
+        if missing:
+            return False, f"missing_required_names:{','.join(missing)}"
+    if forbid_new_imports:
+        def _imports(src: str) -> set[str]:
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                return set()
+            imps: set[str] = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        imps.add(alias.name)
+                elif isinstance(node, ast.ImportFrom):
+                    mod = node.module or ""
+                    for alias in node.names:
+                        imps.add(f"{mod}.{alias.name}" if mod else alias.name)
+            return imps
+
+        added = sorted(_imports(new_source) - _imports(old_source))
+        if added:
+            return False, f"new_imports_forbidden:{','.join(added[:5])}"
+    return True, None
+
+
+def _canonical_action_sig(tool: str, args: dict[str, Any]) -> str:
+    """Canonical signature ignoring superficial relabel/note/step-id fields for doom-loop detection."""
+    ignored = {"label", "note", "notes", "reason", "step_id", "attempt", "retry", "description", "thought"}
+    filtered = {k: v for k, v in sorted(args.items()) if k not in ignored}
+    raw = json.dumps({"tool": tool, "args": filtered}, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def parse_agent_turn(content: str | None) -> dict[str, Any]:
+    """Parse one bounded JSON action envelope from model output (verbatim fallback if unparseable)."""
+    if not isinstance(content, str) or not content.strip():
+        return {"action": "unknown", "reason": "empty_model_output"}
+    m = _JSON_BLOCK_RX.search(content)
+    raw_json = m.group(1) if m else None
+    if raw_json is None:
+        s = content.strip()
+        if s.startswith("{") and s.endswith("}"):
+            raw_json = s
+    if raw_json is None:
+        return {"action": "unknown", "reason": "no_json_action_block", "raw_text": content[:2000]}
+    try:
+        obj = json.loads(raw_json, parse_constant=lambda t: (_ for _ in ()).throw(ValueError(t)))
+    except ValueError:
+        return {"action": "unknown", "reason": "malformed_json_action"}
+    if not isinstance(obj, dict):
+        return {"action": "unknown", "reason": "action_not_object"}
+    if "done" in obj and obj["done"] is True:
+        return {
+            "action": "done",
+            "status": str(obj.get("status") or ""),
+            "summary": str(obj.get("summary") or "")[:2000],
+            "todos": obj.get("todos") if isinstance(obj.get("todos"), list) else None,
+        }
+    if "tool_calls" in obj and isinstance(obj["tool_calls"], list):
+        return {
+            "action": "tool_calls",
+            "calls": obj["tool_calls"],
+            "todos": obj.get("todos") if isinstance(obj.get("todos"), list) else None,
+            "summary": str(obj.get("summary") or "")[:1000],
+        }
+    if isinstance(obj.get("tool"), str):
+        return {
+            "action": "tool_calls",
+            "calls": [{"tool": obj["tool"], "args": obj.get("args") if isinstance(obj.get("args"), dict) else obj.get("args")}],
+            "todos": obj.get("todos") if isinstance(obj.get("todos"), list) else None,
+            "summary": str(obj.get("summary") or "")[:1000],
+        }
+    return {"action": "unknown", "reason": "unrecognized_action_shape"}
+
+
+# --------------------------------------------------------------------------- Tool execution
+
+
+def _run_git_readonly(workspace_root: Path, sub_args: list[str], *, timeout_s: float = 15.0) -> tuple[bool, str, str | None]:
+    try:
+        proc = subprocess.run(
+            ["git", *sub_args],
+            cwd=str(workspace_root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout_s,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, "", f"git_error:{type(exc).__name__}"
+    out = redact_secrets(proc.stdout or "")
+    if proc.returncode != 0:
+        err = redact_secrets((proc.stderr or "").strip())[:500]
+        return False, out[:MAX_TOOL_OUTPUT_CHARS], err or f"git_exit_{proc.returncode}"
+    return True, out[:MAX_DIFF_CHARS], None
+
+
+def execute_declared_tool(
+    workspace_root: Path,
+    tool: Any,
+    args: Any,
+    *,
+    pytest_runner: Callable[[Path, tuple[str, ...]], dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Execute one declared tool call safely. Unknown/malformed/escaped calls block cleanly."""
+    if not isinstance(tool, str) or tool not in DECLARED_TOOLS:
+        return {"ok": False, "outcome": "blocked", "refusal_code": "unknown_tool", "output": "", "mutated": False}
+    if not isinstance(args, dict):
+        return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+
+    root = workspace_root.resolve()
+
+    if tool == "read_file_excerpt":
+        target, perr = _confine_repo_path(root, args.get("path"))
+        if perr or target is None:
+            return {"ok": False, "outcome": "blocked", "refusal_code": perr or "invalid_path", "output": "", "mutated": False}
+        if not target.is_file():
+            return {"ok": False, "outcome": "failed", "refusal_code": "file_not_found", "output": "", "mutated": False}
+        start_line = args.get("start_line", 1)
+        end_line = args.get("end_line")
+        if not mr.is_strict_int(start_line) or start_line < 1:
+            return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+        if end_line is None:
+            end_line = start_line + MAX_EXCERPT_LINES - 1
+        elif not mr.is_strict_int(end_line) or end_line < start_line:
+            return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+        end_line = min(end_line, start_line + MAX_EXCERPT_LINES - 1)
+        try:
+            lines = target.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return {"ok": False, "outcome": "failed", "refusal_code": "read_failed", "output": "", "mutated": False}
+        excerpt = "\n".join(f"{i}: {line}" for i, line in enumerate(lines[start_line - 1 : end_line], start=start_line))
+        return {
+            "ok": True,
+            "outcome": "completed",
+            "refusal_code": None,
+            "output": redact_secrets(excerpt)[:MAX_TOOL_OUTPUT_CHARS],
+            "mutated": False,
+        }
+
+    if tool == "replace_exact_unique":
+        target, perr = _confine_repo_path(root, args.get("path"))
+        if perr or target is None:
+            return {"ok": False, "outcome": "blocked", "refusal_code": perr or "invalid_path", "output": "", "mutated": False}
+        old_s = args.get("old_string")
+        new_s = args.get("new_string")
+        if not isinstance(old_s, str) or not old_s or not isinstance(new_s, str):
+            return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+        if not target.is_file():
+            return {"ok": False, "outcome": "failed", "refusal_code": "file_not_found", "output": "", "mutated": False}
+        try:
+            original = target.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return {"ok": False, "outcome": "failed", "refusal_code": "read_failed", "output": "", "mutated": False}
+        count = original.count(old_s)
+        if count == 0:
+            return {"ok": False, "outcome": "refused", "refusal_code": "anchor_not_found", "output": "old_string occurred 0 times; file untouched", "mutated": False}
+        if count > 1:
+            return {"ok": False, "outcome": "refused", "refusal_code": "anchor_ambiguous", "output": f"old_string occurred {count} times; must be exactly 1; file untouched", "mutated": False}
+        updated = original.replace(old_s, new_s, 1)
+        if target.suffix.lower() == ".py":
+            req_names = args.get("required_names")
+            if req_names is not None and (not isinstance(req_names, list) or not all(isinstance(n, str) for n in req_names)):
+                return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+            forbid_imp = args.get("forbid_new_imports", False)
+            if not mr.is_strict_bool(forbid_imp):
+                return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+            ok_py, py_err = validate_python_replacement(updated, original, required_names=req_names, forbid_new_imports=forbid_imp)
+            if not ok_py:
+                return {"ok": False, "outcome": "refused", "refusal_code": py_err or "python_validation_failed", "output": "validation failed; file untouched", "mutated": False}
+        try:
+            target.write_text(updated, encoding="utf-8")
+        except OSError:
+            return {"ok": False, "outcome": "failed", "refusal_code": "write_failed", "output": "", "mutated": False}
+        return {"ok": True, "outcome": "completed", "refusal_code": None, "output": "replaced exact unique span", "mutated": True}
+
+    if tool == "run_named_test_suite":
+        suite = args.get("suite")
+        if not isinstance(suite, str) or not suite.strip():
+            return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+        raw_suite = suite.strip()
+        if _SHELL_BYPASS_RX.search(raw_suite):
+            return {"ok": False, "outcome": "blocked", "refusal_code": "shell_spelling_blocked", "output": "", "mutated": False}
+        if raw_suite not in NAMED_TEST_SUITES:
+            return {"ok": False, "outcome": "blocked", "refusal_code": "unknown_test_suite", "output": "", "mutated": False}
+        targets = NAMED_TEST_SUITES[raw_suite]
+        if pytest_runner is not None:
+            res = pytest_runner(root, targets)
+            ok = bool(res.get("ok"))
+            return {
+                "ok": ok,
+                "outcome": "completed" if ok else "failed",
+                "refusal_code": None if ok else str(res.get("refusal_code") or "tests_failed"),
+                "output": redact_secrets(res.get("output") or "")[:MAX_TOOL_OUTPUT_CHARS],
+                "mutated": False,
+            }
+        try:
+            proc = subprocess.run(
+                [sys.executable, "-m", "pytest", *targets, "-q"],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120.0,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return {"ok": False, "outcome": "failed", "refusal_code": f"pytest_error:{type(exc).__name__}", "output": "", "mutated": False}
+        out = redact_secrets((proc.stdout or "") + "\n" + (proc.stderr or ""))[:MAX_TOOL_OUTPUT_CHARS]
+        ok = proc.returncode == 0
+        return {
+            "ok": ok,
+            "outcome": "completed" if ok else "failed",
+            "refusal_code": None if ok else f"pytest_exit_{proc.returncode}",
+            "output": out,
+            "mutated": False,
+        }
+
+    if tool == "git_status_readonly":
+        if args:
+            return {"ok": False, "outcome": "blocked", "refusal_code": "unexpected_args", "output": "", "mutated": False}
+        ok, out, err = _run_git_readonly(root, ["status", "--short"])
+        return {"ok": ok, "outcome": "completed" if ok else "failed", "refusal_code": err, "output": out, "mutated": False}
+
+    if tool == "git_diff_readonly":
+        sub = ["diff"]
+        raw_path = args.get("path")
+        if raw_path is not None:
+            if not isinstance(raw_path, str):
+                return {"ok": False, "outcome": "blocked", "refusal_code": "malformed_args", "output": "", "mutated": False}
+            if _SHELL_BYPASS_RX.search(raw_path):
+                return {"ok": False, "outcome": "blocked", "refusal_code": "shell_spelling_blocked", "output": "", "mutated": False}
+            target, perr = _confine_repo_path(root, raw_path)
+            if perr or target is None:
+                return {"ok": False, "outcome": "blocked", "refusal_code": perr or "invalid_path", "output": "", "mutated": False}
+            sub.extend(["--", raw_path.strip()])
+        ok, out, err = _run_git_readonly(root, sub)
+        return {"ok": ok, "outcome": "completed" if ok else "failed", "refusal_code": err, "output": out, "mutated": False}
+
+    return {"ok": False, "outcome": "blocked", "refusal_code": "unknown_tool", "output": "", "mutated": False}
+
+
+# --------------------------------------------------------------------------- Run state & Manager
+
+
+def _is_pre_approved(run: dict[str, Any], tool: str, args: dict[str, Any]) -> bool:
+    scope = run["frozen_approval_scope"]
+    if tool not in scope["tools"]:
+        return False
+    if tool == "replace_exact_unique":
+        p = args.get("path")
+        if not isinstance(p, str):
+            return False
+        norm = p.strip().replace("\\", "/")
+        return norm in scope["paths"]
+    return True
+
+
+def _build_step_prompt(run: dict[str, Any]) -> str:
+    todo_lines = [f"- [{t.get('status', 'pending')}] {t.get('title', '')}" for t in run["todos"]]
+    recent = run["steps"][-4:]
+    recent_lines = [
+        f"step {s['step_n']}: tool={s.get('tool')} outcome={s.get('outcome')} code={s.get('refusal_code')} output={str(s.get('output_summary') or '')[:300]}"
+        for s in recent
+    ]
+    return (
+        f"Task: {run['task']}\n"
+        f"Data class: {run['data_class']}\n"
+        f"Allowed tools (JSON action envelope only; NO unified diffs, NO shell): {sorted(DECLARED_TOOLS)}\n"
+        f"Named test suites: {sorted(NAMED_TEST_SUITES)}\n"
+        f"Step {run['steps_completed'] + 1}/{run['bounds']['max_steps']}\n"
+        f"Todo state:\n" + ("\n".join(todo_lines) if todo_lines else "- (none)") + "\n"
+        "Recent steps:\n" + ("\n".join(recent_lines) if recent_lines else "- (none)") + "\n"
+        "Respond with a single ```json block containing either "
+        '{"tool":"...","args":{...},"todos":[...]} or {"done":true,"status":"complete","summary":"..."}.'
+    )
+
+
+def verdict_fixture() -> dict[str, Any]:
+    """Generic honest complete/partial/unknown/blocked reference fixture (field-by-field)."""
+    base = {
+        "schema": SCHEMA,
+        "absence_claimable": False,
+        "gateway_id": "kilo",
+        "requested_model": "kilo-auto/free",
+    }
+    return {
+        "schema": SCHEMA,
+        "cases": {
+            "complete": {
+                **base,
+                "verdict": "complete",
+                "status": "done",
+                "actual_model": "pool-member-example",
+                "actual_model_source": "response",
+                "stop_reason": "done",
+                "steps_completed": 3,
+                "mutations_applied": 1,
+                "doom_loop_triggered": False,
+                "refusal_code": None,
+            },
+            "partial": {
+                **base,
+                "verdict": "partial",
+                "status": "stopped_limit",
+                "actual_model": "pool-member-example",
+                "actual_model_source": "response",
+                "stop_reason": "step_limit",
+                "steps_completed": 8,
+                "mutations_applied": 1,
+                "doom_loop_triggered": False,
+                "refusal_code": "step_limit",
+            },
+            "unknown": {
+                **base,
+                "verdict": "unknown",
+                "status": "paused_doom_loop",
+                "actual_model": None,
+                "actual_model_source": "absent",
+                "stop_reason": "doom_loop",
+                "steps_completed": 3,
+                "mutations_applied": 0,
+                "doom_loop_triggered": True,
+                "refusal_code": "doom_loop_detected",
+            },
+            "blocked": {
+                **base,
+                "verdict": "blocked",
+                "status": "blocked",
+                "actual_model": None,
+                "actual_model_source": "absent",
+                "stop_reason": "refused",
+                "steps_completed": 1,
+                "mutations_applied": 0,
+                "doom_loop_triggered": False,
+                "refusal_code": "shell_spelling_blocked",
+            },
+        },
+    }
+
+
+class ExecutorManager:
+    """Thread-safe bounded executor loop manager bound to one workspace and ``ModelChatService``."""
+
+    def __init__(
+        self,
+        workspace_root: str | Path,
+        model_chat_service: mc.ModelChatService,
+        *,
+        pytest_runner: Callable[[Path, tuple[str, ...]], dict[str, Any]] | None = None,
+        clock: Callable[[], datetime] | None = None,
+    ) -> None:
+        self.workspace_root = Path(workspace_root).resolve()
+        self.mc_service = model_chat_service
+        self.pytest_runner = pytest_runner
+        self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self._lock = threading.RLock()
+        self._runs: dict[str, dict[str, Any]] = {}
+
+    def start_run(self, body: Any, *, auto_run: bool = True) -> dict[str, Any]:
+        """Validate declaration, freeze approval scope, and optionally execute bounded steps."""
+        if not isinstance(body, dict):
+            raise ComposeFailure("malformed", "Executor run body must be a JSON object", operation="executor_start")
+        task = body.get("task")
+        if not isinstance(task, str) or not task.strip():
+            raise ComposeFailure("selection", "task must be a non-empty string", operation="executor_start")
+        data_class = body.get("data_class")
+        if not isinstance(data_class, str) or data_class not in mc.DATA_CLASSES:
+            raise ComposeFailure("selection", f"data_class must be one of {sorted(mc.DATA_CLASSES)}", operation="executor_start")
+        endpoint = body.get("endpoint")
+        if not isinstance(endpoint, str) or not endpoint.strip():
+            raise ComposeFailure("selection", "endpoint is required", operation="executor_start")
+        model_id = body.get("model_id")
+        if model_id is not None and (not isinstance(model_id, str) or not model_id.strip()):
+            raise ComposeFailure("selection", "model_id must be a non-empty string when provided", operation="executor_start")
+        task_class = body.get("task_class", "execute")
+        if not isinstance(task_class, str) or task_class not in mc.VALID_TASK_CLASSES:
+            raise ComposeFailure("selection", f"task_class must be one of {sorted(mc.VALID_TASK_CLASSES)}", operation="executor_start")
+        use_history = body.get("use_history", True)
+        if not mr.is_strict_bool(use_history):
+            raise ComposeFailure("selection", "use_history must be a strict boolean", operation="executor_start")
+
+        max_steps = _strict_pos_int(body.get("max_steps"), "max_steps", lo=1, hi=HARD_MAX_STEPS, default=DEFAULT_MAX_STEPS)
+        max_total_tokens = _strict_pos_int(
+            body.get("max_total_tokens"), "max_total_tokens", lo=1, hi=HARD_MAX_TOTAL_TOKENS, default=DEFAULT_MAX_TOTAL_TOKENS
+        )
+        max_tokens_per_step = _strict_pos_int(
+            body.get("max_tokens_per_step"), "max_tokens_per_step", lo=1, hi=mc.MAX_TOKENS_CEILING, default=1024
+        )
+        max_wall_clock_s = _strict_pos_float(
+            body.get("max_wall_clock_s"), "max_wall_clock_s", lo=0.5, hi=HARD_MAX_WALL_CLOCK_S, default=DEFAULT_MAX_WALL_CLOCK_S
+        )
+        doom_threshold = _strict_pos_int(
+            body.get("doom_loop_threshold"), "doom_loop_threshold", lo=2, hi=10, default=DEFAULT_DOOM_LOOP_THRESHOLD
+        )
+
+        raw_scope = body.get("pre_approved_scope") or {}
+        if not isinstance(raw_scope, dict):
+            raise ComposeFailure("selection", "pre_approved_scope must be an object", operation="executor_start")
+        pre_tools_raw = raw_scope.get("tools", [])
+        pre_paths_raw = raw_scope.get("paths", [])
+        if not isinstance(pre_tools_raw, list) or not all(isinstance(t, str) and t in DECLARED_TOOLS for t in pre_tools_raw):
+            raise ComposeFailure("selection", "pre_approved_scope.tools must be declared tool names", operation="executor_start")
+        if not isinstance(pre_paths_raw, list) or not all(isinstance(p, str) and p.strip() for p in pre_paths_raw):
+            raise ComposeFailure("selection", "pre_approved_scope.paths must be relative path strings", operation="executor_start")
+        norm_paths: list[str] = []
+        for p in pre_paths_raw:
+            _, perr = _confine_repo_path(self.workspace_root, p)
+            if perr:
+                raise ComposeFailure("access", f"pre_approved_scope path rejected: {perr}", operation="executor_start")
+            norm_paths.append(p.strip().replace("\\", "/"))
+
+        todos_raw = body.get("todos", [])
+        if not isinstance(todos_raw, list):
+            raise ComposeFailure("selection", "todos must be a list", operation="executor_start")
+        todos = [
+            {"title": redact_secrets(t.get("title") if isinstance(t, dict) else str(t))[:200], "status": str(t.get("status") if isinstance(t, dict) else "pending")}
+            for t in todos_raw[:32]
+        ]
+
+        run_id = f"exec-{uuid.uuid4().hex[:12]}"
+        run: dict[str, Any] = {
+            "schema": SCHEMA,
+            "run_id": run_id,
+            "created_at_utc": _utc_iso(self.clock()),
+            "started_monotonic": time.monotonic(),
+            "task": redact_secrets(task.strip())[:4000],
+            "task_class": task_class,
+            "data_class": data_class,
+            "endpoint": endpoint.strip(),
+            "model_id": model_id.strip() if isinstance(model_id, str) else None,
+            "use_history": use_history,
+            "gateway_id": None,
+            "status": "running",
+            "verdict": "unknown",
+            "stop_reason": None,
+            "absence_claimable": False,
+            "bounds": {
+                "max_steps": max_steps,
+                "max_total_tokens": max_total_tokens,
+                "max_tokens_per_step": max_tokens_per_step,
+                "max_wall_clock_s": max_wall_clock_s,
+                "doom_loop_threshold": doom_threshold,
+            },
+            # Frozen immutable scope snapshot — cannot widen mid-run!
+            "frozen_approval_scope": {
+                "tools": sorted(set(pre_tools_raw)),
+                "paths": sorted(set(norm_paths)),
+            },
+            "todos": todos,
+            "steps": [],
+            "steps_completed": 0,
+            "total_prompt_tokens": 0,
+            "total_output_tokens": 0,
+            "total_tokens": 0,
+            "mutations_applied": 0,
+            "doom_loop_counts": {},
+            "doom_loop_triggered": False,
+            "pending_approval": None,
+            "history_privacy": {
+                "total_turns": 0, "included_turns": 0, "excluded_privacy": 0,
+                "truncated": 0, "excluded_turns": 0, "truncation_reason": None, "reconciled": True,
+            },
+            "refusal_code": None,
+            "refusal_detail": "",
+            "last_summary": "",
+        }
+        with self._lock:
+            self._runs[run_id] = run
+
+        if auto_run:
+            while True:
+                out = self.step_run(run_id)
+                if out["status"] != "running":
+                    break
+        return self.get_run(run_id)
+
+    def attempt_widen_scope(self, run_id: str, new_scope: dict[str, Any]) -> dict[str, Any]:
+        """Always refuse widening of a run's frozen pre-approved scope."""
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_scope")
+            step = {
+                "step_id": f"{run_id}-s{len(run['steps']) + 1}",
+                "step_n": len(run["steps"]) + 1,
+                "at_utc": _utc_iso(self.clock()),
+                "tool": "approve_scope_widen",
+                "args_summary": _redact_obj(new_scope),
+                "requested_model": run["model_id"],
+                "actual_model": None,
+                "actual_model_source": "absent",
+                "gateway_id": run["gateway_id"],
+                "endpoint": run["endpoint"],
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "wall_clock_s": 0.0,
+                "outcome": "refused",
+                "refusal_code": "approve_scope_widening_refused",
+                "output_summary": "approve-always scope is frozen at run start and cannot widen mid-run",
+            }
+            run["steps"].append(step)
+            return {"status": "refused", "refusal_code": "approve_scope_widening_refused", "scope": dict(run["frozen_approval_scope"])}
+
+    def step_run(self, run_id: str) -> dict[str, Any]:
+        """Advance a running executor loop by at most one model turn."""
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_step")
+            if run["status"] != "running":
+                return self.get_run(run_id)
+            # Strict bound checks BEFORE calling the model (never overrun by 1).
+            if run["steps_completed"] >= run["bounds"]["max_steps"]:
+                run["status"] = "stopped_limit"
+                run["stop_reason"] = "step_limit"
+                run["refusal_code"] = "step_limit"
+                run["verdict"] = "partial" if run["steps_completed"] > 0 else "unknown"
+                return self.get_run(run_id)
+            if run["total_tokens"] >= run["bounds"]["max_total_tokens"]:
+                run["status"] = "stopped_limit"
+                run["stop_reason"] = "token_bound"
+                run["refusal_code"] = "token_bound"
+                run["verdict"] = "partial" if run["steps_completed"] > 0 else "unknown"
+                return self.get_run(run_id)
+            elapsed = time.monotonic() - run["started_monotonic"]
+            if elapsed >= run["bounds"]["max_wall_clock_s"]:
+                run["status"] = "stopped_limit"
+                run["stop_reason"] = "wall_clock_bound"
+                run["refusal_code"] = "wall_clock_bound"
+                run["verdict"] = "partial" if run["steps_completed"] > 0 else "unknown"
+                return self.get_run(run_id)
+            prompt = _build_step_prompt(run)
+            step_n = run["steps_completed"] + 1
+            req_body = {
+                "request_id": f"{run_id}-s{step_n}-{uuid.uuid4().hex[:6]}",
+                "task_class": run["task_class"],
+                "data_class": run["data_class"],
+                "prompt": prompt,
+                "endpoint": run["endpoint"],
+                "model_id": run["model_id"],
+                "task_id": run_id,
+                "max_tokens": run["bounds"]["max_tokens_per_step"],
+                "max_loops": 1,
+                "max_attempts": 1,
+                "use_history": run["use_history"],
+            }
+
+        t0 = time.monotonic()
+        res = self.mc_service.send(req_body)
+        wall_s = round(time.monotonic() - t0, 3)
+        chat_run = res.get("run") or {}
+        reply = res.get("reply")
+
+        with self._lock:
+            run["steps_completed"] += 1
+            run["gateway_id"] = chat_run.get("gateway_id") or run["gateway_id"]
+            if isinstance(chat_run.get("history_privacy"), dict):
+                run["history_privacy"] = dict(chat_run["history_privacy"])
+            pt = chat_run.get("prompt_tokens") if mr.is_strict_int(chat_run.get("prompt_tokens")) else 0
+            ot = chat_run.get("output_tokens") if mr.is_strict_int(chat_run.get("output_tokens")) else 0
+            run["total_prompt_tokens"] += pt
+            run["total_output_tokens"] += ot
+            run["total_tokens"] = run["total_prompt_tokens"] + run["total_output_tokens"]
+
+            base_step = {
+                "step_id": f"{run_id}-s{len(run['steps']) + 1}",
+                "step_n": step_n,
+                "at_utc": _utc_iso(self.clock()),
+                "requested_model": chat_run.get("requested_model") or run["model_id"],
+                "actual_model": chat_run.get("actual_model"),
+                "actual_model_source": chat_run.get("actual_model_source") or "absent",
+                "gateway_id": chat_run.get("gateway_id") or run["gateway_id"],
+                "endpoint": chat_run.get("called_endpoint") or chat_run.get("picked_endpoint") or run["endpoint"],
+                "prompt_tokens": pt,
+                "output_tokens": ot,
+                "wall_clock_s": wall_s,
+            }
+
+            if chat_run.get("outcome") != "completed" or reply is None:
+                code = str(chat_run.get("refusal_code") or chat_run.get("outcome") or "model_call_failed")
+                run["steps"].append({
+                    **base_step,
+                    "tool": None,
+                    "args_summary": {},
+                    "outcome": str(chat_run.get("outcome") or "failed"),
+                    "refusal_code": code,
+                    "output_summary": redact_secrets(chat_run.get("refusal_detail") or code)[:500],
+                })
+                run["status"] = "blocked" if chat_run.get("outcome") == "refused" else ("rate_limited" if chat_run.get("outcome") == "rate_limited" else "failed")
+                run["stop_reason"] = code
+                run["refusal_code"] = code
+                run["refusal_detail"] = redact_secrets(chat_run.get("refusal_detail") or "")[:500]
+                run["verdict"] = "blocked" if run["status"] == "blocked" else "unknown"
+                return self.get_run(run_id)
+
+            parsed = parse_agent_turn(reply.get("content"))
+            if isinstance(parsed.get("todos"), list):
+                run["todos"] = [
+                    {"title": redact_secrets(t.get("title") if isinstance(t, dict) else str(t))[:200], "status": str(t.get("status") if isinstance(t, dict) else "pending")}
+                    for t in parsed["todos"][:32]
+                ]
+
+            if parsed["action"] == "done":
+                verdict = check_verdict_polarity(parsed.get("status"))
+                run["last_summary"] = redact_secrets(parsed.get("summary") or "")[:2000]
+                run["steps"].append({
+                    **base_step,
+                    "tool": "done",
+                    "args_summary": {"status": redact_secrets(parsed.get("status"))},
+                    "outcome": "completed" if verdict == "complete" else verdict,
+                    "refusal_code": None if verdict == "complete" else "non_affirmed_or_hedged_status",
+                    "output_summary": run["last_summary"][:500],
+                })
+                run["status"] = "done" if verdict == "complete" else verdict
+                run["stop_reason"] = "done" if verdict == "complete" else "hedged_or_unknown_status"
+                run["verdict"] = verdict
+                return self.get_run(run_id)
+
+            if parsed["action"] != "tool_calls" or not parsed.get("calls"):
+                run["steps"].append({
+                    **base_step,
+                    "tool": None,
+                    "args_summary": {},
+                    "outcome": "unknown",
+                    "refusal_code": str(parsed.get("reason") or "invalid_agent_output"),
+                    "output_summary": redact_secrets(reply.get("content") or "")[:500],
+                })
+                run["status"] = "unknown"
+                run["stop_reason"] = str(parsed.get("reason") or "invalid_agent_output")
+                run["verdict"] = "unknown"
+                return self.get_run(run_id)
+
+            calls = parsed["calls"]
+            # Check if every call is strictly read-only -> may execute in parallel.
+            all_ro = all(
+                isinstance(c, dict) and isinstance(c.get("tool"), str) and c["tool"] in READ_ONLY_TOOLS
+                for c in calls
+            )
+            if all_ro and len(calls) > 1:
+                with ThreadPoolExecutor(max_workers=min(4, len(calls))) as pool:
+                    futures = [
+                        (c, pool.submit(execute_declared_tool, self.workspace_root, c.get("tool"), c.get("args"), pytest_runner=self.pytest_runner))
+                        for c in calls
+                    ]
+                    results = [(c, f.result()) for c, f in futures]
+                for c, tr in results:
+                    self._record_tool_step(run, base_step, c, tr)
+                return self.get_run(run_id)
+
+            # Mutating or mixed batch: serialize strictly one by one.
+            for c in calls:
+                if not isinstance(c, dict):
+                    self._record_tool_step(
+                        run,
+                        base_step,
+                        {"tool": None, "args": {}},
+                        {"ok": False, "outcome": "blocked", "refusal_code": "malformed_call", "output": "", "mutated": False},
+                    )
+                    continue
+                tname = c.get("tool")
+                targs = c.get("args")
+                if tname in APPROVAL_REQUIRED_TOOLS and isinstance(targs, dict) and not _is_pre_approved(run, tname, targs):
+                    step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                    run["pending_approval"] = {
+                        "step_id": step_id,
+                        "tool": tname,
+                        "args": _redact_obj(targs),
+                        "raw_args": targs,
+                        "requested_at_utc": _utc_iso(self.clock()),
+                        "base_step": dict(base_step),
+                    }
+                    run["steps"].append({
+                        **base_step,
+                        "step_id": step_id,
+                        "tool": tname,
+                        "args_summary": _redact_obj(targs),
+                        "outcome": "paused_approval",
+                        "refusal_code": "human_approval_required",
+                        "output_summary": "awaiting human approve/reject for mutating step",
+                    })
+                    run["status"] = "paused_approval"
+                    run["stop_reason"] = "human_approval_required"
+                    run["verdict"] = "partial" if run["mutations_applied"] > 0 else "unknown"
+                    return self.get_run(run_id)
+
+                tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+                doom = self._record_tool_step(run, base_step, c, tr)
+                if doom:
+                    return self.get_run(run_id)
+
+            # Post-step token bound check
+            if run["total_tokens"] > run["bounds"]["max_total_tokens"]:
+                run["status"] = "stopped_limit"
+                run["stop_reason"] = "token_bound"
+                run["refusal_code"] = "token_bound"
+                run["verdict"] = "partial"
+        return self.get_run(run_id)
+
+    def _record_tool_step(self, run: dict[str, Any], base_step: dict[str, Any], call: dict[str, Any], tr: dict[str, Any]) -> bool:
+        tname = call.get("tool")
+        targs = call.get("args") if isinstance(call.get("args"), dict) else {}
+        if tr.get("mutated"):
+            run["mutations_applied"] += 1
+        run["steps"].append({
+            **base_step,
+            "step_id": f"{run['run_id']}-s{len(run['steps']) + 1}",
+            "tool": tname if isinstance(tname, str) else None,
+            "args_summary": _redact_obj(targs),
+            "outcome": str(tr.get("outcome") or "unknown"),
+            "refusal_code": tr.get("refusal_code"),
+            "output_summary": redact_secrets(tr.get("output") or "")[:1000],
+        })
+        if not tr.get("ok") and isinstance(tname, str):
+            sig = _canonical_action_sig(tname, targs)
+            cnt = int(run["doom_loop_counts"].get(sig, 0)) + 1
+            run["doom_loop_counts"][sig] = cnt
+            if cnt >= run["bounds"]["doom_loop_threshold"]:
+                run["doom_loop_triggered"] = True
+                run["status"] = "paused_doom_loop"
+                run["stop_reason"] = "doom_loop"
+                run["refusal_code"] = "doom_loop_detected"
+                run["verdict"] = "unknown"
+                return True
+        return False
+
+    def approve_step(self, run_id: str, step_id: str, *, approve: Any, reviewer: str = "human") -> dict[str, Any]:
+        """Approve or reject a paused mutating step. Strict bool required."""
+        if not mr.is_strict_bool(approve):
+            raise ComposeFailure("selection", "approve must be a strict boolean", operation="executor_approve")
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_approve")
+            pend = run.get("pending_approval")
+            if not pend or pend.get("step_id") != step_id:
+                raise ComposeFailure("selection", "No matching pending approval step", operation="executor_approve")
+            run["pending_approval"] = None
+            clean_rev = redact_secrets(reviewer)[:64] if isinstance(reviewer, str) and reviewer.strip() else "human"
+            if not approve:
+                run["steps"].append({
+                    **pend["base_step"],
+                    "step_id": f"{run_id}-s{len(run['steps']) + 1}",
+                    "tool": pend["tool"],
+                    "args_summary": pend["args"],
+                    "outcome": "rejected_by_human",
+                    "refusal_code": "human_rejected",
+                    "output_summary": f"rejected by {clean_rev}",
+                })
+                run["status"] = "stopped"
+                run["stop_reason"] = "human_rejected"
+                run["verdict"] = "partial" if run["mutations_applied"] > 0 else "blocked"
+                return self.get_run(run_id)
+            tname = pend["tool"]
+            targs = pend["raw_args"]
+            base_step = pend["base_step"]
+
+        tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+        with self._lock:
+            self._record_tool_step(run, base_step, {"tool": tname, "args": targs}, tr)
+            if run["status"] == "paused_approval":
+                run["status"] = "running"
+                run["stop_reason"] = None
+        return self.get_run(run_id)
+
+    def stop_run(self, run_id: str) -> dict[str, Any]:
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_stop")
+            run["pending_approval"] = None
+            run["status"] = "stopped"
+            run["stop_reason"] = "human_stopped"
+            if run["verdict"] == "unknown" and run["mutations_applied"] > 0:
+                run["verdict"] = "partial"
+            return self.get_run(run_id)
+
+    def get_run(self, run_id: str) -> dict[str, Any]:
+        with self._lock:
+            run = self._runs.get(run_id)
+            if run is None:
+                raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="executor_get")
+            snap = {k: v for k, v in run.items() if k not in ("started_monotonic", "doom_loop_counts")}
+            if snap.get("pending_approval"):
+                pa = dict(snap["pending_approval"])
+                pa.pop("raw_args", None)
+                pa.pop("base_step", None)
+                snap["pending_approval"] = pa
+        ok_diff, diff_text, _ = _run_git_readonly(self.workspace_root, ["diff"])
+        snap["git_diff"] = diff_text if ok_diff else ""
+        snap["elapsed_s"] = round(time.monotonic() - run["started_monotonic"], 3)
+        return snap
+
+    def list_runs(self) -> dict[str, Any]:
+        with self._lock:
+            items = [
+                {
+                    "run_id": r["run_id"],
+                    "created_at_utc": r["created_at_utc"],
+                    "task": r["task"][:120],
+                    "endpoint": r["endpoint"],
+                    "gateway_id": r["gateway_id"],
+                    "status": r["status"],
+                    "verdict": r["verdict"],
+                    "steps_completed": r["steps_completed"],
+                    "mutations_applied": r["mutations_applied"],
+                    "total_tokens": r["total_tokens"],
+                    "absence_claimable": False,
+                }
+                for r in self._runs.values()
+            ]
+        return {"schema": SCHEMA, "runs": items, "count": len(items)}

@@ -294,6 +294,7 @@ class ModelChatService:
                 {"status": "unknown", "reason": "cap_metered_not_probed", "probed_at_utc": None, "age_s": None}
             item: dict[str, Any] = {
                 "label": ep["label"], "kind": ep["kind"], "cost_class": ep["cost_class"], "transport": ep["transport"],
+                "gateway_id": mr.gateway_identity(ep),
                 "model_id": ep["model_id"], "context_limit": ep["bounds"]["context_limit"], "max_tokens": ep["bounds"]["max_tokens"],
                 "privacy_label": ep["privacy_label"], "may_train": ep["may_train"], "fallbacks": ep["fallbacks"], "description": ep["description"],
                 "key_state": mr.key_state(ep, self.env), "callable": cs["callable"], "mode": cs["mode"], "mode_reason": cs["reason_code"],
@@ -388,6 +389,7 @@ class ModelChatService:
             "run_id": f"run-{uuid.uuid4().hex[:12]}", "request_id": decl["request_id"], "at_utc": mr.utc_iso(now), "date": now.strftime("%Y-%m-%d"),
             "task_class": decl["task_class"], "data_class": decl["data_class"], "task_id": decl["task_id"],
             "picked_endpoint": decl["endpoint"], "chosen_endpoint": routing.get("chosen_endpoint"), "called_endpoint": None,
+            "gateway_id": None,
             "decision_id": routing.get("decision_id"), "decision_seal": routing.get("decision_seal"), "decision_expires_at_utc": routing.get("expires_at_utc"),
             "requested_model": None, "actual_model": None, "actual_model_source": "absent", "outcome": outcome,
             "refusal_code": None, "refusal_detail": "", "prompt_tokens": None, "output_tokens": None, "wall_clock_s": None,
@@ -486,19 +488,29 @@ class ModelChatService:
             return self._refusal(decl, cs["reason_code"], msg, started=started)
         callable_chain = [lbl for lbl in allowed if mr.callable_state(by_label[lbl], self.env)["callable"]]
 
-        # model override (free-only, roster-aware)
+        # model override (free-only, gateway-bound, roster-aware)
         override = decl["model_id"]
         if override is not None:
             if pick_ep["kind"] == "local":
                 return self._refusal(decl, "model_override_not_supported", "local endpoints serve their declared model", started=started)
-            if not mr.is_free_model_id(override):
-                return self._refusal(decl, "paid_model_on_free_endpoint", "only ':free' models (or the openrouter/free router) may be used on a free endpoint", started=started)
+            ok_m, m_err = mr.is_model_allowed_on_endpoint(pick_ep, override)
+            if not ok_m:
+                detail = (
+                    "model belongs to a different gateway (never send kilo-auto/free to OpenRouter or reverse)"
+                    if m_err == "model_gateway_mismatch"
+                    else "only free-lane models may be used on a free endpoint"
+                )
+                return self._refusal(decl, m_err, detail, started=started)
             disc = self.store.models.get(picked)
-            if disc is not None and override != "openrouter/free":
+            router_alias = "kilo-auto/free" if mr.is_kilo_gateway(pick_ep) else "openrouter/free"
+            if disc is not None and override != router_alias:
                 fetched = mr.parse_utc(disc["fetched_at_utc"])
                 fresh = fetched is not None and 0 <= (self.clock() - fetched).total_seconds() <= reg["settings"]["models_cache_max_age_s"]
                 if fresh and override not in {m["id"] for m in disc["models"]}:
                     return self._refusal(decl, "model_not_in_discovered_roster", "model id is not in the fresh discovered free roster", started=started)
+            elif mr.is_kilo_gateway(pick_ep) and override != "kilo-auto/free":
+                # On Kilo free lane, non-router overrides require a discovered isFree=true roster entry.
+                return self._refusal(decl, "model_not_in_discovered_roster", "discover Kilo isFree=true roster before selecting a non-router model id", started=started)
 
         # free daily cap known to be exhausted -> no call
         if pick_ep["kind"] == "external_free":
@@ -550,10 +562,13 @@ class ModelChatService:
         run = self._base_run(decl, outcome="in_progress", routing=routing)
         run["fallback_used"] = chosen != picked
         run["context_limit"] = ep["bounds"]["context_limit"]
+        run["gateway_id"] = mr.gateway_identity(ep)
         model = override if (override is not None and chosen == picked) else ep["model_id"]
-        if ep["kind"] == "external_free" and not mr.is_free_model_id(model):
-            run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", "paid_model_on_free_endpoint", "refusing to call a non-free model id"
-            return self._finish(decl, run, reply=None, started=started, routing_view=self._routing_view(run, decision))
+        if ep["kind"] == "external_free":
+            ok_m, m_err = mr.is_model_allowed_on_endpoint(ep, model)
+            if not ok_m:
+                run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", m_err, "refusing to call a disallowed model id on this gateway"
+                return self._finish(decl, run, reply=None, started=started, routing_view=self._routing_view(run, decision))
         run["requested_model"] = model
         run["called_endpoint"] = chosen
         reply = self._call(decl, run, ep, model)

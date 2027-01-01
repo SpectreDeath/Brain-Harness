@@ -79,6 +79,19 @@ SEED_MANIFEST: dict[str, Any] = {
             "description": "Local llama.cpp OpenAI-compatible server (loopback only).",
         },
         {
+            "label": "kilo-auto-free",
+            "kind": "external_free",
+            "transport": "openai_compatible_http",
+            "endpoint_url": "https://api.kilo.ai/api/gateway",
+            "model_id": "kilo-auto/free",
+            "cost_class": "external_free",
+            "allowed_hosts": ["api.kilo.ai"],
+            "privacy_label": "external, may-train",
+            "bounds": {"max_tokens": 4096, "context_limit": 256000, "max_loops": 1},
+            "fallbacks": ["local-qwen-coder"],
+            "description": "Kilo Gateway Auto Free (kilo-auto/free). Rotating free pool discovered live via isFree=true; rate limits unknown-until-observed (not OpenRouter's 50/day).",
+        },
+        {
             "label": "openrouter-free",
             "kind": "external_free",
             "transport": "openai_compatible_http",
@@ -90,7 +103,7 @@ SEED_MANIFEST: dict[str, Any] = {
             "privacy_label": "external, may-train",
             "bounds": {"max_tokens": 4096, "context_limit": 131072, "max_loops": 1},
             "fallbacks": ["local-qwen-coder"],
-            "description": "OpenRouter free tier. model_id is a seed example (router alias); free rosters churn, so discover live.",
+            "description": "OpenRouter free tier (separate from Kilo Auto Free; 20/min, 50/day, key required). model_id is a router alias; free rosters churn, so discover live.",
         },
         {
             "label": "executor-escalation",
@@ -129,9 +142,55 @@ def is_strict_bool(v: Any) -> bool:
     return isinstance(v, bool)
 
 
+def gateway_identity(ep: dict[str, Any]) -> str:
+    """Return canonical gateway identity so Kilo and OpenRouter runs are never misattributed."""
+    kind = ep.get("kind")
+    if kind == "local":
+        return "local"
+    if kind == "cap_metered":
+        return "cap_metered"
+    host = str(ep.get("host") or "").lower()
+    if not host and isinstance(ep.get("endpoint_url"), str):
+        host = (urlsplit(ep["endpoint_url"]).hostname or "").lower()
+    if host == "api.kilo.ai":
+        return "kilo"
+    if host == "openrouter.ai":
+        return "openrouter"
+    return host or str(ep.get("label") or "unknown")
+
+
+def is_kilo_gateway(ep: dict[str, Any]) -> bool:
+    return gateway_identity(ep) == "kilo"
+
+
 def is_free_model_id(model_id: Any) -> bool:
-    """A model id is free-shaped iff it ends in ``:free`` or is the ``openrouter/free`` router alias."""
-    return isinstance(model_id, str) and (model_id.endswith(":free") or model_id == "openrouter/free")
+    """A model id is free-shaped iff it ends in ``:free``, is ``openrouter/free``, or is ``kilo-auto/free``."""
+    return isinstance(model_id, str) and (
+        model_id.endswith(":free") or model_id in ("openrouter/free", "kilo-auto/free")
+    )
+
+
+def is_model_allowed_on_endpoint(ep: dict[str, Any], model_id: Any) -> tuple[bool, str]:
+    """Enforce strict gateway-to-model binding so Kilo and OpenRouter routers cannot cross."""
+    if not isinstance(model_id, str) or not model_id.strip():
+        return False, "invalid_model_id"
+    gw = gateway_identity(ep)
+    if gw == "kilo":
+        if model_id == "openrouter/free":
+            return False, "model_gateway_mismatch"
+        return True, "ok"
+    if gw == "openrouter":
+        if model_id == "kilo-auto/free":
+            return False, "model_gateway_mismatch"
+        if not is_free_model_id(model_id):
+            return False, "paid_model_on_free_endpoint"
+        return True, "ok"
+    if ep.get("kind") == "external_free":
+        if model_id == "kilo-auto/free":
+            return False, "model_gateway_mismatch"
+        if not is_free_model_id(model_id):
+            return False, "paid_model_on_free_endpoint"
+    return True, "ok"
 
 
 def looks_like_secret_value(value: str) -> bool:
@@ -214,8 +273,12 @@ def _validate_endpoint(raw: Any, idx: int) -> tuple[dict[str, Any] | None, dict[
     model_id = raw.get("model_id")
     if model_id is not None and (not isinstance(model_id, str) or not _MODEL_ID_RX.match(model_id)):
         return None, _refuse(name, "invalid_model_id")
-    if kind == "external_free" and model_id is not None and not is_free_model_id(model_id):
-        return None, _refuse(name, "paid_model_on_free_endpoint")
+    if kind == "external_free" and model_id is not None:
+        ok_m, m_err = is_model_allowed_on_endpoint(
+            {"kind": kind, "host": host, "endpoint_url": url, "label": label}, model_id
+        )
+        if not ok_m:
+            return None, _refuse(name, m_err)
     env_name = raw.get("api_key_env")
     if env_name is not None and (not isinstance(env_name, str) or not _ENV_NAME_RX.match(env_name) or looks_like_secret_value(env_name)):
         return None, _refuse(name, "invalid_api_key_env")
@@ -475,19 +538,53 @@ def _price_is_zero(v: Any) -> bool:
     return math.isfinite(f) and f == 0.0
 
 
-def filter_free_models(payload: Any) -> list[dict[str, Any]]:
-    """Free = id ends with ``:free`` (or is the router alias) **or** both prompt/completion prices are exactly zero."""
+def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dict[str, Any]]:
+    """Discover free models for a gateway.
+
+    For Kilo Gateway (``gateway == "kilo"``): ONLY rows with strict ``isFree is True`` are admitted.
+    ``:free`` suffix matching is NEVER used (pool members exist without it) and price-0 with
+    ``isFree != True`` is NEVER admitted.
+
+    For OpenRouter / other gateways: id ends with ``:free``, is ``openrouter/free``, or both
+    prompt/completion prices are exactly zero (never admitting ``kilo-auto/free``).
+    """
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         return []
     out: list[dict[str, Any]] = []
+    seen: set[str] = set()
     for m in payload["data"]:
         if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not _MODEL_ID_RX.match(m["id"]):
             continue
-        pricing = m.get("pricing")
-        zero = isinstance(pricing, dict) and "prompt" in pricing and "completion" in pricing and _price_is_zero(pricing["prompt"]) and _price_is_zero(pricing["completion"])
-        if m["id"].endswith(":free") or m["id"] == "openrouter/free" or zero:
-            ctx = m.get("context_length")
-            out.append({"id": m["id"], "context_length": ctx if is_strict_int(ctx) and ctx > 0 else None, "free_by_suffix": m["id"].endswith(":free")})
+        mid = m["id"]
+        if mid in seen:
+            continue
+        if gateway == "kilo":
+            if m.get("isFree") is not True:
+                continue
+            is_free_flag: bool | None = True
+        else:
+            if mid == "kilo-auto/free":
+                continue
+            pricing = m.get("pricing")
+            zero = (
+                isinstance(pricing, dict)
+                and "prompt" in pricing
+                and "completion" in pricing
+                and _price_is_zero(pricing["prompt"])
+                and _price_is_zero(pricing["completion"])
+            )
+            if not (mid.endswith(":free") or mid == "openrouter/free" or zero):
+                continue
+            is_free_flag = m.get("isFree") if isinstance(m.get("isFree"), bool) else None
+        seen.add(mid)
+        ctx = m.get("context_length")
+        out.append({
+            "id": mid,
+            "context_length": ctx if is_strict_int(ctx) and ctx > 0 else None,
+            "free_by_suffix": mid.endswith(":free"),
+            "is_free_flag": is_free_flag,
+            "may_train": True,
+        })
     return sorted(out, key=lambda r: r["id"])
 
 
@@ -514,7 +611,7 @@ def discover_free_models(store: ProbeStore, ep: dict[str, Any], transport: Trans
         elif perr is not None:
             error = perr
         else:
-            models = filter_free_models(body)
+            models = filter_free_models(body, gateway=gateway_identity(ep))
             store.models[ep["label"]] = {"fetched_at_utc": utc_iso(now), "models": models}
             cached = store.models[ep["label"]]
     if cached is None:
@@ -555,6 +652,9 @@ def fetch_free_budget(store: ProbeStore, ep: dict[str, Any], transport: Transpor
                       max_age_s: int = 60, refresh: bool = False) -> dict[str, Any]:
     if ep["kind"] != "external_free":
         return {"status": "unknown", "reason": "not_external_free", "used": None, "limit": None, "remaining": None}
+    if is_kilo_gateway(ep):
+        # Kilo free-lane rate limits are unknown-until-observed (NOT OpenRouter's 50/day).
+        return {"status": "unknown", "reason": "kilo_limits_unknown_until_observed", "used": None, "limit": None, "remaining": None, "as_of_utc": utc_iso(now)}
     cached = store.budgets.get(ep["label"])
     if cached and not refresh:
         at = parse_utc(cached.get("as_of_utc"))
