@@ -3197,6 +3197,7 @@ FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
         "edit_protocol",
         "executor_loop",
         "permission_evaluator",
+        "turn_snapshot",
         "adversarial_demotion_gate",
         "background_job_lifecycle",
         "capability_contracts",
