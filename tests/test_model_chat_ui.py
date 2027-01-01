@@ -1,4 +1,4 @@
-"""Item 3 tests: dashboard Model Chat tab, offline/CSP/loopback invariants, UI/UX a11y gates, and HTTP routes."""
+﻿"""Item 3 tests: dashboard Model Chat tab, offline/CSP/loopback invariants, UI/UX a11y gates, and HTTP routes."""
 
 from __future__ import annotations
 
@@ -193,6 +193,7 @@ def test_dashboard_model_chat_routes_csp_and_loopback_enforcement(tmp_path: Path
     rec = _Rec()
     svc = mc.ModelChatService(
         tmp_path,
+        permission_rules=[{"decision": "allow", "tool": "model_send"}],
         registry=mr.load_registry_manifest(mr.SEED_MANIFEST),
         transport=prov,
         gateway_runner=_inproc_runner,
@@ -260,6 +261,7 @@ def test_dashboard_model_chat_routes_csp_and_loopback_enforcement(tmp_path: Path
 def test_empty_allowlist_picker_shows_deny_all_over_http(tmp_path: Path) -> None:
     svc = mc.ModelChatService(
         tmp_path,
+        permission_rules=[{"decision": "allow", "tool": "model_send"}],
         registry=mr.load_registry_manifest({**mr.SEED_MANIFEST, "endpoints": []}),
         transport=_FakeProvider(),
         gateway_runner=_inproc_runner,

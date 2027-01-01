@@ -255,6 +255,9 @@ class ModelChatService:
         recorder: Recorder | None = None,
         clock: Callable[[], datetime] | None = None,
         env: dict[str, str] | None = None,
+        permission_rules: list[dict[str, Any]] | None = None,
+        permission_config_path: str | Path | None = None,
+        headless: bool | None = None,
     ) -> None:
         self.workspace_root = Path(workspace_root).resolve()
         self._registry = registry
@@ -263,6 +266,13 @@ class ModelChatService:
         self.recorder = recorder
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self.env = env
+        # Send-gate policy: operator-declared rules (ctor) win; otherwise the human-written permission config
+        # file is loaded on EVERY send. Absent/empty rules = ask (headless = deny). Never a hardcoded allow.
+        self._gate_rules = permission_rules
+        self._gate_config_path = Path(permission_config_path) if permission_config_path is not None else None
+        self._gate_headless = headless
+        self._approved_sends: set[str] = set()
+        self._pending_sends: dict[str, dict[str, Any]] = {}
         self.store = mr.ProbeStore()
         self._lock = threading.RLock()
         self.messages: list[dict[str, Any]] = []
@@ -354,10 +364,97 @@ class ModelChatService:
             "messages": labelled,
         }
 
+    # ---- send gate (single evaluator path for every POST; see surface_inventory)
+
+    @staticmethod
+    def send_digest(*, endpoint: str, model: str, prompt: str, config_sha256: str, agent_digest: str) -> str:
+        canon = json.dumps(
+            {"endpoint": endpoint, "model": model, "prompt": prompt, "config": config_sha256, "agent": agent_digest},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        )
+        return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+    def approve_send(self, digest: Any, *, approve: Any) -> dict[str, Any]:
+        """Human approval of ONE pending send, bound to its exact digest. Strict bool; single use."""
+        if not mr.is_strict_bool(approve):
+            raise ComposeFailure("selection", "approve must be a strict boolean", operation="model_chat_approve_send")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ComposeFailure("selection", "digest must be a 64-hex send digest", operation="model_chat_approve_send")
+        with self._lock:
+            pend = self._pending_sends.pop(digest, None)
+            if pend is None:
+                raise ComposeFailure("selection", "No matching pending send (unknown, replayed, or drifted digest)", operation="model_chat_approve_send")
+            if approve:
+                self._approved_sends.add(digest)
+        return {"status": "ok", "approved": bool(approve), "digest": digest, "note": "re-send the same prompt with a NEW request_id to proceed; approval is single-use"}
+
+    def pending_sends(self) -> list[dict[str, Any]]:
+        with self._lock:
+            return [dict(v) for v in self._pending_sends.values()]
+
+    def _gate_send(self, decl: dict[str, Any], run: dict[str, Any], ep: dict[str, Any], model: str, is_external: bool) -> bool:
+        """Evaluate ``model_send``. Returns True to POST. Deny/ask-unapproved: zero posts, run marked."""
+        gate = decl.get("_gate") or {}
+        headless = gate.get("headless") if gate.get("headless") is not None else self._gate_headless
+        cfg_sha = ""
+        auto_mode = False
+        sandbox = None
+        if gate.get("rules") is not None:
+            rules = list(gate["rules"])
+            cfg_sha = str(gate.get("config_sha256") or "")
+        elif self._gate_rules is not None:
+            rules = list(self._gate_rules)
+            cfg_sha = pe.compute_config_sha256(rules)
+        else:
+            cfg = pe.load_permission_config(self.workspace_root, config_path=self._gate_config_path)
+            if cfg["status"] == "invalid":
+                dec = pe._make_decision("deny", f"invalid_permission_config:{cfg['errors'][0] if cfg['errors'] else 'parse_error'}", tool="model_send", endpoint=ep["label"], config_sha256="")
+                run["permission_decision"] = dec
+                run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", dec["reason_code"], "blocked by permission evaluator"
+                return False
+            rules, cfg_sha = list(cfg["rules"]), cfg["config_sha256"]
+            auto_mode, sandbox = bool(cfg.get("auto_mode")), cfg.get("sandbox")
+            if headless is None:
+                headless = bool(cfg.get("headless"))
+        perm_dec = pe.evaluate_permission(
+            tool="model_send", endpoint=ep["label"], may_train=is_external, data_class=decl["data_class"],
+            rules=rules, headless=bool(headless), auto_mode=auto_mode, sandbox=sandbox,
+        )
+        run["permission_decision"] = perm_dec
+        if perm_dec["decision"] == "deny":
+            run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", perm_dec["reason_code"], "blocked by permission evaluator"
+            return False
+        if perm_dec["decision"] == "ask":
+            digest = self.send_digest(endpoint=ep["label"], model=model, prompt=decl["prompt"], config_sha256=cfg_sha, agent_digest=str(gate.get("agent_digest") or ""))
+            with self._lock:
+                approved = digest in self._approved_sends
+                if approved:
+                    self._approved_sends.discard(digest)  # single use: a retry/replay re-asks
+            if not approved and not gate.get("pre_approved"):
+                with self._lock:
+                    self._pending_sends[digest] = {"digest": digest, "endpoint": ep["label"], "model": model, "reason": perm_dec["reason_code"], "request_id": decl["request_id"]}
+                run["outcome"], run["refusal_code"] = "paused_approval", "human_approval_required"
+                run["refusal_detail"] = "model_send is ask: approve this exact send (endpoint+model+prompt+config+agent digest) to post"
+                run["pending_send_digest"] = digest
+                run["called_endpoint"] = None
+                return False
+        return True
+
     # ---- send
 
-    def send(self, body: Any) -> dict[str, Any]:
+    def send(
+        self,
+        body: Any,
+        *,
+        gate_rules: list[dict[str, Any]] | None = None,
+        gate_headless: bool | None = None,
+        gate_config_sha256: str = "",
+        gate_agent_digest: str = "",
+        pre_approved: bool = False,
+    ) -> dict[str, Any]:
+        """Send one declared request. ``gate_*``/``pre_approved`` are IN-PROCESS only (the HTTP route passes the body alone)."""
         decl = declare_request(body)
+        decl["_gate"] = {"rules": gate_rules, "headless": gate_headless, "config_sha256": gate_config_sha256, "agent_digest": gate_agent_digest, "pre_approved": bool(pre_approved)}
         rid = decl["request_id"]
         with self._lock:
             if rid in self._results:
@@ -715,21 +812,8 @@ class ModelChatService:
                 return None
             headers["Authorization"] = f"Bearer {key}"
         is_external = bool(ep.get("may_train")) or ep.get("kind") == "external_free"
-        extra_rules = decl.get("permission_rules") if isinstance(decl.get("permission_rules"), list) else None
-        if extra_rules is not None:
-            send_rules = extra_rules
-        else:
-            send_rules = [{"decision": "allow", "tool": "model_send", "data_class": "general"}] if is_external else [{"decision": "allow", "tool": "model_send"}]
-        perm_dec = pe.evaluate_permission(
-            tool="model_send",
-            endpoint=ep["label"],
-            may_train=is_external,
-            data_class=decl["data_class"],
-            rules=send_rules,
-        )
-        run["permission_decision"] = perm_dec
-        if perm_dec["decision"] == "deny":
-            run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", perm_dec["reason_code"], "blocked by permission evaluator"
+        if not self._gate_send(decl, run, ep, model, is_external):
+            run["called_endpoint"] = None  # zero POSTs: nothing was called
             return None
         hist_msgs, hist_stats = self._history_messages(decl, external_target=is_external)
         run["history_privacy"] = hist_stats

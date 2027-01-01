@@ -1,4 +1,4 @@
-"""Item 4 tests: acceptance ledger, actual-model attribution, human verdicts, promotion math, checker export."""
+﻿"""Item 4 tests: acceptance ledger, actual-model attribution, human verdicts, promotion math, checker export."""
 
 from __future__ import annotations
 
@@ -233,6 +233,7 @@ def test_checker_export_and_dashboard_ledger_endpoints(tmp_path: Path) -> None:
 
     svc = mc.ModelChatService(
         tmp_path,
+        permission_rules=[{"decision": "allow", "tool": "model_send"}],
         registry=mr.load_registry_manifest(mr.SEED_MANIFEST),
         transport=provider,
         gateway_runner=_inproc_runner,

@@ -765,6 +765,14 @@ class ExecutorManager:
         self._lock = threading.RLock()
         self._runs: dict[str, dict[str, Any]] = {}
 
+    def _gate_context(self, run: dict[str, Any]) -> tuple[list[dict[str, Any]], bool]:
+        """Rules + headless flag the executor's evaluator used; handed to the model_chat gate so both agree."""
+        cfg = pe.load_permission_config(self.workspace_root, config_path=self.permission_config_path)
+        headless = cfg["headless"] if self._headless_override is None else self._headless_override
+        if cfg["status"] == "invalid":
+            return [{"decision": "deny", "tool": "model_send"}], bool(headless)
+        return ar.intersect_agent_permissions(run.get("agent_record"), list(cfg["rules"]) + _frozen_scope_rules(run)), bool(headless)
+
     def _evaluate_and_ledger(
         self,
         run: dict[str, Any],
@@ -1067,7 +1075,7 @@ class ExecutorManager:
                 run["refusal_code"] = send_perm["reason_code"]
                 run["verdict"] = "blocked"
                 return self.get_run(run_id)
-            if send_perm["decision"] == "ask" and not run.pop("_approved_send_once", False):
+            if send_perm["decision"] == "ask" and not run.get("_approved_send_once", False):
                 prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
                 step_id = f"{run_id}-s{len(run['steps']) + 1}"
                 run["pending_approval"] = {
@@ -1123,7 +1131,16 @@ class ExecutorManager:
             }
 
         t0 = time.monotonic()
-        res = self.mc_service.send(req_body)
+        gate_rules, gate_headless = self._gate_context(run)
+        approved_once = bool(run.pop("_approved_send_once", False))
+        res = self.mc_service.send(
+            req_body,
+            gate_rules=gate_rules,
+            gate_headless=gate_headless,
+            gate_config_sha256=str(run.get("config_sha256") or ""),
+            gate_agent_digest=str(run.get("agent_definition_digest") or ""),
+            pre_approved=approved_once,
+        )
         wall_s = round(time.monotonic() - t0, 3)
         chat_run = res.get("run") or {}
         reply = res.get("reply")

@@ -95,6 +95,7 @@ def _make_svc(tmp_path: Path, responses: list[dict[str, Any]], *, env: dict[str,
         recorder=rec,
         clock=lambda: NOW,
         env=env or {"OPENROUTER_API_KEY": "sk-or-test-key-1234567890"},
+        permission_rules=[{"decision": "allow", "tool": "model_send"}],
     )
     return svc, prov, rec
 

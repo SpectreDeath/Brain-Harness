@@ -1,4 +1,4 @@
-"""Item 2 negative-test matrix: chat service behind sealed gateway routing (fake transport; one real-CLI routing test)."""
+﻿"""Item 2 negative-test matrix: chat service behind sealed gateway routing (fake transport; one real-CLI routing test)."""
 
 from __future__ import annotations
 
@@ -97,7 +97,7 @@ def make(tmp_path=None, *, registry=None, provider=None, runner=inproc_runner, e
     prov = provider or Provider()
     rec = Rec() if recorder else None
     reg = registry or mr.load_registry_manifest(mr.SEED_MANIFEST)
-    svc = mc.ModelChatService(tmp_path or REPO_ROOT, registry=reg, transport=prov, gateway_runner=runner, recorder=rec, clock=clock or Clock(), env=env)
+    svc = mc.ModelChatService(tmp_path or REPO_ROOT, permission_rules=[{"decision": "allow", "tool": "model_send"}], registry=reg, transport=prov, gateway_runner=runner, recorder=rec, clock=clock or Clock(), env=env)
     return svc, prov, rec
 
 

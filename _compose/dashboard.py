@@ -182,17 +182,18 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/model-chat/transcript": lambda h: {"messages": h._require_mc().transcript()},
         "/api/model-chat/ledger": lambda h: h._require_mc_ledger().read_all(),
         "/api/model-chat/export-checker": lambda h: h._require_mc_ledger().export_checker_bundle(),
+        "/api/model-chat/pending-sends": lambda h: {"pending": h._require_mc().pending_sends()},
         "/api/executor/runs": lambda h: h._require_exec().list_runs(),
         "/api/executor/run": lambda h: h._exec_get_run(),
-        "/api/executor/fixture": lambda _h: executor_verdict_fixture(),
-        "/api/executor/edit-fixture": lambda _h: edit_protocol_fixture(),
-        "/api/executor/permission-fixture": lambda _h: permission_evaluator_fixture(),
+        "/api/executor/fixture": lambda _h: {**executor_verdict_fixture(), "fixture_only": True, "surface_status": "fixture_only"},
+        "/api/executor/edit-fixture": lambda _h: {**edit_protocol_fixture(), "fixture_only": True, "surface_status": "fixture_only"},
+        "/api/executor/permission-fixture": lambda _h: {**permission_evaluator_fixture(), "fixture_only": True, "surface_status": "fixture_only"},
         "/api/executor/agents": lambda h: load_agents(h.workspace_root),
-        "/api/executor/agents-fixture": lambda _h: agents_fixture(),
-        "/api/executor/snapshot-fixture": lambda _h: turn_snapshot_fixture(),
-        "/api/executor/compaction-fixture": lambda _h: context_compaction_fixture(),
-        "/api/executor/subagent-fixture": lambda _h: subagent_worktree_fixture(),
-        "/api/executor/session-fixture": lambda _h: session_protocol_fixture(),
+        "/api/executor/agents-fixture": lambda _h: {**agents_fixture(), "fixture_only": True, "surface_status": "fixture_only"},
+        "/api/executor/snapshot-fixture": lambda _h: {**turn_snapshot_fixture(), "fixture_only": True, "surface_status": "fixture_only"},
+        "/api/executor/compaction-fixture": lambda _h: {**context_compaction_fixture(), "fixture_only": True, "surface_status": "de_scoped_fixture_only"},
+        "/api/executor/subagent-fixture": lambda _h: {**subagent_worktree_fixture(), "fixture_only": True, "surface_status": "de_scoped_fixture_only"},
+        "/api/executor/session-fixture": lambda _h: {**session_protocol_fixture(), "fixture_only": True, "surface_status": "de_scoped_fixture_only"},
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
@@ -215,6 +216,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/approvals/submit": lambda h, b: h._handle_approvals_submit(b),
         "/api/approvals/decide": lambda h, b: h._handle_approvals_decide(b),
         "/api/model-chat/send": lambda h, b: h._require_mc().send(b),
+        "/api/model-chat/approve-send": lambda h, b: h._require_mc().approve_send(b.get("digest"), approve=b.get("approve")),
         "/api/model-chat/reset": lambda h, _b: (h._require_mc().reset(), {"status": "ok"})[1],
         "/api/model-chat/export-transcript": lambda h, b: h._require_mc().export_transcript(
             external_safe=h._strict_bool(b, "external_safe", default=False, operation="model_chat_export")
