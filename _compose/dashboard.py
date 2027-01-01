@@ -38,6 +38,7 @@ from .dashboard_service import (
 )
 from .io_guard import ComposeFailure
 from .model_chat import ModelChatService
+from .model_ledger import ModelChatLedger
 from .runtime_settings import SettingsRegistry
 
 _MAX_BODY_BYTES = 256 * 1024
@@ -54,12 +55,14 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         approval_store: ApprovalStore,
         settings_registry: SettingsRegistry | None = None,
         model_chat_service: ModelChatService | None = None,
+        model_chat_ledger: ModelChatLedger | None = None,
         **kwargs: Any,
     ) -> None:
         self.workspace_root = workspace_root
         self.approval_store = approval_store
         self.settings_registry = settings_registry or SettingsRegistry()
         self.model_chat_service = model_chat_service
+        self.model_chat_ledger = model_chat_ledger
         super().__init__(*args, **kwargs)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
@@ -167,6 +170,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/settings": lambda h: inspect_runtime_settings(h.settings_registry),
         "/api/model-chat/picker": lambda h: h._mc_picker(),
         "/api/model-chat/transcript": lambda h: {"messages": h._require_mc().transcript()},
+        "/api/model-chat/ledger": lambda h: h._require_mc_ledger().read_all(),
+        "/api/model-chat/export-checker": lambda h: h._require_mc_ledger().export_checker_bundle(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {
@@ -191,7 +196,21 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/model-chat/send": lambda h, b: h._require_mc().send(b),
         "/api/model-chat/reset": lambda h, _b: (h._require_mc().reset(), {"status": "ok"})[1],
         "/api/model-chat/export-transcript": lambda h, _b: h._require_mc().export_transcript(),
+        "/api/model-chat/verdict": lambda h, b: h._handle_mc_verdict(b),
     }
+
+    def _require_mc_ledger(self) -> ModelChatLedger:
+        if self.model_chat_ledger is None:
+            raise ComposeFailure("io", "Model chat ledger is not configured", operation="model_ledger")
+        return self.model_chat_ledger
+
+    def _handle_mc_verdict(self, body: dict[str, Any]) -> dict[str, Any]:
+        return self._require_mc_ledger().set_verdict(
+            run_id=str(body.get("run_id") or ""),
+            passed=body.get("pass"),
+            reviewer=str(body.get("reviewer") or "human"),
+            fail_reason=body.get("fail_reason") if isinstance(body.get("fail_reason"), str) else None,
+        )
 
     def _require_mc(self) -> ModelChatService:
         if self.model_chat_service is None:
@@ -276,6 +295,7 @@ def create_dashboard_server(
     approval_store_path: str | Path | None = None,
     settings: SettingsRegistry | None = None,
     model_chat_service: ModelChatService | None = None,
+    model_chat_ledger: ModelChatLedger | None = None,
 ) -> ThreadingHTTPServer:
     """Create a loopback-confined ThreadingHTTPServer for the testing dashboard."""
     if host not in _LOOPBACK_HOSTS:
@@ -283,12 +303,14 @@ def create_dashboard_server(
     root = Path(workspace_root).resolve()
     reg = settings or SettingsRegistry.from_env()
     store = ApprovalStore(root, store_path=approval_store_path, settings=reg)
-    mc_svc = model_chat_service if model_chat_service is not None else ModelChatService(root)
+    mc_ledger = model_chat_ledger if model_chat_ledger is not None else ModelChatLedger(root)
+    mc_svc = model_chat_service if model_chat_service is not None else ModelChatService(root, recorder=mc_ledger)
     handler_cls = partial(
         DashboardRequestHandler,
         workspace_root=root,
         approval_store=store,
         settings_registry=reg,
         model_chat_service=mc_svc,
+        model_chat_ledger=mc_ledger,
     )
     return ThreadingHTTPServer((host, int(port)), handler_cls)
