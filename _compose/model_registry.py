@@ -568,13 +568,21 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
     """
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         return []
+    # For Kilo, detect duplicate rows disagreeing on strict isFree=True and exclude them (fail closed).
+    kilo_conflicts: set[str] = set()
+    if gateway == "kilo":
+        kilo_flags: dict[str, set[bool]] = {}
+        for m in payload["data"]:
+            if isinstance(m, dict) and isinstance(m.get("id"), str) and _MODEL_ID_RX.match(m["id"]):
+                kilo_flags.setdefault(m["id"], set()).add(m.get("isFree") is True)
+        kilo_conflicts = {mid for mid, vals in kilo_flags.items() if len(vals) > 1}
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for m in payload["data"]:
         if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not _MODEL_ID_RX.match(m["id"]):
             continue
         mid = m["id"]
-        if mid in seen:
+        if mid in seen or mid in kilo_conflicts:
             continue
         if gateway == "kilo":
             if m.get("isFree") is not True:

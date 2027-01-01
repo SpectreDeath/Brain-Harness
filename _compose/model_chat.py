@@ -951,8 +951,8 @@ class ModelChatService:
                     run["free_lane_mismatch"] = f"discovery_roster_stale_or_absent:{ep['label']}:{actual}"
                 else:
                     allowed_ids = {m["id"] for m in disc.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
-                    ok_gw, gw_err = mr.is_model_allowed_on_endpoint(ep, actual)
-                    if actual in allowed_ids and ok_gw:
+                    ok_gw, gw_err = mr.is_model_allowed_on_endpoint(ep, actual, discovered_ids=allowed_ids)
+                    if ok_gw and (actual in allowed_ids or actual == "kilo-auto/free" or actual == "openrouter/free"):
                         run["free_lane_verified"] = True
                         run["free_lane_mismatch"] = None
                     else:
