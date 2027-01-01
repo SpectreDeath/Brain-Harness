@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -146,60 +147,84 @@ def validate_delegation(
     }
 
 
+_HEX64_RX = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _canon_task_id(raw: str) -> str:
+    """Single canonicalization for declared, returned, and receipt task ids: strip + lowercase."""
+    return raw.strip().lower()
+
+
 def verify_subagent_result(
     *,
     task_id: str,
     parent_claimed_verdict: str,
     receipt: dict[str, Any] | None,
+    available_agents: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Bind parent claim strictly to a valid, task-matching child receipt (closed-set type validation)."""
     if not isinstance(receipt, dict):
-        return {"ok": False, "verdict": "unknown", "reason": "missing_subagent_receipt", "absence_claimable": False}
+        return {"ok": False, "verdict": "unknown", "reason": "missing_subagent_receipt", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if receipt.get("absence_claimable") is not False:
-        return {"ok": False, "verdict": "blocked", "reason": "absence_claimable_must_be_false", "absence_claimable": False}
+        return {"ok": False, "verdict": "blocked", "reason": "absence_claimable_must_be_false", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     for int_f in ("steps", "tool_calls", "ledger_row_count"):
         val = receipt.get(int_f)
         if type(val) is not int or val < 0:
-            return {"ok": False, "verdict": "blocked", "reason": f"invalid_receipt_field:{int_f}", "absence_claimable": False}
+            return {"ok": False, "verdict": "blocked", "reason": f"invalid_receipt_field:{int_f}", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if receipt.get("verdict") not in ("complete", "partial", "unknown", "blocked"):
-        return {"ok": False, "verdict": "blocked", "reason": "invalid_receipt_verdict", "absence_claimable": False}
+        return {"ok": False, "verdict": "blocked", "reason": "invalid_receipt_verdict", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if receipt.get("receipt_seal") != compute_receipt_seal(receipt):
-        return {"ok": False, "verdict": "blocked", "reason": "receipt_seal_mismatch", "absence_claimable": False}
-    if receipt.get("task_id") != task_id:
-        return {"ok": False, "verdict": "blocked", "reason": "receipt_task_mismatch", "absence_claimable": False}
+        return {"ok": False, "verdict": "blocked", "reason": "receipt_seal_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    rec_tid = receipt.get("task_id")
+    if not isinstance(task_id, str) or not isinstance(rec_tid, str) or _canon_task_id(rec_tid) != _canon_task_id(task_id):
+        return {"ok": False, "verdict": "blocked", "reason": "receipt_task_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     child_verdict = str(receipt.get("verdict") or "unknown")
     if child_verdict == "complete":
-        if receipt.get("steps", 0) <= 0:
-            return {"ok": False, "verdict": "partial", "reason": "zero_steps_never_complete", "absence_claimable": False}
-        if not isinstance(receipt.get("agent_definition_digest"), str) or not receipt["agent_definition_digest"].strip():
-            return {"ok": False, "verdict": "partial", "reason": "missing_agent_definition_digest", "absence_claimable": False}
+        if type(receipt.get("steps")) is not int or receipt.get("steps", 0) <= 0:
+            return {"ok": False, "verdict": "partial", "reason": "zero_steps_never_complete", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        ag_digest = receipt.get("agent_definition_digest")
+        if not isinstance(ag_digest, str) or not _HEX64_RX.match(ag_digest):
+            return {"ok": False, "verdict": "partial", "reason": "invalid_agent_definition_digest", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        if available_agents is not None:
+            ag_name = receipt.get("agent")
+            ag_rec = available_agents.get(ag_name) if isinstance(ag_name, str) else None
+            if not isinstance(ag_rec, dict) or ag_rec.get("definition_digest") != ag_digest:
+                return {"ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
         if not isinstance(receipt.get("actual_model"), str) or not receipt["actual_model"].strip():
-            return {"ok": False, "verdict": "partial", "reason": "missing_actual_model", "absence_claimable": False}
+            return {"ok": False, "verdict": "partial", "reason": "missing_actual_model", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if parent_claimed_verdict == "complete" and child_verdict != "complete":
-        return {"ok": False, "verdict": child_verdict if child_verdict in ("partial", "unknown", "blocked") else "unknown", "reason": "child_verdict_not_complete", "absence_claimable": False}
+        return {"ok": False, "verdict": child_verdict if child_verdict in ("partial", "unknown", "blocked") else "unknown", "reason": "child_verdict_not_complete", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    # Weakest verdict wins when parent/result claims weaker than receipt.
+    verdict_order = {"blocked": 0, "unknown": 1, "partial": 2, "complete": 3}
     final_verdict = child_verdict
+    reason = receipt.get("reason")
+    if parent_claimed_verdict in verdict_order and verdict_order[parent_claimed_verdict] < verdict_order.get(child_verdict, 1):
+        final_verdict = parent_claimed_verdict
+        reason = f"verdict_mismatch:{parent_claimed_verdict}_vs_{child_verdict}"
     if final_verdict == "complete":
         final_verdict, _r, _l, _red = guard_favourable_verdict(
             surface="subagent_worktree",
             candidate_verdict=final_verdict,
-            records={"task_id": task_id, "run_id": receipt.get("run_id"), "diff_digest": receipt.get("diff_digest")},
+            records={"task_id": _canon_task_id(task_id), "run_id": receipt.get("run_id"), "diff_digest": receipt.get("diff_digest")},
             declared_label=None,
             unknown_verdict="unknown",
             blocked_verdict="blocked",
             require_non_empty=True,
             check_text_polarity=False,
         )
-    return {"ok": final_verdict == "complete", "verdict": final_verdict, "reason": receipt.get("reason"), "receipt_seal": receipt.get("receipt_seal"), "absence_claimable": False}
+    return {"ok": final_verdict == "complete", "verdict": final_verdict, "reason": reason, "receipt_seal": receipt.get("receipt_seal"), "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
 
 
-def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str, Any]]) -> dict[str, Any]:
-    """Honest denominator with canonical strip/lower task ids, declared duplicates, malformed results, and receipt check."""
+def reconcile_delegation_batch(tasks_declared: list[Any], results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Honest denominator with canonical strip/lower task ids, invalid declared ids named, weakest verdict wins."""
     declared_norm: set[str] = set()
     declared_dups: list[str] = []
-    for td in tasks_declared:
+    invalid_declared_ids: list[str] = []
+    for idx, td in enumerate(tasks_declared):
         if not isinstance(td, str) or not td.strip():
+            invalid_declared_ids.append(f"idx:{idx}:{type(td).__name__}")
             continue
-        k = td.strip().lower()
+        k = _canon_task_id(td)
         if k in declared_norm:
             declared_dups.append(k)
         declared_norm.add(k)
@@ -208,13 +233,14 @@ def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str
     extras: list[str] = []
     malformed = 0
     unverified_receipts: list[str] = []
+    verdict_mismatches: list[str] = []
     returned_valid: set[str] = set()
     returned_complete: set[str] = set()
     for r in results:
         if not isinstance(r, dict) or not isinstance(r.get("task_id"), str) or not r["task_id"].strip():
             malformed += 1
             continue
-        tid = r["task_id"].strip().lower()
+        tid = _canon_task_id(r["task_id"])
         if tid in seen:
             duplicates.append(tid)
             continue
@@ -223,38 +249,49 @@ def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str
             extras.append(tid)
             continue
         returned_valid.add(tid)
+        claimed_v = str(r.get("verdict") or "")
         if "receipt" in r:
-            vr = verify_subagent_result(task_id=r["task_id"].strip(), parent_claimed_verdict=str(r.get("verdict") or ""), receipt=r.get("receipt"))
-            if vr.get("ok") and vr.get("verdict") == "complete":
+            rec = r.get("receipt")
+            rec_v = str(rec.get("verdict") or "") if isinstance(rec, dict) else ""
+            if claimed_v and rec_v and claimed_v != rec_v:
+                verdict_mismatches.append(f"{tid}:{claimed_v}_vs_{rec_v}")
+            vr = verify_subagent_result(task_id=tid, parent_claimed_verdict=claimed_v, receipt=rec)
+            if vr.get("ok") and vr.get("verdict") == "complete" and claimed_v == "complete":
                 returned_complete.add(tid)
             else:
                 unverified_receipts.append(tid)
-        elif r.get("verdict") == "complete":
+        elif claimed_v == "complete":
             # Verdict-only result without receipt is never complete.
             unverified_receipts.append(tid)
     missing = sorted(declared_norm - returned_valid)
     all_complete = (
         bool(declared_norm)
+        and not invalid_declared_ids
         and not declared_dups
         and not missing
         and not duplicates
         and not extras
         and not malformed
         and not unverified_receipts
+        and not verdict_mismatches
         and returned_complete == declared_norm
     )
     verdict = "complete" if all_complete else ("partial" if returned_valid else "unknown")
     return {
         "schema": SCHEMA,
-        "tasks_declared": len(declared_norm),
+        "tasks_declared": len(declared_norm) + len(invalid_declared_ids),
+        "tasks_valid_declared": len(declared_norm),
         "tasks_returned": len(returned_valid),
+        "invalid_declared_ids": invalid_declared_ids,
         "declared_duplicates": sorted(set(declared_dups)),
         "missing_tasks": missing,
         "extra_tasks": sorted(set(extras)),
         "duplicate_tasks": sorted(set(duplicates)),
         "malformed_results": malformed,
         "unverified_receipts": sorted(set(unverified_receipts)),
+        "verdict_mismatches": sorted(set(verdict_mismatches)),
         "verdict": verdict,
+        "seal_trust": "unkeyed_seal_only",
         "absence_claimable": False,
     }
 
@@ -288,12 +325,14 @@ def validate_worktree_path(base_dir: Path, rel_path: Any) -> tuple[Path | None, 
     return resolved, None
 
 
-def check_worktree_isolation(assignments: dict[str, str]) -> dict[str, Any]:
-    """Refuse empty assignments and same/ancestor/descendant paths (case-insensitive on Windows)."""
+def check_worktree_isolation(assignments: dict[str, Any]) -> dict[str, Any]:
+    """Refuse empty assignments, non-string paths, and same/ancestor/descendant paths (case-insensitive)."""
     if not isinstance(assignments, dict) or not assignments:
         return {"ok": False, "verdict": "unknown", "reason": "empty_assignments", "absence_claimable": False}
     resolved_list: list[tuple[str, str]] = []
-    for sub_id, wt_path in sorted(assignments.items()):
+    for sub_id, wt_path in sorted(assignments.items(), key=lambda kv: str(kv[0])):
+        if not isinstance(sub_id, str) or not sub_id.strip() or not isinstance(wt_path, str) or not wt_path.strip():
+            return {"ok": False, "verdict": "unknown", "reason": "invalid_worktree_path", "absence_claimable": False}
         cur = str(Path(wt_path).resolve()).replace("\\", "/").rstrip("/").lower()
         for prev_id, prev_p in resolved_list:
             if cur == prev_p or cur.startswith(prev_p + "/") or prev_p.startswith(cur + "/"):

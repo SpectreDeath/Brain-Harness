@@ -134,6 +134,9 @@ def is_agent_definition_path(rel_or_abs: Path) -> bool:
     return False
 
 
+_SECRET_EXACT_STEM_RE = re.compile(r"^key(?:\.[a-z0-9]+)*$", re.IGNORECASE)
+
+
 def is_secret_file_path(rel_or_abs: Path, *, block_git_dir: bool = True) -> bool:
     """Single source of truth for denying secret-named files/dirs (and optionally ``.git/``)."""
     norm_parts = [p.rstrip(" .").lower() for p in rel_or_abs.parts if p and p not in (".", "/", "\\")]
@@ -142,9 +145,9 @@ def is_secret_file_path(rel_or_abs: Path, *, block_git_dir: bool = True) -> bool
         return True
     if not norm_parts:
         return False
-    # Check EVERY directory component and the basename for secret stems.
-    # Clean doc names without secret stems (e.g. setup-guide.md, api-reference.md) pass.
+    # Check EVERY directory component and the basename for secret stems (incl. exact ``key`` stem:
+    # ``key.txt`` blocked; ``keyboard.txt`` and ``keynote.md`` pass).
     for part in norm_parts:
-        if _SECRET_STEM_RE.search(part):
+        if _SECRET_STEM_RE.search(part) or _SECRET_EXACT_STEM_RE.match(part):
             return True
     return False

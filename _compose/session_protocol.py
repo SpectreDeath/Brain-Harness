@@ -103,6 +103,26 @@ def validate_envelope(envelope: Any) -> tuple[bool, str | None]:
     return True, None
 
 
+def _canon_id(raw: str) -> str:
+    """Single canonicalization matching subagent_worktree: strip + lowercase."""
+    return raw.strip().lower()
+
+
+def _endpoint_matches_record(endpoint: str, endpoint_record: dict[str, Any] | None) -> tuple[bool, str | None]:
+    """Bind endpoint string to declared endpoint_record label and locality."""
+    ep_norm = _canon_id(endpoint)
+    if endpoint_record is None:
+        return True, None
+    if not isinstance(endpoint_record, dict):
+        return False, "invalid_endpoint_record"
+    rec_label = endpoint_record.get("label")
+    if isinstance(rec_label, str) and rec_label.strip() and _canon_id(rec_label) != ep_norm:
+        return False, "endpoint_record_label_mismatch"
+    if ep_norm.startswith(("local", "loopback", "127.0.0.1")) and _is_external_ep(endpoint_record):
+        return False, "endpoint_label_contradicts_locality"
+    return True, None
+
+
 def create_session(
     *,
     session_id: str,
@@ -114,6 +134,8 @@ def create_session(
     endpoint_record: dict[str, Any] | None,
     config_sha256: str,
     history_digest: str,
+    available_agents: dict[str, dict[str, Any]] | None = None,
+    available_endpoints: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if not isinstance(session_id, str) or not _SAFE_ID_RX.match(session_id) or ".." in session_id:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "absence_claimable": False}
@@ -126,6 +148,22 @@ def create_session(
     for dname, dval in (("agent_definition_digest", agent_definition_digest), ("config_sha256", config_sha256), ("history_digest", history_digest)):
         if not isinstance(dval, str) or not _HEX64_RX.match(dval):
             return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": f"invalid_{dname}", "absence_claimable": False}
+    if available_agents is not None:
+        ag_map = {_canon_id(k): v for k, v in available_agents.items() if isinstance(k, str)}
+        ag_rec = ag_map.get(_canon_id(agent))
+        if not isinstance(ag_rec, dict):
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_agent", "absence_claimable": False}
+        if ag_rec.get("definition_digest") != agent_definition_digest:
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "absence_claimable": False}
+    if available_endpoints is not None:
+        ep_map = {_canon_id(k): v for k, v in available_endpoints.items() if isinstance(k, str)}
+        if _canon_id(endpoint) not in ep_map:
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "absence_claimable": False}
+        if endpoint_record is None:
+            endpoint_record = ep_map[_canon_id(endpoint)]
+    ok_ep, ep_err = _endpoint_matches_record(endpoint, endpoint_record)
+    if not ok_ep:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": ep_err, "absence_claimable": False}
     if data_class != "general" and _is_external_ep(endpoint_record):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "absence_claimable": False}
     rec: dict[str, Any] = {
@@ -135,15 +173,16 @@ def create_session(
         "session_id": session_id,
         "name": str(name or session_id)[:120],
         "data_class": data_class,
-        "agent": agent,
+        "agent": agent.strip(),
         "agent_definition_digest": agent_definition_digest,
-        "endpoint": endpoint,
+        "endpoint": endpoint.strip(),
         "config_sha256": config_sha256,
         "history_digest": history_digest,
         "parent_session_id": None,
         "fork_diverged": False,
         "receipts": [],
         "seal_kind": "unkeyed_sha256_tamper_evident",
+        "seal_trust": "unkeyed_seal_only",
         "verdict": "complete",
         "reason": None,
         "absence_claimable": False,
@@ -172,39 +211,47 @@ def resume_session(
     target_endpoint: str | None = None,
 ) -> dict[str, Any]:
     if not isinstance(session, dict) or session.get("session_seal") != compute_session_seal(session):
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "absence_claimable": False}
-    if target_endpoint is not None and session.get("endpoint") != target_endpoint:
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_endpoint_mismatch", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    if not isinstance(target_endpoint, str) or not target_endpoint.strip():
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "target_endpoint_required", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    ok_ep, ep_err = _endpoint_matches_record(target_endpoint, target_endpoint_record)
+    if not ok_ep:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": ep_err, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    sess_ep = session.get("endpoint")
+    if not isinstance(sess_ep, str) or _canon_id(sess_ep) != _canon_id(target_endpoint):
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_endpoint_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("data_class") != "general" and _is_external_ep(target_endpoint_record):
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("config_sha256") != current_config_sha256:
-        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_config_drift_reask", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_config_drift_reask", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("agent_definition_digest") != current_agent_definition_digest:
-        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_agent_drift_reask", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_agent_drift_reask", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("history_digest") != current_history_digest:
-        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_history_drift_reask", "absence_claimable": False}
-    return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": session, "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_history_drift_reask", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": session, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
 
 
 def fork_session(parent: dict[str, Any], *, new_session_id: str, new_name: str = "") -> dict[str, Any]:
     if not isinstance(parent, dict) or parent.get("session_seal") != compute_session_seal(parent):
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if not isinstance(new_session_id, str) or not _SAFE_ID_RX.match(new_session_id) or ".." in new_session_id:
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "absence_claimable": False}
-    if new_session_id == parent.get("session_id"):
-        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "fork_same_id_refused", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    parent_sid = parent.get("session_id")
+    if isinstance(parent_sid, str) and _canon_id(new_session_id) == _canon_id(parent_sid):
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "fork_same_id_refused", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     child = {
         **{k: v for k, v in parent.items() if k != "session_seal"},
         "session_id": new_session_id,
         "name": (new_name or f"fork-of-{parent.get('session_id')}")[:120],
         "parent_session_id": parent.get("session_id"),
         "fork_diverged": True,
+        "seal_trust": "unkeyed_seal_only",
         "verdict": "partial",  # Never inherit parent complete verdict.
         "reason": "fork_diverged",
         "receipts": [],  # Fork NEVER inherits parent receipts.
     }
     child["session_seal"] = compute_session_seal(child)
-    return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": child, "absence_claimable": False}
+    return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": child, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
 
 
 def parse_command_markdown(

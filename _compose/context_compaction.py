@@ -42,7 +42,10 @@ _SECRET_RXS = (
     re.compile(r"sk-[A-Za-z0-9_\-]{12,}"),
     re.compile(r"\b(?:gh[pousr]_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_\-]{12,}"),
     re.compile(r"([Bb]earer\s+)\S{8,}"),
-    re.compile(r"(password\s*[:=]\s*[\"']?)[^\s\"',;}]{4,}", re.IGNORECASE),
+    re.compile(
+        r"((?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key)\s*[:=]\s*[\"']?)([^\s\"',;}]{1,})",
+        re.IGNORECASE,
+    ),
     re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
 )
 
@@ -57,6 +60,29 @@ def _redact_text(text: str) -> tuple[str, int]:
             s, n = rx.subn("[REDACTED]", s)
         hits += n
     return s, hits
+
+
+def _redact_node(node: Any) -> tuple[Any, int]:
+    """Recursively redact secret-shaped literals across every string value in a nested structure."""
+    if isinstance(node, str):
+        return _redact_text(node)
+    if isinstance(node, list):
+        total = 0
+        out_list: list[Any] = []
+        for item in node:
+            red, n = _redact_node(item)
+            total += n
+            out_list.append(red)
+        return out_list, total
+    if isinstance(node, dict):
+        total = 0
+        out_dict: dict[Any, Any] = {}
+        for k, v in node.items():
+            red_v, n = _redact_node(v)
+            total += n
+            out_dict[k] = red_v
+        return out_dict, total
+    return node, 0
 
 
 def _estimate_tokens(text: str) -> int:
@@ -103,13 +129,30 @@ def check_compaction_threshold(
 
 
 def _exact_id_bound(text: str, bound_record_ids: set[str] | None) -> bool:
-    """Exact token match allowing trailing sentence punctuation (``run-1.``), refusing substrings (``run-10``)."""
+    """Exact standalone token match: ``run-1.`` at sentence end binds; ``run-1.5``, ``x.run-1``, ``run-1.evil``, ``run-10`` do NOT."""
     if not bound_record_ids:
         return False
     valid_ids = [rid.strip() for rid in bound_record_ids if isinstance(rid, str) and rid.strip()]
     if not valid_ids:
         return False
-    return any(re.search(rf"(?<![A-Za-z0-9_\-]){re.escape(rid)}(?![A-Za-z0-9_\-])", text) for rid in valid_ids)
+    return any(
+        re.search(
+            rf"(?<![A-Za-z0-9_.\-]){re.escape(rid)}(?![A-Za-z0-9_\-])(?!(?:\.[A-Za-z0-9_\-]))",
+            text,
+        )
+        for rid in valid_ids
+    )
+
+
+def _claims_bound(text: str, bound_record_ids: set[str] | None) -> bool:
+    """Per-claim binding: every non-empty sentence/clause in ``text`` must carry an exact bound id."""
+    if not bound_record_ids:
+        return False
+    # Split on sentence/clause boundaries while keeping trailing dot on short ids intact.
+    clauses = [c.strip() for c in re.split(r"(?:[;\n]+|(?<=\S)\.\s+)", text) if c.strip()]
+    if not clauses:
+        return False
+    return all(_exact_id_bound(clause, bound_record_ids) for clause in clauses)
 
 
 def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None = None) -> tuple[bool, dict[str, Any], list[str], list[str], int]:
@@ -136,7 +179,7 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             clean[sec] = red
             if red.strip():
                 any_non_empty = True
-                if not _exact_id_bound(red, bound_record_ids):
+                if not _claims_bound(red, bound_record_ids):
                     unverified_sections.append(sec)
         elif isinstance(val, list) and all(isinstance(item, str) for item in val):
             red_list: list[str] = []
@@ -147,7 +190,7 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             clean[sec] = red_list
             if any(item.strip() for item in red_list):
                 any_non_empty = True
-                if not all(_exact_id_bound(item, bound_record_ids) for item in red_list if item.strip()):
+                if not all(_claims_bound(item, bound_record_ids) for item in red_list if item.strip()):
                     unverified_sections.append(sec)
         else:
             return False, {}, [f"invalid_section_type:{sec}"], [], 0
@@ -311,12 +354,9 @@ def compact_history(
     older, tail = _split_tail_preserving_pairs(turns, keep_tail)
     safe_tail: list[dict[str, Any]] = []
     for t in tail:
-        t_copy = dict(t)
-        if isinstance(t_copy.get("content"), str):
-            red_c, n_c = _redact_text(t_copy["content"])
-            secret_redactions += n_c
-            t_copy["content"] = red_c
-        safe_tail.append(t_copy)
+        red_t, n_t = _redact_node(t)
+        secret_redactions += n_t
+        safe_tail.append(red_t)
     tail = safe_tail
     pruned_placeholders: list[dict[str, Any]] = []
     pruned_count = 0
@@ -404,6 +444,10 @@ def verify_compaction(record: dict[str, Any]) -> tuple[bool, str | None]:
         return False, "absence_claimable_must_be_false"
     if record.get("compaction_seal") != compute_compaction_seal(record):
         return False, "compaction_seal_mismatch"
+    if "summary" in record and "summary_digest" in record:
+        recomputed = _sha256_text(json.dumps(record["summary"], sort_keys=True, ensure_ascii=False))
+        if recomputed != record["summary_digest"]:
+            return False, "summary_digest_mismatch"
     return True, None
 
 

@@ -48,26 +48,31 @@ def test_session_create_resume_drift_fork_and_investigation_guards() -> None:
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
         current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
+        target_endpoint="local-qwen-coder",
     )["verdict"] == "complete"
 
-    # Resume investigation session onto external endpoint refused
+    # Resume investigation session onto external endpoint refused (record label/locality mismatch caught first)
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
         current_history_digest="b" * 64, target_endpoint_record=_EXT_EP,
-    )["reason"] == "investigation_external_absolute_deny"
+        target_endpoint="local-qwen-coder",
+    )["reason"] == "endpoint_record_label_mismatch"
 
     # Config / agent / history drift re-asks
     assert sp.resume_session(
         sess, current_config_sha256="d" * 64, current_agent_definition_digest="a" * 64,
         current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
+        target_endpoint="local-qwen-coder",
     )["reason"] == "session_config_drift_reask"
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="d" * 64,
         current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
+        target_endpoint="local-qwen-coder",
     )["reason"] == "session_agent_drift_reask"
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
         current_history_digest="d" * 64, target_endpoint_record=_LOCAL_EP,
+        target_endpoint="local-qwen-coder",
     )["reason"] == "session_history_drift_reask"
 
     # Fork marks diverged and clears parent receipts
