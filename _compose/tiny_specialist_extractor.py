@@ -899,13 +899,15 @@ def _apply_normalization(val: str, rule: str) -> str:
     return val
 
 
-_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_ZERO_WIDTH_RE = re.compile(r"[\u00ad\u200b\u200c\u200d\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_NON_ASCII_WS_RE = re.compile(r"[\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]")
+_ALLOWED_NUMERIC_CHARS_RE = re.compile(r"^[0-9.,+\-()$€£ ]+$")
 _NON_FINAL_TOTAL_LABEL_RE = re.compile(
     r"^\s*(?:sub[\s\-_]*total|sub[\s\-_]*sum|partial[\s\-_]*total|running[\s\-_]*total|interim[\s\-_]*total|section[\s\-_]*total|group[\s\-_]*total|carry[\s\-_]*forward|brought[\s\-_]*forward)\b",
     re.IGNORECASE,
 )
 _FINAL_TOTAL_PREFIX_RE = re.compile(
-    r"^\s*(?:grand[\s\-_]+total|total|sum)(?:\s*[:=\-]\s*|\s+)",
+    r"^[ ]*(?:grand[ ]+total|total|sum)(?:[ ]*[:=\-][ ]*|[ ]+)",
     re.IGNORECASE,
 )
 _GRAND_TOTAL_PREFIX_RE = re.compile(
@@ -926,46 +928,48 @@ def _normalize_label_text(raw: str) -> str:
 def _parse_decimal_value(raw: str, *, strip_summary_prefix: bool = False) -> Decimal | None:
     """Parse a numeric string strictly as finite Decimal (no floats).
 
-    Validates comma thousands-grouping BEFORE stripping commas or currency symbols.
-    Rejects non-final summary labels (e.g. ``Subtotal``) even when ``strip_summary_prefix=True``.
+    Validates numeric token character set (rejecting zero-width/invisible/soft-hyphen/NBSP/
+    narrow-NBSP/fullwidth chars) AND comma thousands-grouping BEFORE any stripping or
+    normalization on every call path.
     """
     if not isinstance(raw, str):
         return None
-    # Strip invisible zero-width characters and normalize fullwidth punctuation/digits before checking
-    # labels and grouping so obfuscated forms (e.g. fullwidth comma, zero-width space) cannot bypass.
-    norm_raw = _ZERO_WIDTH_RE.sub("", raw)
-    norm_raw = unicodedata.normalize("NFKC", norm_raw)
-    s = re.sub(r"[\s]+", " ", norm_raw).strip()
+    if strip_summary_prefix:
+        # Check non-final summary labels on normalized copy so obfuscated Subtotal is always rejected.
+        if _NON_FINAL_TOTAL_LABEL_RE.match(_normalize_label_text(raw)):
+            return None
+        s = _FINAL_TOTAL_PREFIX_RE.sub("", raw.strip(" "), count=1)
+    else:
+        s = raw
+    # Reject invisible/zero-width/soft-hyphen/non-ASCII whitespace or lookalike chars BEFORE any strip.
+    if _ZERO_WIDTH_RE.search(s) or _NON_ASCII_WS_RE.search(s):
+        return None
+    s = s.strip(" ")
     if not s:
         return None
-    if strip_summary_prefix:
-        if _NON_FINAL_TOTAL_LABEL_RE.match(s):
-            return None
-        s = _FINAL_TOTAL_PREFIX_RE.sub("", s, count=1).strip()
-    if not s:
+    if not _ALLOWED_NUMERIC_CHARS_RE.match(s):
         return None
     neg = False
     if s.startswith("(") and s.endswith(")"):
         neg = True
-        s = s[1:-1].strip()
+        s = s[1:-1].strip(" ")
     if not s:
         return None
     # Allow optional sign and optional currency symbol ($/€/£) around the sign, never internal commas/spaces.
-    m_sign = re.match(r"^([+\-])\s*(.*)$", s)
+    m_sign = re.match(r"^([+\-]) *(.*)$", s)
     sign = ""
     if m_sign:
         sign = m_sign.group(1)
-        s = m_sign.group(2).strip()
+        s = m_sign.group(2).strip(" ")
     if s and s[0] in "$€£":
-        s = s[1:].strip()
+        s = s[1:].strip(" ")
         if not sign:
-            m_sign2 = re.match(r"^([+\-])\s*(.*)$", s)
+            m_sign2 = re.match(r"^([+\-]) *(.*)$", s)
             if m_sign2:
                 sign = m_sign2.group(1)
-                s = m_sign2.group(2).strip()
+                s = m_sign2.group(2).strip(" ")
     if not s:
         return None
-    # Reject any remaining non-ASCII or currency/whitespace/punctuation characters inside the number.
     if "," in s:
         if not _STRICT_GROUPED_DECIMAL_RE.match(s):
             return None

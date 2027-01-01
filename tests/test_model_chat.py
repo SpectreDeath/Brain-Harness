@@ -524,9 +524,16 @@ def test_model_override_rules():
     assert svc.send(body(endpoint="openrouter-free", model_id="openai/gpt-4o"))["run"]["refusal_code"] == "paid_model_on_free_endpoint"
     assert svc.send(body(endpoint="local-qwen-coder", model_id="z:free"))["run"]["refusal_code"] == "model_override_not_supported"
     assert prov.posts == []
-    # fresh discovered roster: unknown id refused; listed id and router alias accepted
+    # fresh discovered roster: unknown id refused; listed id and router alias accepted when actual model is in free roster
     svc.picker_state()
     assert svc.send(body(endpoint="openrouter-free", model_id="nope/missing:free"))["run"]["refusal_code"] == "model_not_in_discovered_roster"
+    demoted = svc.send(body(endpoint="openrouter-free", model_id="google/gemma-4-31b-it:free"))["run"]
+    assert demoted["outcome"] == "demoted_paid_model"
+    assert demoted["refusal_code"] == "paid_or_unverified_model_on_free_endpoint"
+    prov.overrides["/chat/completions"] = HttpResult(
+        status=200,
+        body=json.dumps({"model": "google/gemma-4-31b-it:free", "choices": [{"message": {"content": "ok"}}]}).encode("utf-8"),
+    )
     assert svc.send(body(endpoint="openrouter-free", model_id="google/gemma-4-31b-it:free"))["run"]["outcome"] == "completed"
     assert svc.send(body(endpoint="openrouter-free", model_id="openrouter/free"))["run"]["outcome"] == "completed"
     # stale roster: cannot refute, provider is asked (and may answer model_not_found)

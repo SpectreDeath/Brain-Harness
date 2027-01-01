@@ -164,20 +164,53 @@ def check_verdict_polarity(raw_status: Any) -> str:
     return "unknown"
 
 
+_SECRET_DIRS = frozenset({".ssh", ".aws", ".gnupg"})
+_BENIGN_DOC_GUIDE_RE = re.compile(r"^[a-z0-9._\-]+-(?:guide|docs|doc|reference)\.md$", re.IGNORECASE)
+_SECRET_BASENAME_RES = (
+    re.compile(r"credentials", re.IGNORECASE),
+    re.compile(r"secret", re.IGNORECASE),
+    re.compile(r"\.pem$", re.IGNORECASE),
+    re.compile(r"\.key$", re.IGNORECASE),
+    re.compile(r"^id_rsa", re.IGNORECASE),
+    re.compile(r"^\.env", re.IGNORECASE),
+    re.compile(r"\.env", re.IGNORECASE),
+    re.compile(r"^\.netrc$", re.IGNORECASE),
+)
+
+
+def is_secret_file_path(rel_or_abs: Path) -> bool:
+    """Deny secret-named files anywhere in the tree (basename, case-insensitive, trailing dots/spaces stripped).
+
+    Explicit benign control rule: strictly ``*-guide.md``, ``*-docs.md``, ``*-doc.md``,
+    ``*-reference.md`` outside secret directories (``.ssh``, ``.aws``, ``.gnupg``) are allowed.
+    """
+    norm_parts = [p.rstrip(" .").lower() for p in rel_or_abs.parts if p and p not in (".", "/", "\\")]
+    if any(p in _SECRET_DIRS for p in norm_parts):
+        return True
+    if not norm_parts:
+        return False
+    base = norm_parts[-1]
+    if _BENIGN_DOC_GUIDE_RE.match(base) and not base.startswith(".") and ".env" not in base:
+        return False
+    return any(rx.search(base) for rx in _SECRET_BASENAME_RES)
+
+
 def _confine_repo_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None, str | None]:
-    """Confine a relative path strictly inside ``workspace_root``; reject traversal, symlinks, and protected paths."""
+    """Confine a relative path strictly inside ``workspace_root``; reject traversal, symlinks, secret files, and protected paths."""
     if not isinstance(rel_path, str) or not rel_path.strip():
         return None, "invalid_path"
     raw = rel_path.strip()
     if "\x00" in raw or "\n" in raw or "\r" in raw:
         return None, "invalid_path"
-    if _SHELL_BYPASS_RX.search(raw):
-        return None, "shell_spelling_blocked"
     p = Path(raw)
     if p.is_absolute():
         return None, "path_outside_repo_root"
     if ".." in p.parts:
         return None, "path_traversal_blocked"
+    if is_secret_file_path(p):
+        return None, "secret_file_blocked"
+    if _SHELL_BYPASS_RX.search(raw):
+        return None, "shell_spelling_blocked"
     root = workspace_root.resolve()
     candidate = root / p
     # Reject symlink escapes at the target or any parent between root and target.
@@ -191,6 +224,8 @@ def _confine_repo_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None
         resolved.relative_to(root)
     except ValueError:
         return None, "path_outside_repo_root"
+    if is_secret_file_path(resolved.relative_to(root)):
+        return None, "secret_file_blocked"
     try:
         assert_confined_path(resolved, operation="executor_loop")
     except ComposeFailure:

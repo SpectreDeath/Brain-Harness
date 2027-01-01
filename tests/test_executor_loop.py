@@ -369,3 +369,50 @@ def test_secret_redaction_and_verdict_fixture() -> None:
     for name, case in fx["cases"].items():
         assert case["verdict"] == name
         assert case["absence_claimable"] is False
+
+
+# ---------------------------------------------------------------- Kilo #2 Item 0.1: secret-file read by name
+
+
+@pytest.mark.parametrize("bad_file", [
+    "credentials.txt",
+    "Credentials.TXT",
+    "my-credentials.json",
+    "config/secret.yaml",
+    "server.pem",
+    "private.key",
+    "id_rsa",
+    "id_rsa.pub",
+    ".env",
+    ".env.local",
+    "app.env.production",
+    ".netrc",
+    ".ssh/config",
+    ".aws/credentials",
+    ".gnupg/pubring.kbx",
+    "credentials.txt ",
+    "credentials.txt...",
+    "credentials.md",
+])
+def test_secret_file_read_blocked_by_name(tmp_path: Path, bad_file: str) -> None:
+    target = tmp_path / bad_file.strip(" .")
+    if "/" in bad_file:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    # Create only if Windows accepts the filename
+    try:
+        target.write_text("NON_SHAPED_TOKEN_VALUE_12345", encoding="utf-8")
+    except OSError:
+        pass
+    out = el.execute_declared_tool(tmp_path, "read_file_excerpt", {"path": bad_file})
+    assert out["ok"] is False
+    assert out["outcome"] == "blocked"
+    assert out["refusal_code"] == "secret_file_blocked"
+    assert "NON_SHAPED_TOKEN_VALUE_12345" not in json.dumps(out)
+
+
+def test_secret_file_benign_doc_guide_allowed(tmp_path: Path) -> None:
+    guide = tmp_path / "credentials-guide.md"
+    guide.write_text("# Credentials Guide\nUse env vars.\n", encoding="utf-8")
+    out = el.execute_declared_tool(tmp_path, "read_file_excerpt", {"path": "credentials-guide.md"})
+    assert out["ok"] is True
+    assert "Credentials Guide" in out["output"]

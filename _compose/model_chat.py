@@ -391,7 +391,9 @@ class ModelChatService:
             "picked_endpoint": decl["endpoint"], "chosen_endpoint": routing.get("chosen_endpoint"), "called_endpoint": None,
             "gateway_id": None,
             "decision_id": routing.get("decision_id"), "decision_seal": routing.get("decision_seal"), "decision_expires_at_utc": routing.get("expires_at_utc"),
-            "requested_model": None, "actual_model": None, "actual_model_source": "absent", "outcome": outcome,
+            "requested_model": None, "actual_model": None, "actual_model_source": "absent",
+            "free_lane_verified": None, "free_lane_mismatch": None,
+            "outcome": outcome,
             "refusal_code": None, "refusal_detail": "", "prompt_tokens": None, "output_tokens": None, "wall_clock_s": None,
             "tool_calls_valid": 0, "tool_calls_total": 0, "attempts": [], "context_limit": None, "fallback_used": False,
             "history_privacy": {
@@ -756,6 +758,34 @@ class ModelChatService:
         run["tool_calls_valid"], run["tool_calls_total"] = parsed["tool_calls_valid"], parsed["tool_calls_total"]
         if parsed["actual_model"] is not None:
             run["actual_model"], run["actual_model_source"] = parsed["actual_model"], "response"
+        if ep["kind"] == "external_free":
+            actual = run["actual_model"]
+            if actual is None:
+                run["free_lane_verified"] = False
+                run["free_lane_mismatch"] = f"actual_model_absent:{ep['label']}"
+            else:
+                disc = self.store.models.get(ep["label"])
+                fresh = False
+                if disc is not None:
+                    fetched = mr.parse_utc(disc.get("fetched_at_utc"))
+                    max_age = self.registry["settings"]["models_cache_max_age_s"]
+                    fresh = fetched is not None and 0 <= (self.clock() - fetched).total_seconds() <= max_age
+                if not fresh or disc is None:
+                    run["free_lane_verified"] = False
+                    run["free_lane_mismatch"] = f"discovery_roster_stale_or_absent:{ep['label']}:{actual}"
+                else:
+                    allowed_ids = {m["id"] for m in disc.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
+                    ok_gw, gw_err = mr.is_model_allowed_on_endpoint(ep, actual)
+                    if actual in allowed_ids and ok_gw:
+                        run["free_lane_verified"] = True
+                        run["free_lane_mismatch"] = None
+                    else:
+                        run["free_lane_verified"] = False
+                        reason = gw_err if not ok_gw else "actual_not_in_free_roster"
+                        run["free_lane_mismatch"] = f"{reason}:{ep['label']}:{actual}"
+                        run["outcome"] = "demoted_paid_model"
+                        run["refusal_code"] = "paid_or_unverified_model_on_free_endpoint"
+                        run["refusal_detail"] = f"free endpoint returned model not in discovered free roster ({actual})"
         run["decode_tokens_per_s"] = parsed["decode_tokens_per_s"]
         run["timings_present"], run["usage_present"] = parsed["timings_present"], parsed["usage_present"]
         run["finish_reason"] = parsed["finish_reason"]

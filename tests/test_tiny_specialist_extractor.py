@@ -1126,3 +1126,35 @@ def test_total_role_bad_grouping_and_subtotal_never_verified() -> None:
     assert rep_sub["verdict"] != tse.VERDICT_EXTRACTED
     assert rep_sub["cell_denominator"]["unknown"] >= 1
     assert any("total_cell_non_final_label" in r for r in rep_sub["reasons"])
+
+
+# ---------------------------------------------------------------------------
+# Kilo #2 Item 0.2: invisible/zero-width/fullwidth inside numbers fail closed
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "bad_num",
+    [
+        "1\u200b,250",
+        "1\u200c250",
+        "1\u200d250",
+        "\ufeff125",
+        "125\ufeff",
+        "\u200b125",
+        "125\u200b",
+        "1\u00a0250",
+        "1\u202f250",
+        "1\u00ad250",
+        "１２５",
+        "１,２５０",
+        "1\uff0c250",
+        "1２5",
+        "Total 1\u200b,250",
+        "Total \uff11\uff12\uff15",
+        "Total \u200b125",
+    ],
+)
+def test_parse_decimal_rejects_invisible_and_fullwidth_inside_numbers(bad_num: str) -> None:
+    assert tse._parse_decimal_value(bad_num, strip_summary_prefix=True) is None
+    assert tse._parse_decimal_value(bad_num, strip_summary_prefix=False) is None

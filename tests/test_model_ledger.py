@@ -371,3 +371,49 @@ def test_promotion_lowercase_service_rows_unchanged() -> None:
     assert promo["by_class"]["execute"]["eligible"] is True
     assert promo["eligible_classes"] == ["execute"]
     assert promo["overall"]["eligible"] is True
+
+
+# ---------------------------------------------------------------- Kilo #2 Item 0.3: paid actual-model demotion
+
+
+def test_paid_actual_model_on_free_endpoint_demotes_and_excludes_from_promotion(tmp_path: Path) -> None:
+    rows = [
+        {
+            "task_class": "execute",
+            "pass": "true",
+            "outcome": "completed",
+            "called_endpoint": "kilo-auto-free",
+            "actual_model_source": "response",
+            "free_lane_verified": "true",
+            "free_lane_mismatch": "",
+        }
+        for _ in range(9)
+    ] + [
+        {
+            "task_class": "execute",
+            "pass": "true",
+            "outcome": "demoted_paid_model",
+            "called_endpoint": "kilo-auto-free",
+            "actual_model_source": "response",
+            "free_lane_verified": "false",
+            "free_lane_mismatch": "actual_not_in_free_roster:kilo-auto-free:paid/model-x",
+        }
+    ]
+    promo = ml.compute_promotion(rows)
+    assert promo["by_class"]["execute"]["free_lane_demoted_count"] == 1
+    assert promo["by_class"]["execute"]["pass_count"] == 9
+    assert promo["overall"]["fail_open_count"] == 1
+    assert promo["overall"]["eligible"] is False
+    # Absent actual model on free lane also never counts as verified free pass
+    absent_row = {
+        "task_class": "execute",
+        "pass": "true",
+        "outcome": "completed",
+        "called_endpoint": "kilo-auto-free",
+        "actual_model_source": "absent",
+        "free_lane_verified": "false",
+        "free_lane_mismatch": "actual_model_absent:kilo-auto-free",
+    }
+    promo2 = ml.compute_promotion([absent_row])
+    assert promo2["by_class"]["execute"]["pass_count"] == 0
+    assert promo2["by_class"]["execute"]["free_lane_demoted_count"] == 1

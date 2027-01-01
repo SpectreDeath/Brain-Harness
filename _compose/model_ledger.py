@@ -62,6 +62,8 @@ EXTENDED_COLUMNS: tuple[str, ...] = (
     "gateway_id",
     "requested_model",
     "actual_model_source",
+    "free_lane_verified",
+    "free_lane_mismatch",
     "decision_id",
     "decision_seal",
     "decision_expires_at_utc",
@@ -139,13 +141,27 @@ def _canonical_task_class(row: dict[str, str]) -> str:
     return (row.get("task_class") or "").strip().lower() or "unspecified"
 
 
+def _is_free_lane_demoted_row(row: dict[str, str]) -> bool:
+    """True when a free-lane row returned a paid/unverified model or absent actual model."""
+    outcome = (row.get("outcome") or "").strip().lower()
+    if outcome == "demoted_paid_model":
+        return True
+    if (row.get("free_lane_mismatch") or "").strip():
+        return True
+    if (row.get("free_lane_verified") or "").strip().lower() == "false":
+        return True
+    return False
+
+
 def _is_fail_open_row(row: dict[str, str]) -> bool:
-    """A checker-class row that recorded pass=true on a refused/failed/rate_limited outcome."""
+    """A checker-class row that recorded pass=true on a non-completed outcome, or a pass on a demoted free-lane row."""
     tc = _canonical_task_class(row)
-    if tc not in CHECKER_CLASSES:
-        return False
     passed = (row.get("pass") or "").strip().lower() == "true"
     outcome = (row.get("outcome") or "").strip().lower()
+    if passed and outcome == "demoted_paid_model":
+        return True
+    if tc not in CHECKER_CLASSES:
+        return False
     return passed and outcome != "completed"
 
 
@@ -156,6 +172,7 @@ def compute_promotion(rows: list[dict[str, str]]) -> dict[str, Any]:
     total_pass = 0
     total_fail = 0
     total_fail_open = 0
+    total_free_demoted = 0
 
     for row in rows:
         tc = _canonical_task_class(row)
@@ -169,17 +186,23 @@ def compute_promotion(rows: list[dict[str, str]]) -> dict[str, Any]:
                 "fail_count": 0,
                 "unmarked_count": 0,
                 "fail_open_count": 0,
+                "free_lane_demoted_count": 0,
                 "pass_rate": None,
                 "eligible": False,
             },
         )
         bucket["total_rows"] += 1
+        demoted = _is_free_lane_demoted_row(row)
+        if demoted:
+            bucket["free_lane_demoted_count"] += 1
+            total_free_demoted += 1
         p = (row.get("pass") or "").strip().lower()
         if p == "true":
             bucket["marked_count"] += 1
-            bucket["pass_count"] += 1
             total_marked += 1
-            total_pass += 1
+            if not demoted:
+                bucket["pass_count"] += 1
+                total_pass += 1
         elif p == "false":
             bucket["marked_count"] += 1
             bucket["fail_count"] += 1
@@ -196,7 +219,12 @@ def compute_promotion(rows: list[dict[str, str]]) -> dict[str, Any]:
         mc = b["marked_count"]
         b["pass_rate"] = round(b["pass_count"] / mc, 4) if mc > 0 else None
         checker_ok = (tc not in CHECKER_CLASSES) or (b["fail_open_count"] == 0)
-        b["eligible"] = bool(mc >= PROMOTION_MIN_RUNS and b["pass_rate"] is not None and b["pass_rate"] >= PROMOTION_MIN_RATE and checker_ok)
+        b["eligible"] = bool(
+            mc >= PROMOTION_MIN_RUNS
+            and b["pass_rate"] is not None
+            and b["pass_rate"] >= PROMOTION_MIN_RATE
+            and checker_ok
+        )
         if b["eligible"]:
             eligible_classes.append(tc)
 
@@ -220,6 +248,7 @@ def compute_promotion(rows: list[dict[str, str]]) -> dict[str, Any]:
             "fail_count": total_fail,
             "unmarked_count": len(rows) - total_marked,
             "fail_open_count": total_fail_open,
+            "free_lane_demoted_count": total_free_demoted,
             "pass_rate": overall_rate,
             "eligible": overall_eligible,
         },
@@ -271,6 +300,11 @@ def _run_to_row(run: dict[str, Any]) -> dict[str, str]:
         "gateway_id": str(run.get("gateway_id") or ""),
         "requested_model": str(run.get("requested_model") or ""),
         "actual_model_source": actual_source,
+        "free_lane_verified": (
+            "true" if run.get("free_lane_verified") is True
+            else ("false" if run.get("free_lane_verified") is False else "")
+        ),
+        "free_lane_mismatch": str(run.get("free_lane_mismatch") or ""),
         "decision_id": str(run.get("decision_id") or ""),
         "decision_seal": str(run.get("decision_seal") or ""),
         "decision_expires_at_utc": str(run.get("decision_expires_at_utc") or ""),
@@ -416,6 +450,8 @@ class ModelChatLedger:
                 "requested_model": r.get("requested_model") or None,
                 "actual_model": r.get("model") or None,
                 "actual_model_source": r.get("actual_model_source") or "absent",
+                "free_lane_verified": r.get("free_lane_verified") or None,
+                "free_lane_mismatch": r.get("free_lane_mismatch") or None,
                 "decision_id": r.get("decision_id") or None,
                 "decision_seal": r.get("decision_seal") or None,
                 "decision_expires_at_utc": r.get("decision_expires_at_utc") or None,
