@@ -276,3 +276,67 @@ def test_checker_export_and_dashboard_ledger_endpoints(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+# ---------------------------------------------------------------- Item 3 fix: CSV formula injection
+
+
+@pytest.mark.parametrize("payload", [
+    "=2+5+cmd|calc",
+    "+SUM(A1:A2)",
+    "-1+1",
+    "@SUM(1+1)",
+    "|calc",
+    "%COMSPEC%",
+    "  =1+1",
+    "\t=1+1",
+    "\r=1+1",
+    " \t+1+1",
+    "  @cmd",
+    "\tplain_leading_tab",
+    "\rplain_leading_cr",
+])
+def test_csv_formula_injection_neutralized_on_write(tmp_path: Path, payload: str) -> None:
+    led = ml.ModelChatLedger(tmp_path, ledger_path=tmp_path / "ledger.csv")
+    led.record(_sample_run(
+        "f-1",
+        actual_model=payload,
+        actual_model_source="response",
+        requested_model=payload,
+        task_id=payload,
+        refusal_code=payload,
+    ))
+    led.set_verdict(run_id="f-1", passed=False, reviewer=payload, fail_reason=payload)
+    row = led.read_all()["rows"][0]
+    for col in ("model", "requested_model", "task_id", "refusal_code", "verdict_by", "fail_reason"):
+        assert row[col] == "'" + payload, (col, row[col])
+
+
+@pytest.mark.parametrize("benign", [
+    "",
+    "qwen3-coder-30b-a3b-Q4_K_M",
+    "google/gemma-4-31b-it:free",
+    "z-ai/glm-5.3:free",
+    "openrouter/free",
+    "alice",
+    "bench-smoke-1",
+    "12.5",
+    "'=already-escaped",
+])
+def test_benign_csv_values_unchanged(benign: str) -> None:
+    assert ml.sanitize_csv_cell(benign) == benign
+
+
+def test_existing_ledger_rows_not_silently_rewritten(tmp_path: Path) -> None:
+    csv_path = tmp_path / "ledger.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(ml.BASE_COLUMNS))
+        w.writeheader()
+        w.writerow({"date": "2026-12-30", "task_id": "old-raw", "model": "=legacy_raw", "pass": "false"})
+
+    led = ml.ModelChatLedger(tmp_path, ledger_path=csv_path)
+    assert led.read_all()["rows"][0]["model"] == "=legacy_raw"
+    led.record(_sample_run("new-safe", actual_model="=2+5+cmd|calc", actual_model_source="response"))
+    rows = led.read_all()["rows"]
+    assert rows[0]["model"] == "=legacy_raw"
+    assert rows[1]["model"] == "'=2+5+cmd|calc"

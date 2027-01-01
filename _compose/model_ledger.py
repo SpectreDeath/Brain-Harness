@@ -11,6 +11,9 @@ Design invariants:
 * Human verdicts stay human: unmarked runs stay ``""`` (never auto-pass); strict bool required.
 * Promotion math (``>=80%`` over ``>=10`` marked runs per task class, zero fail-open in ``check`` class)
   is always derived from the underlying rows with explicit denominators.
+* Spreadsheet formula injection is neutralized on write using a leading ``'`` prefix for cells starting
+  with ``= + - @ | %`` (directly or after leading whitespace/tab/CR) or starting with raw tab/CR.
+  Pre-existing rows already on disk are never silently rewritten on read or append.
 """
 
 from __future__ import annotations
@@ -69,6 +72,26 @@ EXTENDED_COLUMNS: tuple[str, ...] = (
 )
 
 ALL_COLUMNS: tuple[str, ...] = BASE_COLUMNS + EXTENDED_COLUMNS
+
+
+_FORMULA_LEADING_TRIGGERS = ("=", "+", "-", "@", "|", "%", "\t", "\r")
+_FORMULA_STRIPPED_TRIGGERS = ("=", "+", "-", "@", "|", "%")
+
+
+def sanitize_csv_cell(value: str) -> str:
+    """Neutralize spreadsheet formula injection by prefixing ``'`` on write.
+
+    Leaves benign strings (including model IDs like ``qwen3-coder-30b-a3b-Q4_K_M`` and
+    ``google/gemma-4-31b-it:free``), non-negative numbers, and already-escaped values intact.
+    """
+    if not value or value.startswith("'"):
+        return value
+    if value[0] in _FORMULA_LEADING_TRIGGERS:
+        return "'" + value
+    stripped = value.lstrip(" \t\r\n")
+    if stripped and stripped[0] in _FORMULA_STRIPPED_TRIGGERS:
+        return "'" + value
+    return value
 
 
 def _fmt_num(v: Any) -> str:
@@ -204,7 +227,7 @@ def _run_to_row(run: dict[str, Any]) -> dict[str, str]:
     actual_model = run.get("actual_model")
     actual_source = str(run.get("actual_model_source") or "absent")
     # Never substitute requested_model into the actual model column.
-    model_col = actual_model.strip() if isinstance(actual_model, str) and actual_model.strip() and actual_source == "response" else ""
+    model_col = actual_model if isinstance(actual_model, str) and actual_model.strip() and actual_source == "response" else ""
     if not model_col:
         actual_source = "absent"
 
@@ -305,7 +328,7 @@ class ModelChatLedger:
                 return {"status": "recorded", "duplicate": True, "row_count": len(rows)}
             if req_id and any(r.get("request_id") == req_id for r in rows):
                 return {"status": "recorded", "duplicate": True, "row_count": len(rows)}
-            new_row = _run_to_row(run)
+            new_row = {col: sanitize_csv_cell(val) for col, val in _run_to_row(run).items()}
             rows.append(new_row)
             migrated = tuple(fieldnames) != ALL_COLUMNS
             _atomic_write_csv(path, ALL_COLUMNS, rows)
@@ -329,7 +352,7 @@ class ModelChatLedger:
             raise ComposeFailure("selection", "run_id must be a non-empty string", operation="model_ledger_verdict")
         if not isinstance(passed, bool):
             raise ComposeFailure("selection", "pass must be a strict JSON boolean (true or false)", operation="model_ledger_verdict")
-        clean_reviewer = str(reviewer or "human").strip() or "human"
+        clean_reviewer = reviewer if isinstance(reviewer, str) and reviewer.strip() else "human"
         with self._lock:
             path = self._ensure_path()
             _fieldnames, rows = self._read_locked(path)
@@ -341,10 +364,10 @@ class ModelChatLedger:
             if found is None:
                 raise ComposeFailure("selection", f"Unknown run_id {run_id!r}", operation="model_ledger_verdict")
             found["pass"] = "true" if passed else "false"
-            found["verdict_by"] = clean_reviewer
+            found["verdict_by"] = sanitize_csv_cell(clean_reviewer)
             found["verdict_at_utc"] = _utc_iso()
             if not passed and isinstance(fail_reason, str) and fail_reason.strip():
-                found["fail_reason"] = fail_reason.strip()
+                found["fail_reason"] = sanitize_csv_cell(fail_reason)
             _atomic_write_csv(path, ALL_COLUMNS, rows)
             return {"status": "ok", "run_id": run_id.strip(), "pass": passed, "promotion": compute_promotion(rows)}
 
