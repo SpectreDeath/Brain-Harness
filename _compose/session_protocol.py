@@ -61,12 +61,32 @@ def _is_external_ep(endpoint_record: dict[str, Any] | None) -> bool:
     return True
 
 
+_HEX64_RX = re.compile(r"^[0-9a-f]{64}$")
+_VALID_DATA_CLASSES = frozenset({"general", "investigation"})
+
+
+def _find_policy_flip_nested(node: Any) -> str | None:
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if isinstance(k, str) and k in POLICY_FLIP_KEYS:
+                return k
+            hit = _find_policy_flip_nested(v)
+            if hit:
+                return hit
+    elif isinstance(node, list):
+        for item in node:
+            hit = _find_policy_flip_nested(item)
+            if hit:
+                return hit
+    return None
+
+
 def validate_envelope(envelope: Any) -> tuple[bool, str | None]:
     if not isinstance(envelope, dict):
         return False, "envelope_not_object"
-    flip = sorted(k for k in envelope if k in POLICY_FLIP_KEYS)
-    if flip:
-        return False, f"policy_flip_key:{','.join(flip)}"
+    nested_flip = _find_policy_flip_nested(envelope)
+    if nested_flip:
+        return False, f"policy_flip_key:{nested_flip}"
     unk = sorted(str(k) for k in envelope if k not in KNOWN_ENVELOPE_KEYS)
     if unk:
         return False, f"unknown_envelope_key:{','.join(unk)}"
@@ -95,6 +115,17 @@ def create_session(
     config_sha256: str,
     history_digest: str,
 ) -> dict[str, Any]:
+    if not isinstance(session_id, str) or not _SAFE_ID_RX.match(session_id) or ".." in session_id:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "absence_claimable": False}
+    if not isinstance(data_class, str) or data_class not in _VALID_DATA_CLASSES:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_data_class", "absence_claimable": False}
+    if not isinstance(agent, str) or not agent.strip():
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_agent", "absence_claimable": False}
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_endpoint", "absence_claimable": False}
+    for dname, dval in (("agent_definition_digest", agent_definition_digest), ("config_sha256", config_sha256), ("history_digest", history_digest)):
+        if not isinstance(dval, str) or not _HEX64_RX.match(dval):
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": f"invalid_{dname}", "absence_claimable": False}
     if data_class != "general" and _is_external_ep(endpoint_record):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "absence_claimable": False}
     rec: dict[str, Any] = {
@@ -138,9 +169,12 @@ def resume_session(
     current_agent_definition_digest: str,
     current_history_digest: str,
     target_endpoint_record: dict[str, Any] | None,
+    target_endpoint: str | None = None,
 ) -> dict[str, Any]:
     if not isinstance(session, dict) or session.get("session_seal") != compute_session_seal(session):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "absence_claimable": False}
+    if target_endpoint is not None and session.get("endpoint") != target_endpoint:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_endpoint_mismatch", "absence_claimable": False}
     if session.get("data_class") != "general" and _is_external_ep(target_endpoint_record):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "investigation_external_absolute_deny", "absence_claimable": False}
     if session.get("config_sha256") != current_config_sha256:
@@ -157,12 +191,16 @@ def fork_session(parent: dict[str, Any], *, new_session_id: str, new_name: str =
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "absence_claimable": False}
     if not isinstance(new_session_id, str) or not _SAFE_ID_RX.match(new_session_id) or ".." in new_session_id:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "invalid_session_id", "absence_claimable": False}
+    if new_session_id == parent.get("session_id"):
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "fork_same_id_refused", "absence_claimable": False}
     child = {
         **{k: v for k, v in parent.items() if k != "session_seal"},
         "session_id": new_session_id,
         "name": (new_name or f"fork-of-{parent.get('session_id')}")[:120],
         "parent_session_id": parent.get("session_id"),
         "fork_diverged": True,
+        "verdict": "partial",  # Never inherit parent complete verdict.
+        "reason": "fork_diverged",
         "receipts": [],  # Fork NEVER inherits parent receipts.
     }
     child["session_seal"] = compute_session_seal(child)
@@ -207,10 +245,11 @@ def parse_command_markdown(
     if model is not None:
         if not isinstance(model, str) or not model.strip():
             return None, "invalid_command_model"
-        if endpoint_record is not None:
-            ok_m, m_err = mr.is_model_allowed_on_endpoint(endpoint_record, model, discovered_ids=discovered_ids)
-            if not ok_m:
-                return None, m_err
+        if endpoint_record is None:
+            return None, "command_model_requires_endpoint_record"
+        ok_m, m_err = mr.is_model_allowed_on_endpoint(endpoint_record, model, discovered_ids=discovered_ids)
+        if not ok_m:
+            return None, m_err
     return {
         "schema": SCHEMA,
         "name": name,

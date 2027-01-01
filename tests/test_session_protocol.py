@@ -31,7 +31,7 @@ def test_session_create_resume_drift_fork_and_investigation_guards() -> None:
     blk = sp.create_session(
         session_id="s-inv", name="inv", data_class="investigation", agent="code",
         agent_definition_digest="a" * 64, endpoint="local-evil-external", endpoint_record=None,
-        config_sha256="c" * 64, history_digest="h" * 64,
+        config_sha256="c" * 64, history_digest="b" * 64,
     )
     assert blk["ok"] is False and blk["reason"] == "investigation_external_absolute_deny"
 
@@ -39,7 +39,7 @@ def test_session_create_resume_drift_fork_and_investigation_guards() -> None:
     sess = sp.create_session(
         session_id="s-1", name="Main", data_class="investigation", agent="code",
         agent_definition_digest="a" * 64, endpoint="local-qwen-coder", endpoint_record=_LOCAL_EP,
-        config_sha256="c" * 64, history_digest="h" * 64,
+        config_sha256="c" * 64, history_digest="b" * 64,
     )
     assert sess["ok"] is True and sess["verdict"] == "complete"
     assert sess["seal_kind"] == "unkeyed_sha256_tamper_evident"
@@ -47,27 +47,27 @@ def test_session_create_resume_drift_fork_and_investigation_guards() -> None:
     # Resume unchanged local succeeds
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
-        current_history_digest="h" * 64, target_endpoint_record=_LOCAL_EP,
+        current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
     )["verdict"] == "complete"
 
     # Resume investigation session onto external endpoint refused
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
-        current_history_digest="h" * 64, target_endpoint_record=_EXT_EP,
+        current_history_digest="b" * 64, target_endpoint_record=_EXT_EP,
     )["reason"] == "investigation_external_absolute_deny"
 
     # Config / agent / history drift re-asks
     assert sp.resume_session(
-        sess, current_config_sha256="z" * 64, current_agent_definition_digest="a" * 64,
-        current_history_digest="h" * 64, target_endpoint_record=_LOCAL_EP,
+        sess, current_config_sha256="d" * 64, current_agent_definition_digest="a" * 64,
+        current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
     )["reason"] == "session_config_drift_reask"
     assert sp.resume_session(
-        sess, current_config_sha256="c" * 64, current_agent_definition_digest="z" * 64,
-        current_history_digest="h" * 64, target_endpoint_record=_LOCAL_EP,
+        sess, current_config_sha256="c" * 64, current_agent_definition_digest="d" * 64,
+        current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
     )["reason"] == "session_agent_drift_reask"
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
-        current_history_digest="z" * 64, target_endpoint_record=_LOCAL_EP,
+        current_history_digest="d" * 64, target_endpoint_record=_LOCAL_EP,
     )["reason"] == "session_history_drift_reask"
 
     # Fork marks diverged and clears parent receipts

@@ -168,6 +168,13 @@ def verify_subagent_result(
     if receipt.get("task_id") != task_id:
         return {"ok": False, "verdict": "blocked", "reason": "receipt_task_mismatch", "absence_claimable": False}
     child_verdict = str(receipt.get("verdict") or "unknown")
+    if child_verdict == "complete":
+        if receipt.get("steps", 0) <= 0:
+            return {"ok": False, "verdict": "partial", "reason": "zero_steps_never_complete", "absence_claimable": False}
+        if not isinstance(receipt.get("agent_definition_digest"), str) or not receipt["agent_definition_digest"].strip():
+            return {"ok": False, "verdict": "partial", "reason": "missing_agent_definition_digest", "absence_claimable": False}
+        if not isinstance(receipt.get("actual_model"), str) or not receipt["actual_model"].strip():
+            return {"ok": False, "verdict": "partial", "reason": "missing_actual_model", "absence_claimable": False}
     if parent_claimed_verdict == "complete" and child_verdict != "complete":
         return {"ok": False, "verdict": child_verdict if child_verdict in ("partial", "unknown", "blocked") else "unknown", "reason": "child_verdict_not_complete", "absence_claimable": False}
     final_verdict = child_verdict
@@ -186,40 +193,67 @@ def verify_subagent_result(
 
 
 def reconcile_delegation_batch(tasks_declared: list[str], results: list[dict[str, Any]]) -> dict[str, Any]:
-    """Honest denominator for parallel subagent batch results (names missing, extra, and duplicate tasks)."""
-    declared_set = set(tasks_declared)
+    """Honest denominator with canonical strip/lower task ids, declared duplicates, malformed results, and receipt check."""
+    declared_norm: set[str] = set()
+    declared_dups: list[str] = []
+    for td in tasks_declared:
+        if not isinstance(td, str) or not td.strip():
+            continue
+        k = td.strip().lower()
+        if k in declared_norm:
+            declared_dups.append(k)
+        declared_norm.add(k)
     seen: set[str] = set()
     duplicates: list[str] = []
     extras: list[str] = []
+    malformed = 0
+    unverified_receipts: list[str] = []
     returned_valid: set[str] = set()
+    returned_complete: set[str] = set()
     for r in results:
         if not isinstance(r, dict) or not isinstance(r.get("task_id"), str) or not r["task_id"].strip():
+            malformed += 1
             continue
-        tid = r["task_id"].strip()
+        tid = r["task_id"].strip().lower()
         if tid in seen:
             duplicates.append(tid)
             continue
         seen.add(tid)
-        if tid not in declared_set:
+        if tid not in declared_norm:
             extras.append(tid)
-        else:
-            returned_valid.add(tid)
-    missing = sorted(declared_set - returned_valid)
+            continue
+        returned_valid.add(tid)
+        if "receipt" in r:
+            vr = verify_subagent_result(task_id=r["task_id"].strip(), parent_claimed_verdict=str(r.get("verdict") or ""), receipt=r.get("receipt"))
+            if vr.get("ok") and vr.get("verdict") == "complete":
+                returned_complete.add(tid)
+            else:
+                unverified_receipts.append(tid)
+        elif r.get("verdict") == "complete":
+            # Verdict-only result without receipt is never complete.
+            unverified_receipts.append(tid)
+    missing = sorted(declared_norm - returned_valid)
     all_complete = (
-        bool(declared_set)
+        bool(declared_norm)
+        and not declared_dups
         and not missing
         and not duplicates
         and not extras
-        and all(r.get("verdict") == "complete" for r in results if isinstance(r, dict) and r.get("task_id") in returned_valid)
+        and not malformed
+        and not unverified_receipts
+        and returned_complete == declared_norm
     )
     verdict = "complete" if all_complete else ("partial" if returned_valid else "unknown")
     return {
         "schema": SCHEMA,
-        "tasks_declared": len(declared_set),
+        "tasks_declared": len(declared_norm),
         "tasks_returned": len(returned_valid),
+        "declared_duplicates": sorted(set(declared_dups)),
         "missing_tasks": missing,
         "extra_tasks": sorted(set(extras)),
         "duplicate_tasks": sorted(set(duplicates)),
+        "malformed_results": malformed,
+        "unverified_receipts": sorted(set(unverified_receipts)),
         "verdict": verdict,
         "absence_claimable": False,
     }
@@ -230,6 +264,8 @@ def validate_worktree_path(base_dir: Path, rel_path: Any) -> tuple[Path | None, 
         return None, "invalid_worktree_path"
     raw = rel_path.strip().replace("\\", "/")
     p = Path(raw)
+    if raw in (".", "./") or not p.parts:
+        return None, "worktree_base_root_refused"
     if p.is_absolute() or raw.startswith("/") or ".." in p.parts:
         return None, "worktree_path_traversal_blocked"
     if ".git" in [part.rstrip(" .").lower() for part in p.parts]:
@@ -247,16 +283,20 @@ def validate_worktree_path(base_dir: Path, rel_path: Any) -> tuple[Path | None, 
         resolved.relative_to(root)
     except ValueError:
         return None, "worktree_outside_base_dir"
+    if resolved == root:
+        return None, "worktree_base_root_refused"
     return resolved, None
 
 
 def check_worktree_isolation(assignments: dict[str, str]) -> dict[str, Any]:
-    """Refuse if two subagents target the same OR nested parent/child worktree path."""
-    resolved_list: list[tuple[str, Path]] = []
+    """Refuse empty assignments and same/ancestor/descendant paths (case-insensitive on Windows)."""
+    if not isinstance(assignments, dict) or not assignments:
+        return {"ok": False, "verdict": "unknown", "reason": "empty_assignments", "absence_claimable": False}
+    resolved_list: list[tuple[str, str]] = []
     for sub_id, wt_path in sorted(assignments.items()):
-        cur = Path(wt_path).resolve()
+        cur = str(Path(wt_path).resolve()).replace("\\", "/").rstrip("/").lower()
         for prev_id, prev_p in resolved_list:
-            if cur == prev_p or cur.is_relative_to(prev_p) or prev_p.is_relative_to(cur):
+            if cur == prev_p or cur.startswith(prev_p + "/") or prev_p.startswith(cur + "/"):
                 return {"ok": False, "verdict": "blocked", "reason": "shared_tree_write_refused", "conflict": [prev_id, sub_id], "absence_claimable": False}
         resolved_list.append((sub_id, cur))
     return {"ok": True, "verdict": "complete", "reason": None, "absence_claimable": False}

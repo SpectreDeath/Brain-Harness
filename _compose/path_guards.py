@@ -30,8 +30,10 @@ _BENIGN_DOC_SUFFIX_RE = re.compile(r"^[a-z0-9][a-z0-9._\-]*-(?:guide|docs|doc|re
 COMMAND_DIRS: frozenset[str] = frozenset({"commands", ".commands"})
 _SECRET_STEM_RE = re.compile(
     r"(?:credentials?|secrets?|tokens?|passwords?|passwd|api[\s._\-]?keys?|private[\s._\-]?keys?|"
+    r"[a-z0-9]+[_.\-]key\b|kubeconfig|"
     r"id_(?:rsa|ed25519|ecdsa|dsa)|\.env(?:rc)?\b|\.netrc\b|\.npmrc\b|\.pypirc\b|"
-    r"service[\s._\-]?account|auth\.(?:json|ya?ml|toml|ini|cfg|txt|xml|env)\b|session(?:[\s._\-]?id|s)?\b|cookie(?:s|[\s._\-]?jar)?\b|oauth|"
+    r"service[\s._\-]?account|auth\.(?:json|ya?ml|toml|ini|cfg|txt|xml|env|conf|properties)\b|"
+    r"session(?:[\s._\-]?id|s)?\b|cookie(?:s|[\s._\-]?jar)?\b|oauth|"
     r"\.(?:pem|key|p12|pfx|jks|keystore)(?:\.|$))",
     re.IGNORECASE,
 )
@@ -140,11 +142,9 @@ def is_secret_file_path(rel_or_abs: Path, *, block_git_dir: bool = True) -> bool
         return True
     if not norm_parts:
         return False
-    # Check EVERY directory component and the basename for secret stems (never exempt secret stems by suffix).
+    # Check EVERY directory component and the basename for secret stems.
+    # Clean doc names without secret stems (e.g. setup-guide.md, api-reference.md) pass.
     for part in norm_parts:
         if _SECRET_STEM_RE.search(part):
             return True
-    base = norm_parts[-1]
-    if _BENIGN_DOC_SUFFIX_RE.match(base) and not base.startswith("."):
-        return False
     return False

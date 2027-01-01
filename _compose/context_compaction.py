@@ -42,6 +42,8 @@ _SECRET_RXS = (
     re.compile(r"sk-[A-Za-z0-9_\-]{12,}"),
     re.compile(r"\b(?:gh[pousr]_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_\-]{12,}"),
     re.compile(r"([Bb]earer\s+)\S{8,}"),
+    re.compile(r"(password\s*[:=]\s*[\"']?)[^\s\"',;}]{4,}", re.IGNORECASE),
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
 )
 
 
@@ -101,25 +103,29 @@ def check_compaction_threshold(
 
 
 def _exact_id_bound(text: str, bound_record_ids: set[str] | None) -> bool:
-    """Exact token match for non-empty bound record ids (empty/substring never binds)."""
+    """Exact token match allowing trailing sentence punctuation (``run-1.``), refusing substrings (``run-10``)."""
     if not bound_record_ids:
         return False
     valid_ids = [rid.strip() for rid in bound_record_ids if isinstance(rid, str) and rid.strip()]
     if not valid_ids:
         return False
-    return any(re.search(rf"(?<![A-Za-z0-9._\-]){re.escape(rid)}(?![A-Za-z0-9._\-])", text) for rid in valid_ids)
+    return any(re.search(rf"(?<![A-Za-z0-9_\-]){re.escape(rid)}(?![A-Za-z0-9_\-])", text) for rid in valid_ids)
 
 
 def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None = None) -> tuple[bool, dict[str, Any], list[str], list[str], int]:
-    """Validate all 5 required summary sections, redact secrets, and mark unbound sections unverified."""
+    """Validate all 5 required summary sections (no extra keys, not all empty), redact secrets, mark unbound unverified."""
     if not isinstance(summary, dict):
         return False, {}, ["summary_not_object"], [], 0
+    extra = sorted(str(k) for k in summary if k not in REQUIRED_SECTIONS)
+    if extra:
+        return False, {}, [f"extra_summary_key:{extra[0]}"], [], 0
     missing = [s for s in REQUIRED_SECTIONS if s not in summary]
     if missing:
         return False, {}, [f"missing_section:{s}" for s in missing], [], 0
     clean: dict[str, Any] = {}
     unverified_sections: list[str] = []
     redactions = 0
+    any_non_empty = False
     for sec in REQUIRED_SECTIONS:
         val = summary[sec]
         if val is None:
@@ -128,8 +134,10 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             red, n = _redact_text(val)
             redactions += n
             clean[sec] = red
-            if red.strip() and not _exact_id_bound(red, bound_record_ids):
-                unverified_sections.append(sec)
+            if red.strip():
+                any_non_empty = True
+                if not _exact_id_bound(red, bound_record_ids):
+                    unverified_sections.append(sec)
         elif isinstance(val, list) and all(isinstance(item, str) for item in val):
             red_list: list[str] = []
             for item in val:
@@ -137,10 +145,14 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
                 redactions += n
                 red_list.append(red)
             clean[sec] = red_list
-            if red_list and not all(_exact_id_bound(item, bound_record_ids) for item in red_list if item.strip()):
-                unverified_sections.append(sec)
+            if any(item.strip() for item in red_list):
+                any_non_empty = True
+                if not all(_exact_id_bound(item, bound_record_ids) for item in red_list if item.strip()):
+                    unverified_sections.append(sec)
         else:
             return False, {}, [f"invalid_section_type:{sec}"], [], 0
+    if not any_non_empty:
+        return False, clean, ["summary_empty"], unverified_sections, redactions
     return True, clean, [], unverified_sections, redactions
 
 
@@ -192,6 +204,10 @@ def compact_history(
     """Compact conversation history with fail-closed gates, secret redaction, and reconciled loss ledger."""
     if not isinstance(turns, list):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "turns_not_list", "absence_claimable": False}
+    if type(keep_tail) is not int or keep_tail < 0:
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "invalid_keep_tail", "kept_uncompacted": True, "absence_claimable": False}
+    if prior_original_total is not None and (type(prior_original_total) is not int or prior_original_total < 0):
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "invalid_prior_original_total", "kept_uncompacted": True, "absence_claimable": False}
     if len(turns) > MAX_HISTORY_TURNS:
         return {"schema": SCHEMA, "ok": False, "verdict": "partial", "reason": "history_turn_bound_exceeded", "absence_claimable": False}
     for t in turns:
@@ -293,6 +309,15 @@ def compact_history(
         return res_bad
 
     older, tail = _split_tail_preserving_pairs(turns, keep_tail)
+    safe_tail: list[dict[str, Any]] = []
+    for t in tail:
+        t_copy = dict(t)
+        if isinstance(t_copy.get("content"), str):
+            red_c, n_c = _redact_text(t_copy["content"])
+            secret_redactions += n_c
+            t_copy["content"] = red_c
+        safe_tail.append(t_copy)
+    tail = safe_tail
     pruned_placeholders: list[dict[str, Any]] = []
     pruned_count = 0
     summarized_count = 0
