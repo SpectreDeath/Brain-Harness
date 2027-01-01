@@ -271,7 +271,7 @@ def test_step_limit_and_token_bound_never_overrun(tmp_path: Path) -> None:
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
     run = mgr.start_run({
         "task": "check status", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 2,
-        "pre_approved_scope": {"tools": ["git_status_readonly"], "paths": []},
+        "pre_approved_scope": {"tools": ["model_send", "git_status_readonly"], "paths": []},
     })
     assert run["steps_completed"] == 2
     assert run["stop_reason"] == "step_limit"
@@ -285,7 +285,7 @@ def test_step_limit_and_token_bound_never_overrun(tmp_path: Path) -> None:
     mgr2 = el.ExecutorManager(tmp_path, svc2, clock=lambda: NOW)
     run2 = mgr2.start_run({
         "task": "token cap", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 5, "max_total_tokens": 100,
-        "pre_approved_scope": {"tools": ["git_status_readonly"], "paths": []},
+        "pre_approved_scope": {"tools": ["model_send", "git_status_readonly"], "paths": []},
     })
     assert run2["stop_reason"] == "token_bound"
     assert run2["steps_completed"] == 1
@@ -301,7 +301,7 @@ def test_doom_loop_catches_relabelled_repetition_and_pauses(tmp_path: Path) -> N
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
     run = mgr.start_run({
         "task": "read missing", "data_class": "general", "endpoint": "kilo-auto-free", "doom_loop_threshold": 3,
-        "pre_approved_scope": {"tools": ["read_file_excerpt"], "paths": []},
+        "pre_approved_scope": {"tools": ["model_send", "read_file_excerpt"], "paths": []},
     })
     assert run["status"] == "paused_doom_loop"
     assert run["doom_loop_triggered"] is True
@@ -316,7 +316,10 @@ def test_approval_gate_and_frozen_scope_cannot_widen(tmp_path: Path) -> None:
         {"model": "pool-a", "choices": [{"message": {"content": '{"done":true,"status":"complete","summary":"updated"}'}}]},
     ])
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
-    run = mgr.start_run({"task": "update X", "data_class": "general", "endpoint": "kilo-auto-free"})
+    run = mgr.start_run({
+        "task": "update X", "data_class": "general", "endpoint": "kilo-auto-free",
+        "pre_approved_scope": {"tools": ["model_send"], "paths": []},
+    })
     assert run["status"] == "paused_approval"
     assert target.read_text(encoding="utf-8") == "X = 1\n"
 
@@ -344,7 +347,10 @@ def test_investigation_history_excluded_from_kilo_loop_context(tmp_path: Path) -
     ])
     svc.send({"request_id": "inv-1", "task_class": "execute", "data_class": "investigation", "prompt": "SECRET_INVESTIGATION_TOKEN", "endpoint": "local-qwen-coder"})
     mgr = el.ExecutorManager(tmp_path, svc, clock=lambda: NOW)
-    run = mgr.start_run({"task": "public task", "data_class": "general", "endpoint": "kilo-auto-free"})
+    run = mgr.start_run({
+        "task": "public task", "data_class": "general", "endpoint": "kilo-auto-free",
+        "pre_approved_scope": {"tools": ["model_send"], "paths": []},
+    })
     assert run["verdict"] == "complete"
     sent_blob = prov.posts[-1].body.decode("utf-8")
     assert "SECRET_INVESTIGATION_TOKEN" not in sent_blob

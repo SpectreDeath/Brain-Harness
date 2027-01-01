@@ -118,7 +118,10 @@ def test_executor_manager_prod_wiring_agent_caps_and_ledger(tmp_path: Path) -> N
     # Write a valid permission config allowing read_file_excerpt on safe.py only
     cfg = tmp_path / "executor_permissions.json"
     cfg.write_text(json.dumps({
-        "rules": [{"decision": "allow", "tool": "read_file_excerpt", "path_glob": "safe.py"}]
+        "rules": [
+            {"decision": "allow", "tool": "model_send"},
+            {"decision": "allow", "tool": "read_file_excerpt", "path_glob": "safe.py"},
+        ]
     }), encoding="utf-8")
     (tmp_path / "safe.py").write_text("X = 1\n", encoding="utf-8")
 

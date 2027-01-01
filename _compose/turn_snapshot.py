@@ -21,6 +21,7 @@ import difflib
 import hashlib
 import json
 from pathlib import Path
+import re
 import tempfile
 from typing import Any
 
@@ -34,6 +35,11 @@ SEAL_PREFIX = "snap:"
 DEFAULT_MAX_FILES = 2000
 DEFAULT_MAX_FILE_BYTES = 512 * 1024
 IGNORED_PARTS = frozenset({".git", "__pycache__", ".pytest_cache", "node_modules", ".ruff_cache", ".mypy_cache"})
+_SAFE_ID_RX = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._\-]{0,79}$")
+
+
+def _compute_contents_sha256(contents: dict[str, str]) -> str:
+    return _sha256_text(json.dumps(contents, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -86,6 +92,24 @@ def capture_snapshot(
     max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
 ) -> dict[str, Any]:
     """Capture a bounded, secret-safe workspace snapshot stored outside the repo."""
+    if not isinstance(run_id, str) or not _SAFE_ID_RX.match(run_id) or ".." in run_id or not isinstance(turn_id, str) or not _SAFE_ID_RX.match(turn_id) or ".." in turn_id:
+        bad: dict[str, Any] = {
+            "schema": SCHEMA,
+            "ok": False,
+            "verdict": "blocked",
+            "reason": "invalid_snapshot_id",
+            "run_id": str(run_id)[:80] if isinstance(run_id, str) else "",
+            "turn_id": str(turn_id)[:80] if isinstance(turn_id, str) else "",
+            "repo_root": str(workspace_root.resolve()),
+            "tree_digest": "",
+            "contents_sha256": _compute_contents_sha256({}),
+            "denominator": {"total_seen": 0, "text_captured": 0, "binary": 0, "symlink": 0, "secret_named": 0, "ignored": 0, "oversized": 0, "reconciled": True},
+            "entries": {},
+            "absence_claimable": False,
+            "_contents": {},
+        }
+        bad["snapshot_seal"] = compute_snapshot_seal(bad)
+        return bad
     root = workspace_root.resolve()
     target_store = store_dir if store_dir is not None else default_snapshot_store_dir(root)
     ok_store, store_err = validate_store_dir(root, target_store)
@@ -224,6 +248,7 @@ def capture_snapshot(
         "agent_definition_digest": agent_definition_digest,
         "config_sha256": config_sha256,
         "tree_digest": tree_digest,
+        "contents_sha256": _compute_contents_sha256(contents),
         "denominator": {**counts, "reconciled": reconciled},
         "entries": entries,
         "absence_claimable": False,
@@ -252,6 +277,9 @@ def verify_snapshot(snap: dict[str, Any]) -> tuple[bool, str | None]:
         return False, "absence_claimable_must_be_false"
     if snap.get("snapshot_seal") != compute_snapshot_seal(snap):
         return False, "snapshot_seal_mismatch"
+    if "contents_sha256" in snap and isinstance(snap.get("_contents"), dict):
+        if _compute_contents_sha256(snap["_contents"]) != snap["contents_sha256"]:
+            return False, "snapshot_content_digest_mismatch"
     return True, None
 
 
@@ -377,7 +405,12 @@ def revert_to_snapshot(
     post_e = post.get("entries") or {}
     pre_c = pre.get("_contents") or {}
     reverted: list[str] = []
+    unrestored_non_text: list[str] = []
+    hash_mismatches: list[str] = []
     for k, e in sorted(post_e.items()):
+        if e.get("kind") in ("binary", "oversized", "symlink") and pre_e.get(k) != e:
+            unrestored_non_text.append(k)
+            continue
         if e.get("kind") != "text":
             continue
         if k not in pre_e:
@@ -386,20 +419,31 @@ def revert_to_snapshot(
                 p.unlink()
                 reverted.append(k)
     for k, e in sorted(pre_e.items()):
+        if e.get("kind") in ("binary", "oversized", "symlink") and post_e.get(k) != e:
+            if k not in unrestored_non_text:
+                unrestored_non_text.append(k)
+            continue
         if e.get("kind") != "text":
             continue
         if post_e.get(k) != e and k in pre_c:
             p = root / k
             p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_text(pre_c[k], encoding="utf-8")
+            raw_bytes = pre_c[k].encode("utf-8")
+            p.write_bytes(raw_bytes)
+            if e.get("sha256") and _sha256_bytes(raw_bytes) != e["sha256"]:
+                hash_mismatches.append(k)
             reverted.append(k)
 
+    verdict = "partial" if (unrestored_non_text or hash_mismatches) else "complete"
+    reason = "restore_hash_mismatch" if hash_mismatches else ("non_text_entries_unrestored" if unrestored_non_text else None)
     return {
         "schema": SCHEMA,
-        "ok": True,
-        "verdict": "complete",
-        "reason": None,
+        "ok": len(hash_mismatches) == 0,
+        "verdict": verdict,
+        "reason": reason,
         "reverted_files": sorted(set(reverted)),
+        "unrestored_non_text": sorted(set(unrestored_non_text)),
+        "hash_mismatches": sorted(set(hash_mismatches)),
         "pre_tree_digest": pre.get("tree_digest"),
         "post_tree_digest": post.get("tree_digest"),
         "permission_decision": perm,

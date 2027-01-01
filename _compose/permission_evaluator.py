@@ -52,8 +52,10 @@ def _strict_bool(v: Any) -> bool:
     return type(v) is bool
 
 
-def compute_config_sha256(rules: list[dict[str, Any]]) -> str:
-    canon = json.dumps(rules, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+def compute_config_sha256(rules: list[dict[str, Any]], *, auto_mode: bool = False, headless: bool = False, sandbox: dict[str, Any] | None = None) -> str:
+    """Hash ALL governing permission config fields so flipping auto_mode/headless/sandbox voids approvals."""
+    body = {"rules": rules, "auto_mode": bool(auto_mode), "headless": bool(headless), "sandbox": sandbox}
+    canon = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(canon.encode("utf-8")).hexdigest()
 
 
@@ -272,14 +274,17 @@ def load_permission_config(workspace_root: Path, *, config_path: Path | None = N
     rules, errs = validate_rules(raw.get("rules", []))
     if errs:
         return {"status": "invalid", "rules": [], "config_sha256": "", "errors": errs, "sandbox": None, "headless": False, "auto_mode": False}
+    auto_m = raw.get("auto_mode") is True
+    hl_m = raw.get("headless") is True
+    sb = raw.get("sandbox") if isinstance(raw.get("sandbox"), dict) else None
     return {
         "status": "loaded",
         "rules": rules,
-        "config_sha256": compute_config_sha256(rules),
+        "config_sha256": compute_config_sha256(rules, auto_mode=auto_m, headless=hl_m, sandbox=sb),
         "errors": [],
-        "sandbox": raw.get("sandbox") if isinstance(raw.get("sandbox"), dict) else None,
-        "headless": raw.get("headless") is True,
-        "auto_mode": raw.get("auto_mode") is True,
+        "sandbox": sb,
+        "headless": hl_m,
+        "auto_mode": auto_m,
     }
 
 

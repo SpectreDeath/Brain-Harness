@@ -493,23 +493,26 @@ def prepare_full_function_edit(
 
 
 def is_patch_envelope_unlocked(ledger_rows: list[dict[str, Any]], endpoint_label: str) -> dict[str, Any]:
-    """Derive patch-envelope unlock strictly from ledger evidence (never hardcoded or self-declared)."""
+    """Derive patch-envelope unlock strictly from DISTINCT qualifying ledger runs (deduped by run_id)."""
     if not isinstance(endpoint_label, str) or not endpoint_label.strip():
         return {"unlocked": False, "reason": "endpoint_missing", "diff_passes": 0, "required": PATCH_UNLOCK_MIN_PASSES}
     lbl = endpoint_label.strip()
-    passes = 0
-    failures = 0
-    for r in ledger_rows:
+    pass_run_ids: set[str] = set()
+    fail_run_ids: set[str] = set()
+    for i, r in enumerate(ledger_rows):
         if not isinstance(r, dict):
             continue
         if (r.get("called_endpoint") or "").strip() != lbl:
             continue
         if (r.get("task_class") or "").strip().lower() != "diff-edit":
             continue
+        rid = (r.get("run_id") or "").strip() or f"__row_{i}"
         if (r.get("outcome") or "").strip().lower() == "completed" and (r.get("pass") or "").strip().lower() == "true":
-            passes += 1
+            pass_run_ids.add(rid)
         elif (r.get("pass") or "").strip().lower() == "false" or (r.get("refusal_code") or "").strip() == "patch_context_mismatch":
-            failures += 1
+            fail_run_ids.add(rid)
+    passes = len(pass_run_ids)
+    failures = len(fail_run_ids)
     unlocked = passes >= PATCH_UNLOCK_MIN_PASSES and failures == 0
     return {
         "unlocked": unlocked,

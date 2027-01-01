@@ -29,10 +29,32 @@ AGENT_DIRS: frozenset[str] = frozenset({".agents", "agents"})
 _BENIGN_DOC_SUFFIX_RE = re.compile(r"^[a-z0-9][a-z0-9._\-]*-(?:guide|docs|doc|reference|overview)\.md$", re.IGNORECASE)
 _SECRET_STEM_RE = re.compile(
     r"(?:credentials?|secrets?|tokens?|passwords?|passwd|api[\s._\-]?keys?|private[\s._\-]?keys?|"
-    r"id_(?:rsa|ed25519|ecdsa|dsa)|\.env(?:rc)?\b|\.netrc\b|"
+    r"id_(?:rsa|ed25519|ecdsa|dsa)|\.env(?:rc)?\b|\.netrc\b|\.npmrc\b|\.pypirc\b|"
+    r"service[\s._\-]?account|auth\.json\b|sessions?\b|cookies?\b|oauth|"
     r"\.(?:pem|key|p12|pfx|jks|keystore)(?:\.|$))",
     re.IGNORECASE,
 )
+
+
+def filter_secret_diff_hunks(diff_text: str) -> str:
+    """Strip diff hunk contents for any secret-named file, leaving name + exclusion notice."""
+    if not diff_text:
+        return ""
+    # Split on git diff file header boundaries while preserving headers.
+    chunks = re.split(r"(?m)(?=^diff --git )", diff_text)
+    out: list[str] = []
+    hdr_re = re.compile(r"^diff --git a/(.+?) b/(.+?)$", re.MULTILINE)
+    for chunk in chunks:
+        if not chunk:
+            continue
+        m = hdr_re.match(chunk)
+        if m:
+            p_a, p_b = m.group(1), m.group(2)
+            if is_secret_file_path(Path(p_a)) or is_secret_file_path(Path(p_b)):
+                out.append(f"diff --git a/{p_a} b/{p_b}\n[EXCLUDED: secret-named file ({p_b}); content omitted]\n")
+                continue
+        out.append(chunk)
+    return "".join(out)
 
 
 def is_permission_config_path(rel_or_abs: Path) -> bool:

@@ -122,6 +122,7 @@ def test_executor_dashboard_loopback_api_roundtrip(tmp_path: Path) -> None:
 
         code, started = _http_req(base + "/api/executor/start", method="POST", body={
             "task": "smoke check", "data_class": "general", "endpoint": "kilo-auto-free", "max_steps": 2,
+            "pre_approved_scope": {"tools": ["model_send"], "paths": []},
         })
         assert code == 200 and started["verdict"] == "complete"
         assert "sk-secretkey123456789" not in json.dumps(started)

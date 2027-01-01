@@ -70,6 +70,7 @@ def test_item01_multi_read_batch_evaluates_and_ledgers_every_call(tmp_path: Path
     cfg = tmp_path / "executor_permissions.json"
     cfg.write_text(json.dumps({
         "rules": [
+            {"decision": "allow", "tool": "model_send"},
             {"decision": "allow", "tool": "read_file_excerpt", "path_glob": "a.txt"},
             {"decision": "deny", "tool": "read_file_excerpt", "path_glob": "b.txt"},
         ]
@@ -94,8 +95,10 @@ def test_item02_ask_on_read_tool_pauses_and_headless_denies(tmp_path: Path) -> N
     (tmp_path / "note.txt").write_text("ASK_ME_CONTENT", encoding="utf-8")
     reply = {"model": "qwen3-coder-30b-a3b", "choices": [{"message": {"content": '{"tool":"read_file_excerpt","args":{"path":"note.txt"}}'}}]}
 
-    # Interactive, no config -> ask-all pauses read tool (never executes silently)
-    mgr, _ = _make_mgr(tmp_path, [reply], cfg_path=tmp_path / "nonexistent.json", headless=False)
+    # Interactive, with model_send allowed and no read rule -> ask pauses read tool (never executes silently)
+    cfg_send = tmp_path / "send_only.json"
+    cfg_send.write_text(json.dumps({"rules": [{"decision": "allow", "tool": "model_send"}]}), encoding="utf-8")
+    mgr, _ = _make_mgr(tmp_path, [reply], cfg_path=cfg_send, headless=False)
     run = mgr.start_run({"agent": "code", "task": "read note", "data_class": "general", "endpoint": "local-qwen-coder", "max_steps": 2})
     assert run["status"] == "paused_approval"
     assert "ASK_ME_CONTENT" not in json.dumps(run["steps"])
@@ -147,14 +150,14 @@ def test_item05_and_06_config_absent_to_present_and_agent_drift_void_approval(tm
     cfg = tmp_path / "executor_permissions.json"
     reply = {"model": "qwen3-coder-30b-a3b", "choices": [{"message": {"content": '{"tool":"read_file_excerpt","args":{"path":"note.txt"}}'}}]}
 
-    # Start run with config ABSENT (own absent digest marker)
+    # Start run with model_send allowed and read ask
+    cfg.write_text(json.dumps({"rules": [{"decision": "allow", "tool": "model_send"}]}), encoding="utf-8")
     mgr, _ = _make_mgr(tmp_path, [reply], cfg_path=cfg, headless=False)
     run = mgr.start_run({"agent": "code", "task": "read note", "data_class": "general", "endpoint": "local-qwen-coder"})
     assert run["status"] == "paused_approval"
-    assert run["config_sha256"] == pe.ABSENT_CONFIG_DIGEST
 
-    # Config appears between pause and approve -> approval VOID (config_changed_reask)
-    cfg.write_text(json.dumps({"rules": [{"decision": "allow", "tool": "read_file_excerpt"}]}), encoding="utf-8")
+    # Config changes between pause and approve -> approval VOID (config_changed_reask)
+    cfg.write_text(json.dumps({"rules": [{"decision": "allow", "tool": "model_send"}, {"decision": "allow", "tool": "read_file_excerpt"}]}), encoding="utf-8")
     step_id = run["pending_approval"]["step_id"]
     after = mgr.approve_step(run["run_id"], step_id, approve=True, reviewer="alice")
     assert after["verdict"] == "blocked"

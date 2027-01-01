@@ -44,7 +44,7 @@ from . import agents_registry as ar
 from . import edit_protocol as ep
 from . import permission_evaluator as pe
 from .io_guard import ComposeFailure, assert_confined_path
-from .path_guards import is_secret_file_path as _shared_is_secret_file_path
+from .path_guards import filter_secret_diff_hunks, is_secret_file_path as _shared_is_secret_file_path
 from . import model_chat as mc
 from . import model_registry as mr
 
@@ -517,7 +517,7 @@ def execute_declared_tool(
                 return {"ok": False, "outcome": "blocked", "refusal_code": perr or "invalid_path", "output": "", "mutated": False}
             sub.extend(["--", raw_path.strip()])
         ok, out, err = _run_git_readonly(root, sub)
-        return {"ok": ok, "outcome": "completed" if ok else "failed", "refusal_code": err, "output": out, "mutated": False}
+        return {"ok": ok, "outcome": "completed" if ok else "failed", "refusal_code": err, "output": filter_secret_diff_hunks(out), "mutated": False}
 
     return {"ok": False, "outcome": "blocked", "refusal_code": "unknown_tool", "output": "", "mutated": False}
 
@@ -526,7 +526,7 @@ def execute_declared_tool(
 
 
 def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
-    """Compute SHA-256 over declared suite test files AND imported local ``_compose/*.py`` helpers."""
+    """Compute SHA-256 over declared suite test files, conftest.py, and TRANSITIVE local ``_compose/*.py`` helpers."""
     targets = NAMED_TEST_SUITES.get(suite_name)
     if not targets:
         return ""
@@ -534,22 +534,34 @@ def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
     root = workspace_root.resolve()
     h.update(json.dumps(list(targets)).encode("utf-8"))
     entries: list[tuple[str, str, str]] = []
-    helper_mods: set[str] = set()
-    _imp_re = re.compile(r"from\s+_compose\s+import\s+([A-Za-z0-9_,\s]+)|from\s+_compose\.([A-Za-z0-9_]+)\s+import")
+    helper_queue: list[str] = []
+    seen_mods: set[str] = set()
+    _imp_re = re.compile(
+        r"from\s+_compose\s+import\s+([A-Za-z0-9_,\s]+)|from\s+_compose\.([A-Za-z0-9_]+)\s+import|from\s+\.([A-Za-z0-9_]+)\s+import|from\s+\.\s+import\s+([A-Za-z0-9_,\s]+)"
+    )
 
-    def _scan_py(fpath: Path) -> None:
+    def _enqueue_mod(mod: str) -> None:
+        m = mod.strip().split(" ")[0].strip()
+        if m and m not in seen_mods:
+            seen_mods.add(m)
+            helper_queue.append(m)
+
+    def _scan_py(fpath: Path, *, allow_relative: bool = False) -> None:
         try:
             txt = fpath.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return
         for m in _imp_re.finditer(txt):
             if m.group(2):
-                helper_mods.add(m.group(2))
+                _enqueue_mod(m.group(2))
             elif m.group(1):
                 for tok in m.group(1).split(","):
-                    mod = tok.strip().split(" ")[0].strip()
-                    if mod:
-                        helper_mods.add(mod)
+                    _enqueue_mod(tok)
+            elif allow_relative and m.group(3):
+                _enqueue_mod(m.group(3))
+            elif allow_relative and m.group(4):
+                for tok in m.group(4).split(","):
+                    _enqueue_mod(tok)
 
     for rel in targets:
         p = root / rel
@@ -559,6 +571,11 @@ def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
             entries.append((rel, "file", hashlib.sha256(p.read_bytes()).hexdigest()))
             if p.suffix.lower() == ".py":
                 _scan_py(p)
+            # Include sibling conftest.py if present.
+            conf = p.parent / "conftest.py"
+            if conf.is_file():
+                entries.append((conf.relative_to(root).as_posix(), "file", hashlib.sha256(conf.read_bytes()).hexdigest()))
+                _scan_py(conf)
         elif p.is_dir():
             for child in sorted(p.rglob("*")):
                 crel = child.relative_to(root).as_posix()
@@ -570,13 +587,21 @@ def compute_suite_tree_digest(workspace_root: Path, suite_name: str) -> str:
                         _scan_py(child)
         else:
             entries.append((rel, "missing", ""))
-    for mod in sorted(helper_mods):
+    # Root conftest.py if present.
+    root_conf = root / "conftest.py"
+    if root_conf.is_file():
+        entries.append(("conftest.py", "file", hashlib.sha256(root_conf.read_bytes()).hexdigest()))
+        _scan_py(root_conf)
+    # Transitive closure over _compose/*.py helpers (cycle-safe BFS).
+    while helper_queue:
+        mod = helper_queue.pop(0)
         hp = root / "_compose" / f"{mod}.py"
         hrel = f"_compose/{mod}.py"
         if hp.is_symlink():
             entries.append((hrel, "symlink", str(hp.readlink() if hasattr(hp, "readlink") else "")))
         elif hp.is_file():
             entries.append((hrel, "file", hashlib.sha256(hp.read_bytes()).hexdigest()))
+            _scan_py(hp, allow_relative=True)
     for row in sorted(set(entries)):
         h.update(json.dumps(row).encode("utf-8"))
     return h.hexdigest()
@@ -869,7 +894,8 @@ class ExecutorManager:
             raise ComposeFailure("selection", "pre_approved_scope must be an object", operation="executor_start")
         pre_tools_raw = raw_scope.get("tools", [])
         pre_paths_raw = raw_scope.get("paths", [])
-        if not isinstance(pre_tools_raw, list) or not all(isinstance(t, str) and t in DECLARED_TOOLS for t in pre_tools_raw):
+        pre_allowed_names = DECLARED_TOOLS | frozenset({"model_send"})
+        if not isinstance(pre_tools_raw, list) or not all(isinstance(t, str) and t in pre_allowed_names for t in pre_tools_raw):
             raise ComposeFailure("selection", "pre_approved_scope.tools must be declared tool names", operation="executor_start")
         if not isinstance(pre_paths_raw, list) or not all(isinstance(p, str) and p.strip() for p in pre_paths_raw):
             raise ComposeFailure("selection", "pre_approved_scope.paths must be relative path strings", operation="executor_start")
@@ -1041,6 +1067,47 @@ class ExecutorManager:
                 run["refusal_code"] = send_perm["reason_code"]
                 run["verdict"] = "blocked"
                 return self.get_run(run_id)
+            if send_perm["decision"] == "ask" and not run.pop("_approved_send_once", False):
+                prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+                step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                run["pending_approval"] = {
+                    "step_id": step_id,
+                    "tool": "model_send",
+                    "args": {"endpoint": run["endpoint"], "model_id": run["model_id"], "prompt_digest": prompt_digest},
+                    "raw_args": {"endpoint": run["endpoint"], "model_id": run["model_id"], "prompt_digest": prompt_digest, "_prompt": prompt},
+                    "pre_sha256": prompt_digest,
+                    "post_sha256": prompt_digest,
+                    "diff": "",
+                    "permission_decision": send_perm,
+                    "config_sha256": run.get("config_sha256"),
+                    "agent_definition_digest": run.get("agent_definition_digest"),
+                    "requested_at_utc": _utc_iso(self.clock()),
+                    "base_step": {
+                        "step_id": step_id,
+                        "step_n": step_n,
+                        "at_utc": _utc_iso(self.clock()),
+                        "requested_model": run["model_id"],
+                        "actual_model": None,
+                        "actual_model_source": "absent",
+                        "gateway_id": run["gateway_id"],
+                        "endpoint": run["endpoint"],
+                        "prompt_tokens": 0,
+                        "output_tokens": 0,
+                        "wall_clock_s": 0.0,
+                    },
+                }
+                run["steps"].append({
+                    **run["pending_approval"]["base_step"],
+                    "tool": "model_send",
+                    "args_summary": {"endpoint": run["endpoint"], "model_id": run["model_id"], "prompt_digest": prompt_digest[:12]},
+                    "outcome": "paused_approval",
+                    "refusal_code": "human_approval_required",
+                    "output_summary": f"awaiting human approve/reject for model_send ({send_perm['reason_code']})",
+                })
+                run["status"] = "paused_approval"
+                run["stop_reason"] = "human_approval_required"
+                run["verdict"] = "partial" if run["mutations_applied"] > 0 else "unknown"
+                return self.get_run(run_id)
             req_body = {
                 "request_id": f"{run_id}-s{step_n}-{uuid.uuid4().hex[:6]}",
                 "task_class": run["task_class"],
@@ -1175,7 +1242,7 @@ class ExecutorManager:
                             "post_sha256": None,
                             "diff": "",
                             "permission_decision": perm,
-                            "config_sha256": perm.get("config_sha256"),
+                            "config_sha256": run.get("config_sha256"),
                             "agent_definition_digest": run.get("agent_definition_digest"),
                             "requested_at_utc": _utc_iso(self.clock()),
                             "base_step": dict(base_step),
@@ -1454,6 +1521,21 @@ class ExecutorManager:
                         tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_tree_drifted_approval_void", "output": "suite input files changed after approval; re-ask required", "mutated": False}
                     else:
                         tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
+            elif tname == "model_send":
+                # Approve-once for model_send: verify endpoint + model_id + exact approved prompt digest!
+                approved_prompt = targs.get("_prompt") if isinstance(targs.get("_prompt"), str) else ""
+                cur_prompt_digest = hashlib.sha256(approved_prompt.encode("utf-8")).hexdigest()
+                if (
+                    targs.get("endpoint") != run["endpoint"]
+                    or targs.get("model_id") != run["model_id"]
+                    or targs.get("prompt_digest") != cur_prompt_digest
+                ):
+                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "send_approval_mismatch", "output": "approval does not match current send", "mutated": False}
+                else:
+                    run["_approved_send_once"] = True
+                    run["status"] = "running"
+                    run["stop_reason"] = None
+                    return self.step_run(run_id)
             else:
                 tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         with self._lock:
@@ -1494,7 +1576,7 @@ class ExecutorManager:
                 pa.pop("proposal", None)
                 snap["pending_approval"] = pa
         ok_diff, diff_text, _ = _run_git_readonly(self.workspace_root, ["diff"])
-        snap["git_diff"] = diff_text if ok_diff else ""
+        snap["git_diff"] = filter_secret_diff_hunks(diff_text) if ok_diff else ""
         snap["elapsed_s"] = round(time.monotonic() - run["started_monotonic"], 3)
         return snap
 
