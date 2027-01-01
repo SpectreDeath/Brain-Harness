@@ -212,6 +212,9 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
     gate_defined_in: list[str] = []
 
     process_egress_users: dict[str, list[str]] = {}
+    dynamic_import_unknown: list[str] = []
+    _OS_EGRESS_FUNCS = frozenset({"system", "popen", "execv", "execl", "execlp", "execvp", "execve", "spawnl", "spawnv"})
+    _RAW_TOPLEVEL = frozenset({"requests", "httpx", "socket"})
     for f in files:
         tree = _parse_module(f)
         if tree is None:
@@ -219,25 +222,78 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         stem = f.stem
         mod_a, sym_a = _build_alias_maps(tree)
 
-        # Raw transport imports (http.client, urllib.request, urllib, socket, requests, httpx)
-        # plus process-egress modules (subprocess, os.system / os.popen).
         raw_hits: set[str] = set()
         proc_hits: set[str] = set()
+        os_aliases: set[str] = set()
+        pty_aliases: set[str] = set()
+        importlib_aliases: set[str] = set()
+        from_os_egress: dict[str, str] = {}
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for a in node.names:
-                    if a.name in _RAW_TRANSPORT_MODULES:
+                    top = a.name.split(".")[0]
+                    if a.name in _RAW_TRANSPORT_MODULES or top in _RAW_TOPLEVEL:
                         raw_hits.add(a.name)
-                    elif a.name == "subprocess":
+                    elif a.name == "subprocess" or top == "subprocess":
                         proc_hits.add("subprocess")
+                    elif a.name == "os":
+                        os_aliases.add(a.asname or "os")
+                    elif a.name == "pty":
+                        pty_aliases.add(a.asname or "pty")
+                    elif a.name == "importlib":
+                        importlib_aliases.add(a.asname or "importlib")
             elif isinstance(node, ast.ImportFrom) and node.module:
-                if node.module in _RAW_TRANSPORT_MODULES or node.module.startswith(("urllib.request", "http.client")):
+                top = node.module.split(".")[0]
+                if node.module in _RAW_TRANSPORT_MODULES or node.module.startswith(("urllib.request", "http.client")) or top in _RAW_TOPLEVEL:
                     raw_hits.add(node.module)
-                elif node.module == "subprocess":
+                elif node.module == "subprocess" or top == "subprocess":
                     proc_hits.add("subprocess")
-            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-                if isinstance(node.func.value, ast.Name) and node.func.value.id == "os" and node.func.attr in ("system", "popen"):
-                    proc_hits.add(f"os.{node.func.attr}")
+                elif node.module == "os":
+                    for a in node.names:
+                        if a.name in _OS_EGRESS_FUNCS:
+                            local = a.asname or a.name
+                            from_os_egress[local] = f"os.{a.name}"
+                            proc_hits.add(f"os.{a.name}")
+                elif node.module == "pty":
+                    for a in node.names:
+                        if a.name == "spawn":
+                            proc_hits.add("pty.spawn")
+                elif node.module == "importlib":
+                    for a in node.names:
+                        if a.name == "import_module":
+                            importlib_aliases.add(a.asname or "import_module")
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn = node.func
+            if isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Name):
+                if fn.value.id in os_aliases and fn.attr in _OS_EGRESS_FUNCS:
+                    proc_hits.add(f"os.{fn.attr}")
+                elif fn.value.id in pty_aliases and fn.attr == "spawn":
+                    proc_hits.add("pty.spawn")
+                elif fn.value.id in importlib_aliases and fn.attr == "import_module" and node.args:
+                    arg0 = node.args[0]
+                    if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                        t = arg0.value.split(".")[0]
+                        if t == "subprocess":
+                            proc_hits.add("importlib:subprocess")
+                        elif t in _RAW_TOPLEVEL or arg0.value in _RAW_TRANSPORT_MODULES:
+                            raw_hits.add(f"importlib:{arg0.value}")
+                    else:
+                        dynamic_import_unknown.append(stem)
+            elif isinstance(fn, ast.Name):
+                if fn.id in from_os_egress:
+                    proc_hits.add(from_os_egress[fn.id])
+                elif fn.id == "__import__" and node.args:
+                    arg0 = node.args[0]
+                    if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                        t = arg0.value.split(".")[0]
+                        if t == "subprocess":
+                            proc_hits.add("__import__:subprocess")
+                        elif t in _RAW_TOPLEVEL or arg0.value in _RAW_TRANSPORT_MODULES:
+                            raw_hits.add(f"__import__:{arg0.value}")
+                    else:
+                        dynamic_import_unknown.append(stem)
         if raw_hits and stem != "model_http":
             raw_transport_users[stem] = sorted(raw_hits)
         if proc_hits:
@@ -284,7 +340,7 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         for caller in sorted(set(ungated_http_callers))
     }
     return {
-        "schema": "compose_core.send_surface_inventory/5",
+        "schema": "compose_core.send_surface_inventory/6",
         "derivation": "ast_call_site_and_method_audit",
         "scan_scope": "_compose/*.py_only",
         "unscanned_scope": ["harness-*", "scripts", "external_processes"],
@@ -292,6 +348,7 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         "raw_transport_bypasses": raw_bypasses,
         "process_egress_users": dict(sorted(process_egress_users.items())),
         "process_egress_callers": proc_callers,
+        "dynamic_import_unknown": sorted(set(dynamic_import_unknown)),
         "gated_post_callers": sorted(set(gated_post_callers)),
         "ungated_post_callers": sorted(set(ungated_post_callers)),
         "ungated_http_callers": sorted(set(ungated_http_callers)),

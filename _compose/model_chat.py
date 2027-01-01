@@ -918,8 +918,13 @@ class ModelChatService:
             if callable(rec_attempt_fn):
                 try:
                     rec_attempt_fn(attempt_row)
+                    run["attempt_ledger_status"] = "recorded"
                 except Exception:  # never mask transport error into silent success
                     attempt["ledger_write_failed"] = True
+                    run["attempt_ledger_status"] = "write_failed"
+            elif self.recorder is not None:
+                attempt["ledger_attempt_missing"] = True
+                run["attempt_ledger_status"] = "missing_record_attempt_method"
             last_code = code
             retryable = code in ("timeout", "transport_error", "connect_failed") or (res.status is not None and res.status >= 500 and res.error is None)
             if code == "ok" or not retryable:

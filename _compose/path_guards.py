@@ -139,58 +139,59 @@ _SECRET_EXACT_STEM_RE = re.compile(r"^key(?:\.[a-z0-9]+)*$", re.IGNORECASE)
 _CRED_TOKENS = frozenset({
     "password", "passwd", "pwd", "secret", "token", "apikey", "authorization", "auth",
     "cookie", "credentials", "credential", "privatekey", "signingkey", "encryptionkey",
-    "clientsecret", "csrftoken", "xsrftoken", "phpsessid", "jsessionid", "aspsessionid",
-    "sessid", "sessionid", "sid",
+    "clientsecret", "csrf", "xsrf", "bearer", "csrftoken", "xsrftoken",
+    "phpsessid", "jsessionid", "aspsessionid", "sessid", "sessionid", "sid",
 })
 _SESS_STEMS = frozenset({"sess", "session"})
-_CRED_REL_TOKENS = frozenset({"id", "key", "token", "secret", "cookie", "auth", "sid", "tok"})
+_CRED_REL_TOKENS = frozenset({"id", "key", "token", "secret", "cookie", "auth", "sid", "tok", "data", "csrf", "xsrf", "bearer"})
 _META_NON_CRED_TOKENS = frozenset({
-    "count", "counts", "state", "status", "duration", "name", "label", "type", "mode",
+    "count", "counts", "length", "len", "state", "status", "duration", "name", "label", "type", "mode",
     "timeout", "ttl", "index", "limit", "size", "total", "started", "ended", "created",
     "updated", "active", "info", "summary", "meta", "metadata", "version",
 })
 _SESS_SUFFIX_RE = re.compile(r"(?:^|[^a-z0-9])(?:php|j|asp\.?net_?)?sess(?:ion)?(?:_?id)?$", re.IGNORECASE)
+_CAMEL_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
 
 
 def is_credential_key_name(key: str) -> bool:
     """Single shared relation-based classifier for credential / session-identifier key names.
 
-    Matches normalized credential tokens and session-identifier relations in any separator,
-    case, or prefix/suffix form (e.g. ``x-api-key``, ``PHPSESSID``, ``connect.sid``,
-    ``sess_id``, bare ``session``, ``JSESSIONID``). Benign controls (``x-request-id``,
-    ``session_count``, ``session_state``, ``assistant``, ``president``) return ``False``.
+    Splits camelCase, separator, and case boundaries into relation tokens so
+    ``sessionToken``, ``authToken``, ``accessToken``, ``sessionData``, ``my_session_data``,
+    bare ``csrf``/``bearer``, ``PHPSESSID``, ``connect.sid``, ``sess_id``, and ``x-api-key``
+    all return ``True``. Benign metadata (``token_count``, ``secret_count``, ``password_length``,
+    ``x-request-id``, ``session_count``, ``session_state``, ``assistant``, ``president``)
+    returns ``False``.
     """
     if not isinstance(key, str) or not key.strip():
         return False
-    low = key.strip().lower()
+    spaced = _CAMEL_BOUNDARY_RE.sub(r"\1_\2", key.strip())
+    low = spaced.lower()
     tokens = [t for t in re.split(r"[^a-z0-9]+", low) if t]
     if not tokens:
         return False
-    # Exact single/joined credential tokens (e.g. connect.sid -> ["connect", "sid"], x-api-key -> api+key)
     tok_set = set(tokens)
+    # Benign metadata relations (token_count, secret_count, password_length, session_state, etc.)
+    # pass unchanged unless paired with a concrete secret-value relation (id/key/data/cookie/sid).
+    if (tok_set & _META_NON_CRED_TOKENS) and not (tok_set & {"id", "key", "data", "cookie", "sid", "tok"}):
+        return False
     if tok_set & _CRED_TOKENS:
-        # Preserve benign non-credential session metadata (session_count, session_state, etc.)
-        if (tok_set & _SESS_STEMS) and (tok_set & _META_NON_CRED_TOKENS) and not (tok_set & (_CRED_TOKENS - {"session"})):
-            return False
         return True
-    # Paired word relations: api+key, access+token, private+key, client+secret, set+cookie, auth+token, sess+id
     if ("api" in tok_set and "key" in tok_set) or ("private" in tok_set and "key" in tok_set) or ("signing" in tok_set and "key" in tok_set) or ("encryption" in tok_set and "key" in tok_set):
         return True
     if ("set" in tok_set and "cookie" in tok_set) or ("client" in tok_set and "secret" in tok_set):
         return True
-    if (tok_set & _SESS_STEMS):
+    if tok_set & _SESS_STEMS:
         if tok_set & _CRED_REL_TOKENS:
             return True
         if tok_set & _META_NON_CRED_TOKENS:
             return False
-        # Bare "session" or "sess" without benign metadata noun -> credential-bearing
         if len(tokens) == 1 or (tok_set <= (_SESS_STEMS | {"x", "http", "user", "app", "web", "login"})):
             return True
-    # Compound framework session-cookie names without separators (e.g. PHPSESSID, JSESSIONID, myapp_sessid)
     compact = "".join(tokens)
     if compact in _CRED_TOKENS or ("sessid" in compact) or ("sessionid" in compact):
         return True
-    if _SESS_SUFFIX_RE.search(low) and not (tok_set & _META_NON_CRED_TOKENS):
+    if _SESS_SUFFIX_RE.search(key.strip().lower()) and not (tok_set & _META_NON_CRED_TOKENS):
         return True
     return False
 

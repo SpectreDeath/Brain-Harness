@@ -64,7 +64,7 @@ def test_shared_credential_key_classifier_and_tail_redaction() -> None:
 
 def test_send_inventory_names_subprocess_egress_callers() -> None:
     inv = si.build_send_surface_inventory(REPO_ROOT)
-    assert inv["schema"] == "compose_core.send_surface_inventory/5"
+    assert inv["schema"] == "compose_core.send_surface_inventory/6"
     assert inv["all_egress_mechanisms_gated"] is False
     assert inv["process_egress_callers"], "expected subprocess callers inside _compose/"
     assert "subprocess" in inv["claim_scope"]
