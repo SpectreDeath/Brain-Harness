@@ -81,7 +81,10 @@ def test_named_test_suite_requires_approval_and_binds_suite_name(tmp_path: Path)
     svc = mc.ModelChatService(tmp_path, registry=reg, transport=_transport, gateway_runner=_gw, clock=lambda: NOW)
     called: list[tuple[str, ...]] = []
     mgr = el.ExecutorManager(tmp_path, svc, pytest_runner=lambda _r, t: (called.append(t), {"ok": True, "output": "passed"})[1], clock=lambda: NOW)
-    run = mgr.start_run({"task": "run suite", "data_class": "general", "endpoint": "local-qwen-coder"})
+    run = mgr.start_run({
+        "task": "run suite", "data_class": "general", "endpoint": "local-qwen-coder",
+        "pre_approved_scope": {"tools": ["model_send"], "paths": []},
+    })
     assert run["status"] == "paused_approval"
     assert called == []  # did NOT execute ungated
 

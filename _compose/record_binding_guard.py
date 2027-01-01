@@ -3205,6 +3205,7 @@ FAVOURABLE_SURFACE_REGISTRY: frozenset[str] = frozenset(
         "checkpointed_stream_ingest",
         "claim_citation_audit",
         "compression_fidelity",
+        "context_compaction",
         "degradation_mode",
         "derived_recompute",
         "describe_before_query",
