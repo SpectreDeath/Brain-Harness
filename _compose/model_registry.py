@@ -170,20 +170,38 @@ def is_free_model_id(model_id: Any) -> bool:
     )
 
 
-def is_model_allowed_on_endpoint(ep: dict[str, Any], model_id: Any) -> tuple[bool, str]:
-    """Enforce strict gateway-to-model binding so Kilo and OpenRouter routers cannot cross."""
+def is_model_allowed_on_endpoint(
+    ep: dict[str, Any],
+    model_id: Any,
+    *,
+    discovered_ids: set[str] | frozenset[str] | None = None,
+) -> tuple[bool, str]:
+    """Enforce strict gateway-to-model binding and free-lane roster admission.
+
+    On Kilo free lane: ``openrouter/free`` is refused (cross-gateway). Only ``kilo-auto/free``
+    (router alias) or an **exact** member of the fresh discovered ``isFree=true`` roster is
+    admitted. Unknown/undiscovered/empty rosters refuse (never default-allow).
+    """
     if not isinstance(model_id, str) or not model_id.strip():
+        return False, "invalid_model_id"
+    if model_id != model_id.strip():
         return False, "invalid_model_id"
     gw = gateway_identity(ep)
     if gw == "kilo":
         if model_id == "openrouter/free":
             return False, "model_gateway_mismatch"
+        if model_id == "kilo-auto/free":
+            return True, "ok"
+        if discovered_ids is None or model_id not in discovered_ids:
+            return False, "model_not_in_discovered_roster"
         return True, "ok"
     if gw == "openrouter":
         if model_id == "kilo-auto/free":
             return False, "model_gateway_mismatch"
         if not is_free_model_id(model_id):
             return False, "paid_model_on_free_endpoint"
+        if discovered_ids is not None and model_id != "openrouter/free" and model_id not in discovered_ids:
+            return False, "model_not_in_discovered_roster"
         return True, "ok"
     if ep.get("kind") == "external_free":
         if model_id == "kilo-auto/free":

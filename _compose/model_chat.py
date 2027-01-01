@@ -567,9 +567,15 @@ class ModelChatService:
         run["gateway_id"] = mr.gateway_identity(ep)
         model = override if (override is not None and chosen == picked) else ep["model_id"]
         if ep["kind"] == "external_free":
-            ok_m, m_err = mr.is_model_allowed_on_endpoint(ep, model)
+            disc_cur = self.store.models.get(ep["label"])
+            disc_ids: set[str] | None = None
+            if disc_cur is not None:
+                fetched_cur = mr.parse_utc(disc_cur.get("fetched_at_utc"))
+                if fetched_cur is not None and 0 <= (self.clock() - fetched_cur).total_seconds() <= reg["settings"]["models_cache_max_age_s"]:
+                    disc_ids = {m["id"] for m in disc_cur.get("models", []) if isinstance(m, dict) and isinstance(m.get("id"), str)}
+            ok_m, m_err = mr.is_model_allowed_on_endpoint(ep, model, discovered_ids=disc_ids)
             if not ok_m:
-                run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", m_err, "refusing to call a disallowed model id on this gateway"
+                run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", m_err, "refusing to call a disallowed or unverified model id on this gateway"
                 return self._finish(decl, run, reply=None, started=started, routing_view=self._routing_view(run, decision))
         run["requested_model"] = model
         run["called_endpoint"] = chosen

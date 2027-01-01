@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import threading
 from typing import Any
+import unicodedata
 
 from .io_guard import ComposeFailure, assert_confined_path
 
@@ -77,23 +78,29 @@ EXTENDED_COLUMNS: tuple[str, ...] = (
 ALL_COLUMNS: tuple[str, ...] = BASE_COLUMNS + EXTENDED_COLUMNS
 
 
-_FORMULA_LEADING_TRIGGERS = ("=", "+", "-", "@", "|", "%", "\t", "\r")
+_FORMULA_LEADING_TRIGGERS = ("=", "+", "-", "@", "|", "%", "\t", "\r", "\x0b", "\x0c")
 _FORMULA_STRIPPED_TRIGGERS = ("=", "+", "-", "@", "|", "%")
+_PREFIX_WS_CATS = frozenset({"Cc", "Cf", "Zs", "Zl", "Zp"})
 
 
 def sanitize_csv_cell(value: str) -> str:
     """Neutralize spreadsheet formula injection by prefixing ``'`` on write.
 
-    Leaves benign strings (including model IDs like ``qwen3-coder-30b-a3b-Q4_K_M`` and
-    ``google/gemma-4-31b-it:free``), non-negative numbers, and already-escaped values intact.
+    Scans past ALL leading whitespace, control, format, and invisible/lookalike-space
+    Unicode characters (e.g. VT, FF, NBSP, ZWSP, BOM, soft hyphen) before testing the
+    first meaningful character against formula triggers. Benign strings, model IDs, and
+    already-escaped values pass unchanged.
     """
     if not value or value.startswith("'"):
         return value
     if value[0] in _FORMULA_LEADING_TRIGGERS:
         return "'" + value
-    stripped = value.lstrip(" \t\r\n")
-    if stripped and stripped[0] in _FORMULA_STRIPPED_TRIGGERS:
-        return "'" + value
+    for ch in value:
+        if ch.isspace() or unicodedata.category(ch) in _PREFIX_WS_CATS:
+            continue
+        if ch in _FORMULA_STRIPPED_TRIGGERS:
+            return "'" + value
+        break
     return value
 
 

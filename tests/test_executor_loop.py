@@ -411,8 +411,16 @@ def test_secret_file_read_blocked_by_name(tmp_path: Path, bad_file: str) -> None
 
 
 def test_secret_file_benign_doc_guide_allowed(tmp_path: Path) -> None:
-    guide = tmp_path / "credentials-guide.md"
-    guide.write_text("# Credentials Guide\nUse env vars.\n", encoding="utf-8")
-    out = el.execute_declared_tool(tmp_path, "read_file_excerpt", {"path": "credentials-guide.md"})
-    assert out["ok"] is True
-    assert "Credentials Guide" in out["output"]
+    # Kilo #3 Item 0.5: secret-bearing stems NEVER exempt by -guide.md / -docs.md suffix
+    for bad_guide in ("credentials-guide.md", "id_rsa-guide.md", "my-secret-guide.md", "credentials.docs.md"):
+        p = tmp_path / bad_guide
+        p.write_text("# secret guide\n", encoding="utf-8")
+        out_bad = el.execute_declared_tool(tmp_path, "read_file_excerpt", {"path": bad_guide})
+        assert out_bad["ok"] is False and out_bad["refusal_code"] == "secret_file_blocked", bad_guide
+
+    # Clean doc names remain readable
+    for good_doc in ("setup-guide.md", "api-reference.md"):
+        g = tmp_path / good_doc
+        g.write_text("# Safe Guide\nUse env vars.\n", encoding="utf-8")
+        out = el.execute_declared_tool(tmp_path, "read_file_excerpt", {"path": good_doc})
+        assert out["ok"] is True and "Safe Guide" in out["output"]

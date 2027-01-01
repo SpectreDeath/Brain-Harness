@@ -37,6 +37,7 @@ import re
 from typing import Any
 
 from .io_guard import ComposeFailure, assert_confined_path
+from .path_guards import is_permission_config_path, is_secret_file_path
 
 SCHEMA = "compose_core.edit_protocol/1"
 VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
@@ -46,18 +47,6 @@ MAX_EDIT_FILE_BYTES = 2 * 1024 * 1024
 MAX_DIFF_CHARS = 24_000
 
 _UTF8_BOM = b"\xef\xbb\xbf"
-_SECRET_DIRS = frozenset({".ssh", ".aws", ".gnupg", ".git"})
-_BENIGN_DOC_GUIDE_RE = re.compile(r"^[a-z0-9._\-]+-(?:guide|docs|doc|reference)\.md$", re.IGNORECASE)
-_SECRET_BASENAME_RES = (
-    re.compile(r"credentials", re.IGNORECASE),
-    re.compile(r"secret", re.IGNORECASE),
-    re.compile(r"\.pem$", re.IGNORECASE),
-    re.compile(r"\.key$", re.IGNORECASE),
-    re.compile(r"^id_rsa", re.IGNORECASE),
-    re.compile(r"^\.env", re.IGNORECASE),
-    re.compile(r"\.env", re.IGNORECASE),
-    re.compile(r"^\.netrc$", re.IGNORECASE),
-)
 _SHELL_BYPASS_RX = re.compile(
     r"(?:[;&|<>`\r\n]|\$\(|\$\{|['\"]|(?:\s|^)(?:-C|--git-dir|--work-tree|--exec|--ext-diff|--output|-c)\b)",
     re.IGNORECASE,
@@ -75,16 +64,8 @@ def compute_seal(obj: dict[str, Any], *, field: str = "result_seal") -> str:
 
 
 def is_secret_or_git_write_path(rel_or_abs: Path) -> bool:
-    """Deny secret-named files and ``.git/`` anywhere in the tree (case-insensitive, trailing dots/spaces stripped)."""
-    norm_parts = [p.rstrip(" .").lower() for p in rel_or_abs.parts if p and p not in (".", "/", "\\")]
-    if any(p in _SECRET_DIRS for p in norm_parts):
-        return True
-    if not norm_parts:
-        return False
-    base = norm_parts[-1]
-    if _BENIGN_DOC_GUIDE_RE.match(base) and not base.startswith(".") and ".env" not in base:
-        return False
-    return any(rx.search(base) for rx in _SECRET_BASENAME_RES)
+    """Delegate to the single-source guard in ``path_guards`` (blocks secret files and ``.git/``)."""
+    return is_secret_file_path(rel_or_abs, block_git_dir=True)
 
 
 def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None, str | None]:
@@ -102,7 +83,9 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
     norm_parts = [part.rstrip(" .").lower() for part in p.parts]
     if ".git" in norm_parts:
         return None, "git_dir_write_blocked"
-    if is_secret_or_git_write_path(p):
+    if is_permission_config_path(p):
+        return None, "permission_config_write_blocked"
+    if is_secret_file_path(p, block_git_dir=True):
         return None, "secret_file_blocked"
     if _SHELL_BYPASS_RX.search(raw):
         return None, "shell_spelling_blocked"
@@ -118,7 +101,9 @@ def confine_edit_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None,
         resolved.relative_to(root)
     except ValueError:
         return None, "path_outside_repo_root"
-    if is_secret_or_git_write_path(resolved.relative_to(root)):
+    if is_permission_config_path(resolved.relative_to(root)):
+        return None, "permission_config_write_blocked"
+    if is_secret_file_path(resolved.relative_to(root), block_git_dir=True):
         return None, "secret_file_blocked"
     try:
         assert_confined_path(resolved, operation="edit_protocol")

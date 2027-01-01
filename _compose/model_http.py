@@ -23,6 +23,7 @@ DEFAULT_TIMEOUT_S = 30.0
 DEFAULT_MAX_BYTES = 4 * 1024 * 1024
 MAX_REDIRECTS = 2
 LOOPBACK_HOSTNAMES = frozenset({"localhost", "127.0.0.1", "::1"})
+_CGNAT_NETWORK = ipaddress.ip_network("100.64.0.0/10")
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,8 @@ def _ip_ok(ip_text: str, mode: str) -> bool:
         ip = ip.ipv4_mapped
     if mode == "loopback":
         return ip.is_loopback
+    if isinstance(ip, ipaddress.IPv4Address) and ip in _CGNAT_NETWORK:
+        return False
     return not (ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_multicast or ip.is_reserved or ip.is_unspecified)
 
 
@@ -102,6 +105,14 @@ def check_url_policy(url: str, policy: HostPolicy) -> tuple[str | None, str | No
             return None, "https_required"
         if host not in policy.allowed_hosts:
             return None, "host_not_allowlisted"
+        # Also block literal non-external IP hosts (incl. CGNAT 100.64.0.0/10) before DNS/connect.
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            pass
+        else:
+            if not _ip_ok(host, "external"):
+                return None, "resolved_address_not_permitted"
     else:
         return None, "unknown_policy_mode"
     return host, None
