@@ -562,25 +562,26 @@ class ModelChatService:
                 ledger = {"status": "failed", "reason": f"ledger_write_failed:{type(exc).__name__}"}
         run["ledger"] = ledger
         run["run_complete"] = ledger.get("status") == "recorded"
-        with self._lock:
-            bound_dc = decl["data_class"] if decl["data_class"] in DATA_CLASSES else "unknown"
-            bound_tc = decl["task_class"] if decl["task_class"] in VALID_TASK_CLASSES else "unknown"
-            self.messages.append({
-                "role": "user", "content": decl["prompt"], "run_id": run["run_id"], "at_utc": run["at_utc"],
-                "data_class": bound_dc, "task_class": bound_tc,
-            })
-            if reply is not None and (reply.get("content") or reply.get("tool_calls")):
+        if run["outcome"] != "paused_approval":
+            with self._lock:
+                bound_dc = decl["data_class"] if decl["data_class"] in DATA_CLASSES else "unknown"
+                bound_tc = decl["task_class"] if decl["task_class"] in VALID_TASK_CLASSES else "unknown"
                 self.messages.append({
-                    "role": "assistant", "content": reply.get("content") or "", "run_id": run["run_id"], "at_utc": run["at_utc"],
-                    "endpoint": run["called_endpoint"], "model": run["actual_model"],
+                    "role": "user", "content": decl["prompt"], "run_id": run["run_id"], "at_utc": run["at_utc"],
                     "data_class": bound_dc, "task_class": bound_tc,
                 })
-            elif run["outcome"] != "completed":
-                self.messages.append({
-                    "role": "system", "content": f"[{run['outcome']}: {run['refusal_code'] or run['outcome']}] {run['refusal_detail']}".strip(),
-                    "run_id": run["run_id"], "at_utc": run["at_utc"],
-                    "data_class": bound_dc, "task_class": bound_tc,
-                })
+                if reply is not None and (reply.get("content") or reply.get("tool_calls")):
+                    self.messages.append({
+                        "role": "assistant", "content": reply.get("content") or "", "run_id": run["run_id"], "at_utc": run["at_utc"],
+                        "endpoint": run["called_endpoint"], "model": run["actual_model"],
+                        "data_class": bound_dc, "task_class": bound_tc,
+                    })
+                elif run["outcome"] != "completed":
+                    self.messages.append({
+                        "role": "system", "content": f"[{run['outcome']}: {run['refusal_code'] or run['outcome']}] {run['refusal_detail']}".strip(),
+                        "run_id": run["run_id"], "at_utc": run["at_utc"],
+                        "data_class": bound_dc, "task_class": bound_tc,
+                    })
         return {"status": "ok", "run": run, "reply": reply, "routing": routing_view or self._routing_view(run)}
 
     @staticmethod
