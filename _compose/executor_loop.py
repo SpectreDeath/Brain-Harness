@@ -41,16 +41,19 @@ from typing import Any, Callable
 import uuid
 
 from . import edit_protocol as ep
+from . import permission_evaluator as pe
 from .io_guard import ComposeFailure, assert_confined_path
+from .path_guards import is_secret_file_path as _shared_is_secret_file_path
 from . import model_chat as mc
 from . import model_registry as mr
 
 SCHEMA = "compose_core.executor_loop/1"
 VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
 READ_ONLY_TOOLS = frozenset({"read_file_excerpt", "git_status_readonly", "git_diff_readonly"})
-MUTATING_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope", "run_named_test_suite"})
+EDIT_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope"})
+MUTATING_TOOLS = EDIT_TOOLS | frozenset({"run_named_test_suite"})
 DECLARED_TOOLS = READ_ONLY_TOOLS | MUTATING_TOOLS
-APPROVAL_REQUIRED_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope"})
+APPROVAL_REQUIRED_TOOLS = MUTATING_TOOLS
 
 # Closed-set named test suites ONLY (no arbitrary commands or arguments).
 NAMED_TEST_SUITES: dict[str, tuple[str, ...]] = {
@@ -165,35 +168,9 @@ def check_verdict_polarity(raw_status: Any) -> str:
     return "unknown"
 
 
-_SECRET_DIRS = frozenset({".ssh", ".aws", ".gnupg"})
-_BENIGN_DOC_GUIDE_RE = re.compile(r"^[a-z0-9._\-]+-(?:guide|docs|doc|reference)\.md$", re.IGNORECASE)
-_SECRET_BASENAME_RES = (
-    re.compile(r"credentials", re.IGNORECASE),
-    re.compile(r"secret", re.IGNORECASE),
-    re.compile(r"\.pem$", re.IGNORECASE),
-    re.compile(r"\.key$", re.IGNORECASE),
-    re.compile(r"^id_rsa", re.IGNORECASE),
-    re.compile(r"^\.env", re.IGNORECASE),
-    re.compile(r"\.env", re.IGNORECASE),
-    re.compile(r"^\.netrc$", re.IGNORECASE),
-)
-
-
 def is_secret_file_path(rel_or_abs: Path) -> bool:
-    """Deny secret-named files anywhere in the tree (basename, case-insensitive, trailing dots/spaces stripped).
-
-    Explicit benign control rule: strictly ``*-guide.md``, ``*-docs.md``, ``*-doc.md``,
-    ``*-reference.md`` outside secret directories (``.ssh``, ``.aws``, ``.gnupg``) are allowed.
-    """
-    norm_parts = [p.rstrip(" .").lower() for p in rel_or_abs.parts if p and p not in (".", "/", "\\")]
-    if any(p in _SECRET_DIRS for p in norm_parts):
-        return True
-    if not norm_parts:
-        return False
-    base = norm_parts[-1]
-    if _BENIGN_DOC_GUIDE_RE.match(base) and not base.startswith(".") and ".env" not in base:
-        return False
-    return any(rx.search(base) for rx in _SECRET_BASENAME_RES)
+    """Delegate to the single-source guard in ``path_guards`` (eliminates duplication with edit_protocol)."""
+    return _shared_is_secret_file_path(rel_or_abs, block_git_dir=True)
 
 
 def _confine_repo_path(workspace_root: Path, rel_path: Any) -> tuple[Path | None, str | None]:
@@ -469,7 +446,7 @@ def execute_declared_tool(
             "mutated": False,
         }
 
-    if tool in APPROVAL_REQUIRED_TOOLS:
+    if tool in EDIT_TOOLS:
         # All mutating edits route through the single edit_protocol module (never direct write).
         prop = _prepare_edit_tool(root, tool, args, ledger_rows=ledger_rows, endpoint_label=endpoint_label)
         if not prop.get("ok"):
@@ -1004,27 +981,76 @@ class ExecutorManager:
                 tname = c.get("tool")
                 targs = c.get("args")
                 if tname in APPROVAL_REQUIRED_TOOLS and isinstance(targs, dict) and not _is_pre_approved(run, tname, targs):
-                    # Prepare hash-bound proposal FIRST via edit_protocol (touches zero bytes on disk).
-                    prop = _prepare_edit_tool(self.workspace_root, tname, targs, endpoint_label=run["endpoint"])
-                    if not prop.get("ok"):
-                        doom = self._record_tool_step(run, base_step, c, _edit_result_to_tool_out(prop))
+                    # Route every gated action through the single permission_evaluator first.
+                    perm = pe.evaluate_permission(
+                        tool=tname,
+                        path=targs.get("path") if isinstance(targs.get("path"), str) else None,
+                        command=targs.get("suite") if tname == "run_named_test_suite" and isinstance(targs.get("suite"), str) else None,
+                        endpoint=run["endpoint"],
+                        data_class=run["data_class"],
+                    )
+                    if perm["decision"] == "deny":
+                        doom = self._record_tool_step(
+                            run,
+                            base_step,
+                            c,
+                            {"ok": False, "outcome": "blocked", "refusal_code": perm["reason_code"], "output": perm["reason_code"], "mutated": False},
+                        )
                         if doom:
                             return self.get_run(run_id)
                         continue
-                    step_id = f"{run_id}-s{len(run['steps']) + 1}"
-                    run["pending_approval"] = {
-                        "step_id": step_id,
-                        "tool": tname,
-                        "args": _redact_obj(targs),
-                        "raw_args": targs,
-                        "proposal": prop,
-                        "pre_sha256": prop.get("pre_sha256"),
-                        "post_sha256": prop.get("post_sha256"),
-                        "diff": redact_secrets(prop.get("diff") or "")[:MAX_DIFF_CHARS],
-                        "result_seal": prop.get("result_seal"),
-                        "requested_at_utc": _utc_iso(self.clock()),
-                        "base_step": dict(base_step),
-                    }
+                    if tname in EDIT_TOOLS:
+                        # Prepare hash-bound proposal FIRST via edit_protocol (touches zero bytes on disk).
+                        prop = _prepare_edit_tool(self.workspace_root, tname, targs, endpoint_label=run["endpoint"])
+                        if not prop.get("ok"):
+                            doom = self._record_tool_step(run, base_step, c, _edit_result_to_tool_out(prop))
+                            if doom:
+                                return self.get_run(run_id)
+                            continue
+                        step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                        run["pending_approval"] = {
+                            "step_id": step_id,
+                            "tool": tname,
+                            "args": _redact_obj(targs),
+                            "raw_args": targs,
+                            "proposal": prop,
+                            "pre_sha256": prop.get("pre_sha256"),
+                            "post_sha256": prop.get("post_sha256"),
+                            "diff": redact_secrets(prop.get("diff") or "")[:MAX_DIFF_CHARS],
+                            "result_seal": prop.get("result_seal"),
+                            "permission_decision": perm,
+                            "requested_at_utc": _utc_iso(self.clock()),
+                            "base_step": dict(base_step),
+                        }
+                    else:
+                        # Named test suite approval binds suite name + target definition digest.
+                        suite_name = str(targs.get("suite") or "").strip()
+                        if suite_name not in NAMED_TEST_SUITES:
+                            doom = self._record_tool_step(
+                                run,
+                                base_step,
+                                c,
+                                {"ok": False, "outcome": "blocked", "refusal_code": "unknown_test_suite", "output": "", "mutated": False},
+                            )
+                            if doom:
+                                return self.get_run(run_id)
+                            continue
+                        suite_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
+                        step_id = f"{run_id}-s{len(run['steps']) + 1}"
+                        run["pending_approval"] = {
+                            "step_id": step_id,
+                            "tool": tname,
+                            "args": _redact_obj(targs),
+                            "raw_args": targs,
+                            "suite_name": suite_name,
+                            "suite_digest": suite_digest,
+                            "pre_sha256": suite_digest,
+                            "post_sha256": suite_digest,
+                            "diff": "",
+                            "permission_decision": perm,
+                            "requested_at_utc": _utc_iso(self.clock()),
+                            "base_step": dict(base_step),
+                        }
                     run["steps"].append({
                         **base_step,
                         "step_id": step_id,
@@ -1032,9 +1058,9 @@ class ExecutorManager:
                         "args_summary": _redact_obj(targs),
                         "outcome": "paused_approval",
                         "refusal_code": "human_approval_required",
-                        "pre_sha256": prop.get("pre_sha256"),
-                        "post_sha256": prop.get("post_sha256"),
-                        "output_summary": f"awaiting human approve/reject ({str(prop.get('pre_sha256') or '')[:12]} -> {str(prop.get('post_sha256') or '')[:12]})",
+                        "pre_sha256": run["pending_approval"].get("pre_sha256"),
+                        "post_sha256": run["pending_approval"].get("post_sha256"),
+                        "output_summary": f"awaiting human approve/reject ({tname})",
                     })
                     run["status"] = "paused_approval"
                     run["stop_reason"] = "human_approval_required"
@@ -1130,6 +1156,18 @@ class ExecutorManager:
                 expected_post_sha256=expected_post_sha256 or pend.get("post_sha256"),
             )
             tr = _edit_result_to_tool_out(applied)
+        elif tname == "run_named_test_suite":
+            suite_name = str(targs.get("suite") or "").strip()
+            expected_suite = pend.get("suite_name")
+            expected_digest = pend.get("suite_digest")
+            if suite_name != expected_suite or suite_name not in NAMED_TEST_SUITES:
+                tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_approval_mismatch", "output": "approval bound to a different suite", "mutated": False}
+            else:
+                cur_digest = hashlib.sha256(json.dumps(list(NAMED_TEST_SUITES[suite_name])).encode("utf-8")).hexdigest()
+                if cur_digest != expected_digest:
+                    tr = {"ok": False, "outcome": "blocked", "refusal_code": "suite_definition_drifted", "output": "suite definition changed after approval", "mutated": False}
+                else:
+                    tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         else:
             tr = execute_declared_tool(self.workspace_root, tname, targs, pytest_runner=self.pytest_runner)
         with self._lock:

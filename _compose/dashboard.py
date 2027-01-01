@@ -39,6 +39,7 @@ from .dashboard_service import (
 from .io_guard import ComposeFailure
 from .edit_protocol import edit_protocol_fixture
 from .executor_loop import ExecutorManager, verdict_fixture as executor_verdict_fixture
+from .permission_evaluator import permission_evaluator_fixture
 from .model_chat import ModelChatService
 from .model_ledger import ModelChatLedger
 from .runtime_settings import SettingsRegistry
@@ -180,6 +181,7 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
         "/api/executor/run": lambda h: h._exec_get_run(),
         "/api/executor/fixture": lambda _h: executor_verdict_fixture(),
         "/api/executor/edit-fixture": lambda _h: edit_protocol_fixture(),
+        "/api/executor/permission-fixture": lambda _h: permission_evaluator_fixture(),
     }
 
     _POST_ROUTES: dict[str, Callable[[DashboardRequestHandler, dict[str, Any]], Any]] = {

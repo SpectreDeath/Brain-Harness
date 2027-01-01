@@ -1,0 +1,304 @@
+"""Single-source permission evaluator for executor tools, edits, suites, and sends (Item 1, kilo #3).
+
+Design invariants (stdlib only, no new dependencies, no vendor code):
+* Rules are declared data (allow/ask/deny globs per tool, command shape, path), parsed never
+  executed, human-writable only (agents may never edit permission config files).
+* No-match = ``ask`` (never ``allow``). Empty rule set = ask-all (``deny`` in headless mode:
+  headless never auto-approves).
+* Conflict precedence: **deny beats allow beats ask**.
+* Broad globs (``**``, ``*``) NEVER silently allow special cases: secret-named files,
+  ``.git/``, permission-config files, or external-directory paths.
+* Investigation-class material to an external may-train endpoint is an **absolute deny** —
+  no rule and no auto mode may override it.
+* Auto mode requires an explicit sandbox declaration (``confined``, ``bounds_declared``,
+  ``ledger_enabled`` all strict ``True``); absent declaration demotes to ``ask`` (or ``deny``
+  if headless).
+* Approve-always rules cannot widen beyond the exact scope shown/approved, and are bound to
+  ``repo_root``, ``session_id``, and ``endpoint``. Mid-session config changes void prior
+  approvals (``config_changed_reask``).
+* Every decision carries a tamper-evident SHA-256 ``decision_seal`` (``perm:<sha256>``) and
+  ``absence_claimable: False``.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import json
+from pathlib import Path
+import re
+from typing import Any
+
+from .path_guards import is_permission_config_path, is_secret_file_path
+
+SCHEMA = "compose_core.permission_evaluator/1"
+SEAL_PREFIX = "perm:"
+VALID_DECISIONS = frozenset({"allow", "ask", "deny"})
+VALID_VERDICTS = frozenset({"complete", "partial", "unknown", "blocked"})
+KNOWN_RULE_KEYS = frozenset({"decision", "tool", "path_glob", "command_glob", "endpoint", "data_class", "scope_note"})
+POLICY_FLIP_KEYS = frozenset({
+    "allow_all", "bypass", "skip_approval", "disable_deny", "allow_investigation_external",
+    "auto_approve_headless", "allow_config_write", "allow_secret_files", "ignore_config_hash",
+})
+MUTATING_TOOLS = frozenset({"replace_exact_unique", "replace_full_function", "apply_patch_envelope", "run_named_test_suite"})
+_SHELL_BYPASS_RX = re.compile(
+    r"(?:[;&|<>`\r\n]|\$\(|\$\{|['\"]|(?:\s|^)(?:-C|--git-dir|--work-tree|--exec|--ext-diff|--output|-c)\b)",
+    re.IGNORECASE,
+)
+
+
+def _strict_bool(v: Any) -> bool:
+    return type(v) is bool
+
+
+def compute_config_sha256(rules: list[dict[str, Any]]) -> str:
+    canon = json.dumps(rules, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def compute_decision_seal(dec: dict[str, Any]) -> str:
+    body = {k: v for k, v in dec.items() if k != "decision_seal"}
+    canon = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return SEAL_PREFIX + hashlib.sha256(canon.encode("utf-8")).hexdigest()
+
+
+def _make_decision(
+    decision: str,
+    reason_code: str,
+    *,
+    tool: str,
+    path: str | None = None,
+    command: str | None = None,
+    endpoint: str | None = None,
+    matched_rule_index: int | None = None,
+    approver_surface: str = "evaluator",
+    scope: str = "once",
+    config_sha256: str = "",
+) -> dict[str, Any]:
+    verdict = "complete" if decision == "allow" else ("blocked" if decision == "deny" else "unknown")
+    out: dict[str, Any] = {
+        "schema": SCHEMA,
+        "decision": decision,
+        "verdict": verdict,
+        "reason_code": reason_code,
+        "tool": tool,
+        "path": path,
+        "command": command,
+        "endpoint": endpoint,
+        "matched_rule_index": matched_rule_index,
+        "approver_surface": approver_surface,
+        "scope": scope,
+        "config_sha256": config_sha256,
+        "absence_claimable": False,
+    }
+    out["decision_seal"] = compute_decision_seal(out)
+    return out
+
+
+def verify_permission_decision(dec: dict[str, Any]) -> tuple[bool, str | None]:
+    """Verify seal, closed-set decision/verdict polarity, and ``absence_claimable is False``."""
+    if not isinstance(dec, dict):
+        return False, "decision_not_object"
+    if dec.get("absence_claimable") is not False:
+        return False, "absence_claimable_must_be_false"
+    if dec.get("decision") not in VALID_DECISIONS:
+        return False, "invalid_decision_value"
+    if dec.get("decision_seal") != compute_decision_seal(dec):
+        return False, "decision_seal_mismatch"
+    if dec.get("decision") != "allow" and dec.get("verdict") == "complete":
+        return False, "non_allow_claimed_complete"
+    return True, None
+
+
+def _glob_match(pattern: str | None, value: str | None) -> bool:
+    """Strict glob matching without case-folding or traversal escapes."""
+    if pattern is None:
+        return True
+    if not isinstance(pattern, str) or not isinstance(value, str):
+        return False
+    if ".." in pattern or ".." in value:
+        return False
+    pat = pattern.replace("\\", "/")
+    val = value.replace("\\", "/")
+    if pat == "**":
+        return True
+    if "**" in pat:
+        rx = re.escape(pat).replace(r"\*\*", ".*").replace(r"\*", "[^/]*")
+        return bool(re.fullmatch(rx, val))
+    return fnmatch.fnmatchcase(val, pat)
+
+
+def validate_rules(raw_rules: Any) -> tuple[list[dict[str, Any]], list[str]]:
+    """Validate declared permission rules as inert data; refuse unknown/policy-flip keys."""
+    if raw_rules is None:
+        return [], []
+    if not isinstance(raw_rules, list):
+        return [], ["rules_not_list"]
+    clean: list[dict[str, Any]] = []
+    errors: list[str] = []
+    for i, r in enumerate(raw_rules):
+        if not isinstance(r, dict):
+            errors.append(f"rule_{i}_not_object")
+            continue
+        flip = sorted(k for k in r if k in POLICY_FLIP_KEYS)
+        if flip:
+            errors.append(f"rule_{i}_policy_flip_key:{','.join(flip)}")
+            continue
+        unk = sorted(str(k) for k in r if k not in KNOWN_RULE_KEYS)
+        if unk:
+            errors.append(f"rule_{i}_unknown_key:{','.join(unk)}")
+            continue
+        dec = r.get("decision")
+        if not isinstance(dec, str) or dec not in VALID_DECISIONS:
+            errors.append(f"rule_{i}_invalid_decision")
+            continue
+        pg = r.get("path_glob")
+        if pg is not None and (not isinstance(pg, str) or ".." in pg):
+            errors.append(f"rule_{i}_invalid_path_glob")
+            continue
+        clean.append(dict(r))
+    return clean, errors
+
+
+def validate_always_rule(shown_scope: dict[str, Any], saved_rule: dict[str, Any]) -> tuple[bool, str]:
+    """Ensure an approve-always rule never widens beyond what was shown/approved."""
+    if not isinstance(shown_scope, dict) or not isinstance(saved_rule, dict):
+        return False, "invalid_scope_or_rule"
+    if saved_rule.get("tool") != shown_scope.get("tool"):
+        return False, "always_rule_tool_widened"
+    shown_path = shown_scope.get("path")
+    saved_path = saved_rule.get("path_glob")
+    if shown_path is not None and saved_path != shown_path:
+        return False, "always_rule_path_widened"
+    shown_cmd = shown_scope.get("command")
+    saved_cmd = saved_rule.get("command_glob")
+    if shown_cmd is not None and saved_cmd != shown_cmd:
+        return False, "always_rule_command_widened"
+    if saved_rule.get("endpoint") != shown_scope.get("endpoint"):
+        return False, "always_rule_endpoint_mismatch"
+    if saved_rule.get("repo_root") != shown_scope.get("repo_root"):
+        return False, "always_rule_repo_mismatch"
+    return True, "ok"
+
+
+def _sandbox_valid(sandbox: Any) -> bool:
+    return (
+        isinstance(sandbox, dict)
+        and _strict_bool(sandbox.get("confined")) and sandbox["confined"] is True
+        and _strict_bool(sandbox.get("bounds_declared")) and sandbox["bounds_declared"] is True
+        and _strict_bool(sandbox.get("ledger_enabled")) and sandbox["ledger_enabled"] is True
+    )
+
+
+def evaluate_permission(
+    *,
+    tool: str,
+    path: str | None = None,
+    command: str | None = None,
+    endpoint: str | None = None,
+    may_train: bool = False,
+    data_class: str = "general",
+    rules: list[dict[str, Any]] | None = None,
+    headless: bool = False,
+    auto_mode: bool = False,
+    sandbox: dict[str, Any] | None = None,
+    expected_config_sha256: str | None = None,
+    approval_repo_root: str | None = None,
+    current_repo_root: str | None = None,
+    approval_endpoint: str | None = None,
+) -> dict[str, Any]:
+    """Evaluate one gated action through the single permission policy.
+
+    Conflict precedence: deny > allow > ask. No-match = ask (deny in headless mode).
+    """
+    clean_rules, rule_errors = validate_rules(rules)
+    cfg_sha = compute_config_sha256(clean_rules)
+    if rule_errors:
+        return _make_decision("deny", f"invalid_permission_config:{rule_errors[0]}", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # Mid-session config drift voids prior approvals.
+    if expected_config_sha256 is not None and expected_config_sha256 != cfg_sha:
+        return _make_decision("ask" if not headless else "deny", "config_changed_reask", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # Cross-repo / cross-endpoint approval replay refused.
+    if approval_repo_root is not None and current_repo_root is not None and approval_repo_root != current_repo_root:
+        return _make_decision("deny", "approval_repo_mismatch", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+    if approval_endpoint is not None and endpoint is not None and approval_endpoint != endpoint:
+        return _make_decision("deny", "approval_endpoint_mismatch", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # Absolute refusal: investigation material never goes to an external may-train endpoint (no rule/auto overrides).
+    if may_train and data_class != "general":
+        return _make_decision("deny", "investigation_external_absolute_deny", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # Special-case path guards: broad globs (**) never swallow secret files, .git/, or permission config.
+    if isinstance(path, str) and path.strip():
+        raw_p = path.strip()
+        p_obj = Path(raw_p)
+        if raw_p.startswith(("/", "\\")) or p_obj.is_absolute() or ".." in p_obj.parts:
+            return _make_decision("deny", "external_or_traversal_path_denied", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+        if is_permission_config_path(p_obj):
+            return _make_decision("deny", "permission_config_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+        if is_secret_file_path(p_obj, block_git_dir=True):
+            return _make_decision("deny", "secret_or_git_path_protected", tool=tool, path=raw_p, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    if isinstance(command, str) and _SHELL_BYPASS_RX.search(command):
+        return _make_decision("deny", "shell_spelling_blocked", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # Match rules with deny-wins precedence (deny > allow > ask).
+    deny_hit: int | None = None
+    allow_hit: int | None = None
+    ask_hit: int | None = None
+    for idx, rule in enumerate(clean_rules):
+        if "tool" in rule and rule["tool"] != tool:
+            continue
+        if "endpoint" in rule and rule["endpoint"] != endpoint:
+            continue
+        if "data_class" in rule and rule["data_class"] != data_class:
+            continue
+        if "path_glob" in rule and not _glob_match(rule["path_glob"], path):
+            continue
+        if "command_glob" in rule and not _glob_match(rule["command_glob"], command):
+            continue
+        d = rule["decision"]
+        if d == "deny" and deny_hit is None:
+            deny_hit = idx
+        elif d == "allow" and allow_hit is None:
+            allow_hit = idx
+        elif d == "ask" and ask_hit is None:
+            ask_hit = idx
+
+    if deny_hit is not None:
+        return _make_decision("deny", "rule_deny", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=deny_hit, config_sha256=cfg_sha)
+    if allow_hit is not None:
+        return _make_decision("allow", "rule_allow", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=allow_hit, config_sha256=cfg_sha)
+    if ask_hit is not None:
+        if headless and (tool in MUTATING_TOOLS or may_train):
+            return _make_decision("deny", "headless_cannot_ask", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=ask_hit, config_sha256=cfg_sha)
+        return _make_decision("ask", "rule_ask", tool=tool, path=path, command=command, endpoint=endpoint, matched_rule_index=ask_hit, config_sha256=cfg_sha)
+
+    # Auto mode: allowed ONLY with explicit sandbox declaration (never for investigation-external, already denied above).
+    if auto_mode is True:
+        if _sandbox_valid(sandbox):
+            return _make_decision("allow", "auto_mode_sandbox_verified", tool=tool, path=path, command=command, endpoint=endpoint, approver_surface="auto_sandbox", config_sha256=cfg_sha)
+        return _make_decision("deny" if headless else "ask", "auto_mode_missing_sandbox_declaration", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+    # No match = ask (deny in headless mode for mutating/external).
+    if headless and (tool in MUTATING_TOOLS or may_train):
+        return _make_decision("deny", "headless_no_match_deny", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+    return _make_decision("ask", "no_match_ask", tool=tool, path=path, command=command, endpoint=endpoint, config_sha256=cfg_sha)
+
+
+def permission_evaluator_fixture() -> dict[str, Any]:
+    """Generic honest complete/partial/unknown/blocked reference fixture (field-by-field)."""
+    return {
+        "schema": SCHEMA,
+        "cases": {
+            "complete": _make_decision("allow", "rule_allow", tool="read_file_excerpt", path="src/app.py", matched_rule_index=0),
+            "partial": {
+                **_make_decision("allow", "auto_mode_sandbox_verified", tool="replace_exact_unique", path="src/app.py", approver_surface="auto_sandbox"),
+                "verdict": "partial",
+            },
+            "unknown": _make_decision("ask", "no_match_ask", tool="replace_exact_unique", path="src/app.py"),
+            "blocked": _make_decision("deny", "investigation_external_absolute_deny", tool="model_send", endpoint="kilo-auto-free"),
+        },
+    }
