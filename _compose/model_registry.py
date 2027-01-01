@@ -569,13 +569,22 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         return []
     # For Kilo, detect duplicate rows disagreeing on strict isFree=True and exclude them (fail closed).
+    # Also derive declared catalog ``aliases`` (never suffix guessing); colliding aliases are excluded.
     kilo_conflicts: set[str] = set()
+    alias_owners: dict[str, set[str]] = {}
     if gateway == "kilo":
         kilo_flags: dict[str, set[bool]] = {}
         for m in payload["data"]:
             if isinstance(m, dict) and isinstance(m.get("id"), str) and _MODEL_ID_RX.match(m["id"]):
-                kilo_flags.setdefault(m["id"], set()).add(m.get("isFree") is True)
+                mid = m["id"]
+                kilo_flags.setdefault(mid, set()).add(m.get("isFree") is True)
+                aliases = m.get("aliases")
+                if isinstance(aliases, list):
+                    for al in aliases:
+                        if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid:
+                            alias_owners.setdefault(al, set()).add(mid)
         kilo_conflicts = {mid for mid, vals in kilo_flags.items() if len(vals) > 1}
+    colliding_aliases = {al for al, owners in alias_owners.items() if len(owners) > 1}
     out: list[dict[str, Any]] = []
     seen: set[str] = set()
     for m in payload["data"]:
@@ -604,13 +613,22 @@ def filter_free_models(payload: Any, *, gateway: str = "openrouter") -> list[dic
             is_free_flag = m.get("isFree") if isinstance(m.get("isFree"), bool) else None
         seen.add(mid)
         ctx = m.get("context_length")
-        out.append({
+        entry: dict[str, Any] = {
             "id": mid,
             "context_length": ctx if is_strict_int(ctx) and ctx > 0 else None,
             "free_by_suffix": mid.endswith(":free"),
             "is_free_flag": is_free_flag,
             "may_train": True,
-        })
+        }
+        if gateway == "kilo" and isinstance(m.get("aliases"), list):
+            safe_aliases = sorted(
+                al
+                for al in m["aliases"]
+                if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid and al not in colliding_aliases
+            )
+            if safe_aliases:
+                entry["aliases"] = safe_aliases
+        out.append(entry)
     return sorted(out, key=lambda r: r["id"])
 
 

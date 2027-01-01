@@ -131,7 +131,7 @@ def test_send_inventory_claim_matches_ungated_http_callers() -> None:
     assert inv["all_http_callers_gated"] is False
     assert inv["all_model_post_sends_gated"] is True
     assert inv["ungated_http_scope"]["model_registry"] == "get_discovery_only"
-    assert inv["claim_scope"] == "compose_only_model_post_sends_excludes_get_discovery"
+    assert inv["claim_scope"] == "compose_only_model_post_sends_excludes_get_discovery_and_subprocess"
     assert "all_model_sends_gated" not in inv
     assert inv["scan_scope"] == "_compose/*.py_only"
 

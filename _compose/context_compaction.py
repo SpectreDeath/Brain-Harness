@@ -29,6 +29,7 @@ import re
 from typing import Any
 
 from . import permission_evaluator as pe
+from .path_guards import is_credential_key_name
 from .record_binding_guard import guard_favourable_verdict
 
 SCHEMA = "compose_core.context_compaction/1"
@@ -122,7 +123,7 @@ def _redact_node(node: Any) -> tuple[Any, int]:
             if isinstance(k, str):
                 red_k, n_k = _redact_text(k)
                 total += n_k
-                if _CRED_KEY_RE.match(k.strip()):
+                if _CRED_KEY_RE.match(k.strip()) or is_credential_key_name(k):
                     # Credential-named key: redact entire value (string, multi-word, number, nested, etc.)
                     if v != "[REDACTED]":
                         total += 1

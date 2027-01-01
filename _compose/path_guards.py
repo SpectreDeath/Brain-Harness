@@ -136,6 +136,64 @@ def is_agent_definition_path(rel_or_abs: Path) -> bool:
 
 _SECRET_EXACT_STEM_RE = re.compile(r"^key(?:\.[a-z0-9]+)*$", re.IGNORECASE)
 
+_CRED_TOKENS = frozenset({
+    "password", "passwd", "pwd", "secret", "token", "apikey", "authorization", "auth",
+    "cookie", "credentials", "credential", "privatekey", "signingkey", "encryptionkey",
+    "clientsecret", "csrftoken", "xsrftoken", "phpsessid", "jsessionid", "aspsessionid",
+    "sessid", "sessionid", "sid",
+})
+_SESS_STEMS = frozenset({"sess", "session"})
+_CRED_REL_TOKENS = frozenset({"id", "key", "token", "secret", "cookie", "auth", "sid", "tok"})
+_META_NON_CRED_TOKENS = frozenset({
+    "count", "counts", "state", "status", "duration", "name", "label", "type", "mode",
+    "timeout", "ttl", "index", "limit", "size", "total", "started", "ended", "created",
+    "updated", "active", "info", "summary", "meta", "metadata", "version",
+})
+_SESS_SUFFIX_RE = re.compile(r"(?:^|[^a-z0-9])(?:php|j|asp\.?net_?)?sess(?:ion)?(?:_?id)?$", re.IGNORECASE)
+
+
+def is_credential_key_name(key: str) -> bool:
+    """Single shared relation-based classifier for credential / session-identifier key names.
+
+    Matches normalized credential tokens and session-identifier relations in any separator,
+    case, or prefix/suffix form (e.g. ``x-api-key``, ``PHPSESSID``, ``connect.sid``,
+    ``sess_id``, bare ``session``, ``JSESSIONID``). Benign controls (``x-request-id``,
+    ``session_count``, ``session_state``, ``assistant``, ``president``) return ``False``.
+    """
+    if not isinstance(key, str) or not key.strip():
+        return False
+    low = key.strip().lower()
+    tokens = [t for t in re.split(r"[^a-z0-9]+", low) if t]
+    if not tokens:
+        return False
+    # Exact single/joined credential tokens (e.g. connect.sid -> ["connect", "sid"], x-api-key -> api+key)
+    tok_set = set(tokens)
+    if tok_set & _CRED_TOKENS:
+        # Preserve benign non-credential session metadata (session_count, session_state, etc.)
+        if (tok_set & _SESS_STEMS) and (tok_set & _META_NON_CRED_TOKENS) and not (tok_set & (_CRED_TOKENS - {"session"})):
+            return False
+        return True
+    # Paired word relations: api+key, access+token, private+key, client+secret, set+cookie, auth+token, sess+id
+    if ("api" in tok_set and "key" in tok_set) or ("private" in tok_set and "key" in tok_set) or ("signing" in tok_set and "key" in tok_set) or ("encryption" in tok_set and "key" in tok_set):
+        return True
+    if ("set" in tok_set and "cookie" in tok_set) or ("client" in tok_set and "secret" in tok_set):
+        return True
+    if (tok_set & _SESS_STEMS):
+        if tok_set & _CRED_REL_TOKENS:
+            return True
+        if tok_set & _META_NON_CRED_TOKENS:
+            return False
+        # Bare "session" or "sess" without benign metadata noun -> credential-bearing
+        if len(tokens) == 1 or (tok_set <= (_SESS_STEMS | {"x", "http", "user", "app", "web", "login"})):
+            return True
+    # Compound framework session-cookie names without separators (e.g. PHPSESSID, JSESSIONID, myapp_sessid)
+    compact = "".join(tokens)
+    if compact in _CRED_TOKENS or ("sessid" in compact) or ("sessionid" in compact):
+        return True
+    if _SESS_SUFFIX_RE.search(low) and not (tok_set & _META_NON_CRED_TOKENS):
+        return True
+    return False
+
 
 def is_secret_file_path(rel_or_abs: Path, *, block_git_dir: bool = True) -> bool:
     """Single source of truth for denying secret-named files/dirs (and optionally ``.git/``)."""

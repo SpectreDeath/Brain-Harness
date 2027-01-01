@@ -211,6 +211,7 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
     ungated_post_callers: list[str] = []
     gate_defined_in: list[str] = []
 
+    process_egress_users: dict[str, list[str]] = {}
     for f in files:
         tree = _parse_module(f)
         if tree is None:
@@ -218,18 +219,29 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         stem = f.stem
         mod_a, sym_a = _build_alias_maps(tree)
 
-        # Raw transport imports (http.client, urllib.request, socket, subprocess).
+        # Raw transport imports (http.client, urllib.request, urllib, socket, requests, httpx)
+        # plus process-egress modules (subprocess, os.system / os.popen).
         raw_hits: set[str] = set()
+        proc_hits: set[str] = set()
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for a in node.names:
                     if a.name in _RAW_TRANSPORT_MODULES:
                         raw_hits.add(a.name)
+                    elif a.name == "subprocess":
+                        proc_hits.add("subprocess")
             elif isinstance(node, ast.ImportFrom) and node.module:
                 if node.module in _RAW_TRANSPORT_MODULES or node.module.startswith(("urllib.request", "http.client")):
                     raw_hits.add(node.module)
+                elif node.module == "subprocess":
+                    proc_hits.add("subprocess")
+            elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                if isinstance(node.func.value, ast.Name) and node.func.value.id == "os" and node.func.attr in ("system", "popen"):
+                    proc_hits.add(f"os.{node.func.attr}")
         if raw_hits and stem != "model_http":
             raw_transport_users[stem] = sorted(raw_hits)
+        if proc_hits:
+            process_egress_users[stem] = sorted(proc_hits)
 
         if any(isinstance(n, ast.FunctionDef) and n.name == "_gate_send" for n in ast.walk(tree)):
             gate_defined_in.append(stem)
@@ -263,19 +275,23 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
                 ungated_http_callers.append(stem)
 
     raw_bypasses = sorted(raw_transport_users.keys())
+    proc_callers = sorted(process_egress_users.keys())
     all_post_gated = (not raw_bypasses) and (not ungated_post_callers) and (gate_defined_in == ["model_chat"])
     all_http_gated = all_post_gated and (not ungated_http_callers)
+    all_egress_gated = all_http_gated and (not proc_callers)
     ungated_http_scope = {
         caller: ("get_discovery_only" if caller == "model_registry" else "unknown_method")
         for caller in sorted(set(ungated_http_callers))
     }
     return {
-        "schema": "compose_core.send_surface_inventory/4",
+        "schema": "compose_core.send_surface_inventory/5",
         "derivation": "ast_call_site_and_method_audit",
         "scan_scope": "_compose/*.py_only",
         "unscanned_scope": ["harness-*", "scripts", "external_processes"],
         "raw_transport_users": dict(sorted(raw_transport_users.items())),
         "raw_transport_bypasses": raw_bypasses,
+        "process_egress_users": dict(sorted(process_egress_users.items())),
+        "process_egress_callers": proc_callers,
         "gated_post_callers": sorted(set(gated_post_callers)),
         "ungated_post_callers": sorted(set(ungated_post_callers)),
         "ungated_http_callers": sorted(set(ungated_http_callers)),
@@ -283,6 +299,11 @@ def build_send_surface_inventory(workspace_root: str | Path) -> dict[str, Any]:
         "gate_defined_in": sorted(set(gate_defined_in)),
         "all_model_post_sends_gated": all_post_gated,
         "all_http_callers_gated": all_http_gated,
-        "claim_scope": "compose_only_model_post_sends_excludes_get_discovery" if (all_post_gated and not all_http_gated) else "compose_only_all_http",
+        "all_egress_mechanisms_gated": all_egress_gated,
+        "claim_scope": (
+            "compose_only_model_post_sends_excludes_get_discovery_and_subprocess"
+            if (all_post_gated and not all_egress_gated)
+            else "compose_only_all_http_and_egress"
+        ),
         "absence_claimable": False,
     }
