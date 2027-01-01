@@ -13,13 +13,16 @@ if str(_REPO_ROOT) not in sys.path:
 from _compose import context_compaction as cc  # noqa: E402
 
 
+_ALLOW_SEND = [{"decision": "allow", "tool": "model_send"}]
+
+
 def _good_summary(progress: str = "Completed step run-1") -> dict[str, Any]:
     return {
-        "goal": "Fix residual",
-        "constraints": ["stdlib only", "no secrets"],
+        "goal": "Fix residual run-1",
+        "constraints": ["stdlib only run-1", "no secrets run-1"],
         "progress": progress,
-        "decisions": ["use exact replace"],
-        "next_steps": ["run tests"],
+        "decisions": ["use exact replace run-1"],
+        "next_steps": ["run tests run-1"],
     }
 
 
@@ -39,13 +42,13 @@ def test_compaction_investigation_external_blocked_and_missing_sections() -> Non
     assert blk["loss_ledger"]["kept_verbatim"] == 1
 
     # Missing summary keeps history uncompacted
-    miss = cc.compact_history(turns, summary_payload=None)
+    miss = cc.compact_history(turns, summary_payload=None, permission_rules=_ALLOW_SEND)
     assert miss["ok"] is False and miss["verdict"] == "unknown" and miss["kept_uncompacted"] is True
 
     # Missing required section keeps history uncompacted
     bad_sum = _good_summary()
     del bad_sum["constraints"]
-    inc = cc.compact_history(turns, summary_payload=bad_sum)
+    inc = cc.compact_history(turns, summary_payload=bad_sum, permission_rules=_ALLOW_SEND)
     assert inc["ok"] is False and inc["reason"] == "missing_section:constraints"
 
 
@@ -64,6 +67,7 @@ def test_compaction_reconciles_pairs_pruning_unverified_progress_and_tokens() ->
         summary_payload=_good_summary(progress="Claimed done without ledger ref"),
         keep_tail=2,
         model_claimed_tokens_after=1,
+        permission_rules=_ALLOW_SEND,
     )
     assert res["ok"] is True
     assert res["verdict"] == "partial"  # unbound progress claim -> partial, never complete
@@ -77,7 +81,7 @@ def test_compaction_reconciles_pairs_pruning_unverified_progress_and_tokens() ->
     assert ll["token_count_mismatch"] is True
 
     # Bound progress claim -> complete, seal verifies
-    res_ok = cc.compact_history(turns, summary_payload=_good_summary(progress="Verified run-1"), keep_tail=2, bound_record_ids={"run-1"})
+    res_ok = cc.compact_history(turns, summary_payload=_good_summary(progress="Verified run-1"), keep_tail=2, bound_record_ids={"run-1"}, permission_rules=_ALLOW_SEND)
     assert res_ok["verdict"] == "complete"
     assert res_ok["progress_unverified"] is False
     assert cc.verify_compaction(res_ok) == (True, None)
@@ -92,7 +96,7 @@ def test_compaction_bounds_recompaction_and_fixture() -> None:
     r_huge = cc.compact_history(huge, summary_payload=_good_summary())
     assert r_huge["ok"] is False and r_huge["reason"] == "history_turn_bound_exceeded"
 
-    r_re = cc.compact_history([{"role": "user", "content": "s"}], summary_payload=_good_summary("Verified run-1"), prior_original_total=12, bound_record_ids={"run-1"})
+    r_re = cc.compact_history([{"role": "user", "content": "s"}], summary_payload=_good_summary("Verified run-1"), prior_original_total=12, bound_record_ids={"run-1"}, permission_rules=_ALLOW_SEND)
     assert r_re["loss_ledger"]["original_total_turns"] == 12
 
     fx = cc.context_compaction_fixture()

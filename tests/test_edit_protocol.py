@@ -122,8 +122,8 @@ def test_patch_envelope_locked_without_proof_and_context_drift(tmp_path: Path) -
 
     # Unlocked with 10 passing diff-edit rows for that endpoint
     rows: list[dict[str, Any]] = [
-        {"called_endpoint": "kilo-auto-free", "task_class": "diff-edit", "outcome": "completed", "pass": "true"}
-        for _ in range(10)
+        {"run_id": f"run-{i}", "called_endpoint": "kilo-auto-free", "task_class": "diff-edit", "outcome": "completed", "pass": "true"}
+        for i in range(10)
     ]
     # Context drift by 1 line refuses whole patch
     r_drift = ep.prepare_patch_envelope_edit(tmp_path, "p.txt", drifted_diff, ledger_rows=rows, endpoint_label="kilo-auto-free")

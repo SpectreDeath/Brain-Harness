@@ -30,31 +30,75 @@ _BENIGN_DOC_SUFFIX_RE = re.compile(r"^[a-z0-9][a-z0-9._\-]*-(?:guide|docs|doc|re
 _SECRET_STEM_RE = re.compile(
     r"(?:credentials?|secrets?|tokens?|passwords?|passwd|api[\s._\-]?keys?|private[\s._\-]?keys?|"
     r"id_(?:rsa|ed25519|ecdsa|dsa)|\.env(?:rc)?\b|\.netrc\b|\.npmrc\b|\.pypirc\b|"
-    r"service[\s._\-]?account|auth\.json\b|sessions?\b|cookies?\b|oauth|"
+    r"service[\s._\-]?account|auth\.(?:json|ya?ml|toml|ini|cfg)\b|session(?:[\s._\-]?id|s)?\b|cookie(?:s|[\s._\-]?jar)?\b|oauth|"
     r"\.(?:pem|key|p12|pfx|jks|keystore)(?:\.|$))",
     re.IGNORECASE,
 )
 
 
+def _unquote_diff_path(raw: str) -> str:
+    s = raw.strip()
+    if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+        s = s[1:-1]
+    if s.startswith(("a/", "b/")):
+        s = s[2:]
+    return s
+
+
 def filter_secret_diff_hunks(diff_text: str) -> str:
-    """Strip diff hunk contents for any secret-named file, leaving name + exclusion notice."""
-    if not diff_text:
+    """Strip diff hunk contents for any secret-named file across all header spellings.
+
+    Handles ``diff --git`` (incl. quoted paths), plain ``---``/``+++`` diffs, and
+    ``rename from``/``rename to``. Non-empty diffs with no recognizable file headers fail
+    closed with an exclusion placeholder (never clean passthrough).
+    """
+    if not diff_text or not diff_text.strip():
         return ""
-    # Split on git diff file header boundaries while preserving headers.
-    chunks = re.split(r"(?m)(?=^diff --git )", diff_text)
-    out: list[str] = []
-    hdr_re = re.compile(r"^diff --git a/(.+?) b/(.+?)$", re.MULTILINE)
-    for chunk in chunks:
-        if not chunk:
-            continue
-        m = hdr_re.match(chunk)
-        if m:
-            p_a, p_b = m.group(1), m.group(2)
-            if is_secret_file_path(Path(p_a)) or is_secret_file_path(Path(p_b)):
-                out.append(f"diff --git a/{p_a} b/{p_b}\n[EXCLUDED: secret-named file ({p_b}); content omitted]\n")
+    if "diff --git " in diff_text:
+        chunks = re.split(r"(?m)(?=^diff --git )", diff_text)
+        hdr_re = re.compile(r'^diff --git ("?(?:a/)?.+?"?) ("?(?:b/)?.+?"?)$', re.MULTILINE)
+        ren_re = re.compile(r"^rename (?:from|to) (.+?)$", re.MULTILINE)
+        out: list[str] = []
+        matched_any = False
+        for chunk in chunks:
+            if not chunk.strip():
                 continue
-        out.append(chunk)
-    return "".join(out)
+            m = hdr_re.match(chunk)
+            if m:
+                matched_any = True
+                p_a = _unquote_diff_path(m.group(1))
+                p_b = _unquote_diff_path(m.group(2))
+                ren_paths = [_unquote_diff_path(r) for r in ren_re.findall(chunk)]
+                if any(is_secret_file_path(Path(p)) for p in [p_a, p_b, *ren_paths]):
+                    out.append(f"diff --git a/{p_a} b/{p_b}\n[EXCLUDED: secret-named file ({p_b}); content omitted]\n")
+                    continue
+                out.append(chunk)
+            else:
+                out.append("[UNKNOWN_DIFF_HEADER: content omitted for safety]\n")
+        return "".join(out) if matched_any else "[UNKNOWN_DIFF_HEADER: content omitted for safety]\n"
+
+    # Plain ---/+++ unified diff without `diff --git`
+    plain_chunks = re.split(r"(?m)(?=^--- )", diff_text)
+    minus_re = re.compile(r"^--- (.+?)$", re.MULTILINE)
+    plus_re = re.compile(r"^\+\+\+ (.+?)$", re.MULTILINE)
+    out_plain: list[str] = []
+    matched_plain = False
+    for chunk in plain_chunks:
+        if not chunk.strip():
+            continue
+        mm = minus_re.match(chunk)
+        pm = plus_re.search(chunk)
+        if mm and pm:
+            matched_plain = True
+            p_a = _unquote_diff_path(mm.group(1).split("\t", 1)[0])
+            p_b = _unquote_diff_path(pm.group(1).split("\t", 1)[0])
+            if (p_a != "/dev/null" and is_secret_file_path(Path(p_a))) or (p_b != "/dev/null" and is_secret_file_path(Path(p_b))):
+                out_plain.append(f"--- a/{p_a}\n+++ b/{p_b}\n[EXCLUDED: secret-named file ({p_b}); content omitted]\n")
+                continue
+            out_plain.append(chunk)
+        else:
+            out_plain.append("[UNKNOWN_DIFF_HEADER: content omitted for safety]\n")
+    return "".join(out_plain) if matched_plain else "[UNKNOWN_DIFF_HEADER: content omitted for safety]\n"
 
 
 def is_permission_config_path(rel_or_abs: Path) -> bool:
