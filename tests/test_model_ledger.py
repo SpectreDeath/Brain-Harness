@@ -340,3 +340,34 @@ def test_existing_ledger_rows_not_silently_rewritten(tmp_path: Path) -> None:
     rows = led.read_all()["rows"]
     assert rows[0]["model"] == "=legacy_raw"
     assert rows[1]["model"] == "'=2+5+cmd|calc"
+
+
+# ---------------------------------------------------------------- Item 0.3: task-class case escape
+
+
+@pytest.mark.parametrize("tc", ["Check", "CHECK", " check ", "ChEcK"])
+def test_promotion_task_class_case_escape_fails_closed(tc: str) -> None:
+    rows = [
+        {"task_class": tc, "pass": "true", "outcome": "completed"}
+        for _ in range(9)
+    ] + [
+        {"task_class": tc, "pass": "true", "outcome": "refused"}
+    ]
+    promo = ml.compute_promotion(rows)
+    assert "check" in promo["by_class"]
+    assert tc not in promo["by_class"]
+    cls = promo["by_class"]["check"]
+    assert cls["marked_count"] == 10
+    assert cls["fail_open_count"] == 1
+    assert cls["eligible"] is False
+    assert "check" not in promo["eligible_classes"]
+    assert promo["overall"]["fail_open_count"] == 1
+    assert promo["overall"]["eligible"] is False
+
+
+def test_promotion_lowercase_service_rows_unchanged() -> None:
+    rows = [{"task_class": "execute", "pass": "true", "outcome": "completed"} for _ in range(10)]
+    promo = ml.compute_promotion(rows)
+    assert promo["by_class"]["execute"]["eligible"] is True
+    assert promo["eligible_classes"] == ["execute"]
+    assert promo["overall"]["eligible"] is True

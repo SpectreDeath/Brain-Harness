@@ -1039,3 +1039,90 @@ def test_fold2_header_raw_value_and_cost_ceiling_declared_at() -> None:
     rep_mix = tse.evaluate_tiny_specialist_extractor(**src_mix)
     assert rep_mix["verdict"] == tse.VERDICT_MIXED
     assert rep_mix["derived_mode"] == "mixed"
+
+
+# ---------------------------------------------------------------------------
+# Item 0.1: comma grouping + Subtotal label binding
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "bad_raw",
+    [
+        "Total 12,5",
+        "Total 1,2,5",
+        "Total 125,",
+        "Total,125",
+        "Total 12\u200b,5",
+        "Total 12\uff0c5",
+        "Total\uff0c125",
+        "Total\u00a012,5",
+        "12,5",
+        "1,2,5",
+        "125,",
+        ",125",
+        "1,,250",
+        "1250,00",
+        "Subtotal 125",
+        "Sub\u200btotal 125",
+        "SUB\u00a0TOTAL: 125",
+        "Ｓｕｂｔｏｔａｌ 125",
+    ],
+)
+def test_parse_decimal_rejects_bad_comma_grouping_and_subtotal(bad_raw: str) -> None:
+    assert tse._parse_decimal_value(bad_raw, strip_summary_prefix=True) is None
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("1,250", "1250"),
+        ("$1,250.50", "1250.50"),
+        ("(1,250)", "-1250"),
+        ("125", "125"),
+        ("Total: $1,250.50", "1250.50"),
+        ("Grand Total 1,250", "1250"),
+    ],
+)
+def test_parse_decimal_accepts_benign_grouped_and_plain(raw: str, expected: str) -> None:
+    from decimal import Decimal
+
+    assert tse._parse_decimal_value(raw, strip_summary_prefix=True) == Decimal(expected)
+
+
+def test_total_role_bad_grouping_and_subtotal_never_verified() -> None:
+    # Bad grouping on total cell -> role_contradicted, never extracted_verified
+    for bad_total in ("Total 12,5", "Total 1,2,5", "Total 125,", "Total,125"):
+        src = _base_extracted_source()
+        for c in src["cells"]:
+            if c["cell_id"] == "cell-t1":
+                c["raw_value"] = bad_total
+                c["cell_seal"] = tse.compute_cell_seal(c)
+        _re_inv(src)
+        rep = tse.evaluate_tiny_specialist_extractor(**src)
+        assert rep["verdict"] != tse.VERDICT_EXTRACTED, (bad_total, rep["verdict"])
+        assert rep["cell_denominator"]["role_contradicted"] >= 1, bad_total
+
+    # Bad grouping on data cell with currency_strip -> must NOT strip commas before validation
+    src_d = _base_extracted_source()
+    for c in src_d["cells"]:
+        if c["cell_id"] == "cell-d1":
+            c["raw_value"] = "12,5"
+            c["normalization_rule"] = "currency_strip"
+            c["cell_seal"] = tse.compute_cell_seal(c)
+    _re_inv(src_d)
+    rep_d = tse.evaluate_tiny_specialist_extractor(**src_d)
+    assert rep_d["verdict"] != tse.VERDICT_EXTRACTED
+    assert any("total_cell_unparseable_data_cell" in v for v in rep_d["role_violations"])
+
+    # Subtotal label on total-role cell -> unknown, never reconciled against data sum
+    src_sub = _base_extracted_source()
+    for c in src_sub["cells"]:
+        if c["cell_id"] == "cell-t1":
+            c["raw_value"] = "Subtotal 125"
+            c["cell_seal"] = tse.compute_cell_seal(c)
+    _re_inv(src_sub)
+    rep_sub = tse.evaluate_tiny_specialist_extractor(**src_sub)
+    assert rep_sub["verdict"] != tse.VERDICT_EXTRACTED
+    assert rep_sub["cell_denominator"]["unknown"] >= 1
+    assert any("total_cell_non_final_label" in r for r in rep_sub["reasons"])

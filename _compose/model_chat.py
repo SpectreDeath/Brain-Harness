@@ -343,8 +343,12 @@ class ModelChatService:
             "exported_at_utc": mr.utc_iso(self.clock()),
             "external_safe": external_safe,
             "contains_investigation_or_unknown": any(not _is_external_safe_turn(m) for m in labelled),
+            "total_turns": len(all_msgs),
             "included_turns": len(labelled),
+            "excluded_privacy": excluded,
+            "truncated": 0,
             "excluded_turns": excluded,
+            "reconciled": (len(labelled) + excluded + 0) == len(all_msgs),
             "messages": labelled,
         }
 
@@ -388,7 +392,15 @@ class ModelChatService:
             "requested_model": None, "actual_model": None, "actual_model_source": "absent", "outcome": outcome,
             "refusal_code": None, "refusal_detail": "", "prompt_tokens": None, "output_tokens": None, "wall_clock_s": None,
             "tool_calls_valid": 0, "tool_calls_total": 0, "attempts": [], "context_limit": None, "fallback_used": False,
-            "history_privacy": {"total_turns": 0, "included_turns": 0, "excluded_turns": 0},
+            "history_privacy": {
+                "total_turns": 0,
+                "included_turns": 0,
+                "excluded_privacy": 0,
+                "truncated": 0,
+                "excluded_turns": 0,
+                "truncation_reason": None,
+                "reconciled": True,
+            },
             "verdict": None, "bounds": {"max_tokens": decl["max_tokens"], "max_loops": decl["max_loops"], "max_attempts": decl["max_attempts"]},
         }
 
@@ -552,32 +564,59 @@ class ModelChatService:
         chars = len(decl["prompt"]) + sum(len(m["content"]) for m in hist)
         return max(1, math.ceil(chars / 3))  # conservative prompt-side estimate; max_tokens is bounded separately
 
-    def _history_messages(self, decl: dict[str, Any], *, external_target: bool = False) -> tuple[list[dict[str, str]], dict[str, int]]:
-        """Build conversation history bound by data_class.
+    def _history_messages(self, decl: dict[str, Any], *, external_target: bool = False) -> tuple[list[dict[str, str]], dict[str, Any]]:
+        """Build conversation history bound by data_class and MAX_HISTORY_CHARS.
 
         When ``external_target=True`` (any ``external_free`` / ``may_train`` endpoint), ONLY turns strictly
         tagged ``data_class == "general"`` are included. All investigation and unknown/invalid/encoded/null
-        turns (user + assistant) are excluded fail-closed and counted honestly in the returned stats dict.
+        turns (user + assistant) are excluded fail-closed and counted honestly in ``excluded_privacy``.
+        Turns omitted because ``use_history=False`` or because they exceed ``MAX_HISTORY_CHARS`` (including
+        a single turn larger than the cap) are counted honestly in ``truncated`` with a reason code so that
+        ``included_turns + excluded_privacy + truncated == total_turns`` always reconciles.
         """
-        if not decl["use_history"]:
-            return [], {"total_turns": 0, "included_turns": 0, "excluded_turns": 0}
         with self._lock:
             raw_turns = [dict(m) for m in self.messages if m.get("role") in ("user", "assistant")]
+        total_turns = len(raw_turns)
+        if not decl["use_history"]:
+            stats: dict[str, Any] = {
+                "total_turns": total_turns,
+                "included_turns": 0,
+                "excluded_privacy": 0,
+                "truncated": total_turns,
+                "excluded_turns": 0,
+                "truncation_reason": "use_history_disabled" if total_turns > 0 else None,
+                "reconciled": (0 + 0 + total_turns) == total_turns,
+            }
+            return [], stats
         eligible: list[dict[str, str]] = []
-        excluded = 0
+        excluded_privacy = 0
         for m in raw_turns:
             if external_target and not _is_external_safe_turn(m):
-                excluded += 1
+                excluded_privacy += 1
                 continue
             eligible.append({"role": str(m["role"]), "content": str(m.get("content") or "")})
-        total, kept = 0, []
+        total_chars = 0
+        kept: list[dict[str, str]] = []
+        truncated = 0
         for m in reversed(eligible):
-            total += len(m["content"])
-            if total > MAX_HISTORY_CHARS:
+            content_len = len(m["content"])
+            if total_chars + content_len > MAX_HISTORY_CHARS:
+                truncated = len(eligible) - len(kept)
                 break
+            total_chars += content_len
             kept.append(m)
         kept_list = list(reversed(kept))
-        stats = {"total_turns": len(raw_turns), "included_turns": len(kept_list), "excluded_turns": excluded}
+        included = len(kept_list)
+        trunc_reason = "max_history_chars" if truncated > 0 else None
+        stats = {
+            "total_turns": total_turns,
+            "included_turns": included,
+            "excluded_privacy": excluded_privacy,
+            "truncated": truncated,
+            "excluded_turns": excluded_privacy,
+            "truncation_reason": trunc_reason,
+            "reconciled": (included + excluded_privacy + truncated) == total_turns,
+        }
         return kept_list, stats
 
     def _build_manifest(self, reg: dict[str, Any], by_label: dict[str, dict[str, Any]], labels: list[str], health: dict[str, Any], picked: str,

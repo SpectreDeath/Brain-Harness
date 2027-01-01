@@ -133,9 +133,14 @@ def _atomic_write_csv(path: Path, header: tuple[str, ...], rows: list[dict[str, 
     os.replace(tmp, path)
 
 
+def _canonical_task_class(row: dict[str, str]) -> str:
+    """Canonical task-class bucket key shared by fail-open detection and promotion aggregation."""
+    return (row.get("task_class") or "").strip().lower() or "unspecified"
+
+
 def _is_fail_open_row(row: dict[str, str]) -> bool:
     """A checker-class row that recorded pass=true on a refused/failed/rate_limited outcome."""
-    tc = (row.get("task_class") or "").strip().lower()
+    tc = _canonical_task_class(row)
     if tc not in CHECKER_CLASSES:
         return False
     passed = (row.get("pass") or "").strip().lower() == "true"
@@ -152,7 +157,7 @@ def compute_promotion(rows: list[dict[str, str]]) -> dict[str, Any]:
     total_fail_open = 0
 
     for row in rows:
-        tc = (row.get("task_class") or "").strip() or "unspecified"
+        tc = _canonical_task_class(row)
         bucket = by_class.setdefault(
             tc,
             {

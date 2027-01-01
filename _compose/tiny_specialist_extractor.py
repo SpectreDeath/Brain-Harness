@@ -64,6 +64,7 @@ import json
 import math
 import re
 from typing import Any
+import unicodedata
 from urllib.parse import unquote
 
 from .polarity_guard import (
@@ -898,23 +899,83 @@ def _apply_normalization(val: str, rule: str) -> str:
     return val
 
 
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\u200e\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+_NON_FINAL_TOTAL_LABEL_RE = re.compile(
+    r"^\s*(?:sub[\s\-_]*total|sub[\s\-_]*sum|partial[\s\-_]*total|running[\s\-_]*total|interim[\s\-_]*total|section[\s\-_]*total|group[\s\-_]*total|carry[\s\-_]*forward|brought[\s\-_]*forward)\b",
+    re.IGNORECASE,
+)
+_FINAL_TOTAL_PREFIX_RE = re.compile(
+    r"^\s*(?:grand[\s\-_]+total|total|sum)(?:\s*[:=\-]\s*|\s+)",
+    re.IGNORECASE,
+)
+_GRAND_TOTAL_PREFIX_RE = re.compile(
+    r"^\s*grand[\s\-_]+total(?:\s*[:=\-]\s*|\s+)",
+    re.IGNORECASE,
+)
+_STRICT_GROUPED_DECIMAL_RE = re.compile(r"^\d{1,3}(?:,\d{3})+(?:\.\d+)?$")
+_STRICT_PLAIN_DECIMAL_RE = re.compile(r"^\d+(?:\.\d+)?$")
+
+
+def _normalize_label_text(raw: str) -> str:
+    """Normalize invisible zero-width characters, fullwidth forms, and Unicode whitespace for label matching."""
+    cleaned = _ZERO_WIDTH_RE.sub("", raw)
+    cleaned = unicodedata.normalize("NFKC", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def _parse_decimal_value(raw: str, *, strip_summary_prefix: bool = False) -> Decimal | None:
-    """Parse a numeric string strictly as finite Decimal (no floats)."""
-    s = raw.strip()
+    """Parse a numeric string strictly as finite Decimal (no floats).
+
+    Validates comma thousands-grouping BEFORE stripping commas or currency symbols.
+    Rejects non-final summary labels (e.g. ``Subtotal``) even when ``strip_summary_prefix=True``.
+    """
+    if not isinstance(raw, str):
+        return None
+    # Strip invisible zero-width characters and normalize fullwidth punctuation/digits before checking
+    # labels and grouping so obfuscated forms (e.g. fullwidth comma, zero-width space) cannot bypass.
+    norm_raw = _ZERO_WIDTH_RE.sub("", raw)
+    norm_raw = unicodedata.normalize("NFKC", norm_raw)
+    s = re.sub(r"[\s]+", " ", norm_raw).strip()
+    if not s:
+        return None
     if strip_summary_prefix:
-        s = re.sub(r"^\s*(?:grand\s+total|subtotal|total|sum)\s*[:=\-]?\s*", "", s, flags=re.IGNORECASE)
-    s = s.strip()
+        if _NON_FINAL_TOTAL_LABEL_RE.match(s):
+            return None
+        s = _FINAL_TOTAL_PREFIX_RE.sub("", s, count=1).strip()
     if not s:
         return None
     neg = False
     if s.startswith("(") and s.endswith(")"):
         neg = True
         s = s[1:-1].strip()
-    s = re.sub(r"[\s,$€£]", "", s)
-    if not re.match(r"^[+\-]?\d+(?:\.\d+)?$", s):
+    if not s:
         return None
+    # Allow optional sign and optional currency symbol ($/€/£) around the sign, never internal commas/spaces.
+    m_sign = re.match(r"^([+\-])\s*(.*)$", s)
+    sign = ""
+    if m_sign:
+        sign = m_sign.group(1)
+        s = m_sign.group(2).strip()
+    if s and s[0] in "$€£":
+        s = s[1:].strip()
+        if not sign:
+            m_sign2 = re.match(r"^([+\-])\s*(.*)$", s)
+            if m_sign2:
+                sign = m_sign2.group(1)
+                s = m_sign2.group(2).strip()
+    if not s:
+        return None
+    # Reject any remaining non-ASCII or currency/whitespace/punctuation characters inside the number.
+    if "," in s:
+        if not _STRICT_GROUPED_DECIMAL_RE.match(s):
+            return None
+        num_str = s.replace(",", "")
+    else:
+        if not _STRICT_PLAIN_DECIMAL_RE.match(s):
+            return None
+        num_str = s
     try:
-        d = Decimal(s)
+        d = Decimal(f"{sign}{num_str}")
     except InvalidOperation:
         return None
     if not d.is_finite():
@@ -2350,7 +2411,17 @@ def evaluate_tiny_specialist_extractor(
         data_cols = {c["canonical_column_canon"] or (f"col_{c['col_idx']}") for c in data_cells}
         for tc in total_cells:
             tcid_lbl = tc["cell_id"]
-            is_grand = bool(re.match(r"^\s*grand\s+total\b", tc["raw_value"], re.IGNORECASE))
+            norm_lbl = _normalize_label_text(tc["raw_value"])
+            # Bind label BEFORE numeric parse: Subtotal and non-final summary labels stay unknown
+            # and are never reconciled against the data sum.
+            if _NON_FINAL_TOTAL_LABEL_RE.match(norm_lbl):
+                unknown_reasons.append(f"total_cell_non_final_label:{tcid_lbl}")
+                if cell_status_by_canon.get(tc["canon_id"]) == "classified":
+                    cell_status_by_canon[tc["canon_id"]] = "unknown"
+                    cell_classified -= 1
+                    cell_unk += 1
+                continue
+            is_grand = bool(_GRAND_TOTAL_PREFIX_RE.match(norm_lbl))
             t_dec = _parse_decimal_value(tc["raw_value"], strip_summary_prefix=True)
             if t_dec is None:
                 role_violations.append(f"total_cell_unparseable:{tcid_lbl}")
@@ -2381,8 +2452,9 @@ def evaluate_tiny_specialist_extractor(
             d_sum = Decimal(0)
             unparseable = False
             for dc in bound_data:
-                val_str = _apply_normalization(dc["raw_value"], dc["normalization_rule"]) if dc["normalization_rule"] == "currency_strip" else dc["raw_value"]
-                dd = _parse_decimal_value(val_str)
+                # Never pre-strip commas/currency via _apply_normalization(..., "currency_strip"):
+                # comma grouping must be validated on the raw value before any stripping.
+                dd = _parse_decimal_value(dc["raw_value"])
                 if dd is None:
                     role_violations.append(f"total_cell_unparseable_data_cell:{tcid_lbl}:{dc['cell_id']}")
                     unparseable = True

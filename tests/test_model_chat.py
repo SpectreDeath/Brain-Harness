@@ -709,7 +709,10 @@ def test_investigation_history_excluded_from_external_sends_user_and_assistant()
     sent_blob = json.dumps(sent_payload)
     assert "SECRET_INV_USER_PROMPT" not in sent_blob
     assert sent_payload["messages"] == [{"role": "user", "content": "hello public world"}]
-    assert r2["run"]["history_privacy"] == {"total_turns": 2, "included_turns": 0, "excluded_turns": 2}
+    assert r2["run"]["history_privacy"] == {
+        "total_turns": 2, "included_turns": 0, "excluded_privacy": 2,
+        "truncated": 0, "excluded_turns": 2, "truncation_reason": None, "reconciled": True,
+    }
 
 
 def test_mixed_history_external_send_counts_exact_excluded_and_sends_general_only():
@@ -726,7 +729,10 @@ def test_mixed_history_external_send_counts_exact_excluded_and_sends_general_onl
     sent_msgs = json.loads(prov.posts[-1].body.decode("utf-8"))["messages"]
     sent_blob = json.dumps(sent_msgs)
     assert "PUBLIC_TURN_1" in sent_blob and "PRIVATE_TURN_2" not in sent_blob and "PUBLIC_TURN_3" in sent_blob
-    assert r3["run"]["history_privacy"] == {"total_turns": 4, "included_turns": 2, "excluded_turns": 2}
+    assert r3["run"]["history_privacy"] == {
+        "total_turns": 4, "included_turns": 2, "excluded_privacy": 2,
+        "truncated": 0, "excluded_turns": 2, "truncation_reason": None, "reconciled": True,
+    }
 
 
 def test_investigation_history_still_sent_to_local_endpoint():
@@ -735,7 +741,10 @@ def test_investigation_history_still_sent_to_local_endpoint():
     r2 = svc.send(body(endpoint="local-qwen-coder", data_class="investigation", prompt="LOCAL_INV_2"))
     sent_msgs = json.loads(prov.posts[-1].body.decode("utf-8"))["messages"]
     assert "LOCAL_INV_1" in json.dumps(sent_msgs)
-    assert r2["run"]["history_privacy"] == {"total_turns": 2, "included_turns": 2, "excluded_turns": 0}
+    assert r2["run"]["history_privacy"] == {
+        "total_turns": 2, "included_turns": 2, "excluded_privacy": 0,
+        "truncated": 0, "excluded_turns": 0, "truncation_reason": None, "reconciled": True,
+    }
 
 
 @pytest.mark.parametrize("bad_dc", [
@@ -758,7 +767,50 @@ def test_missing_data_class_key_fails_closed_for_external():
     svc.messages.append({"role": "user", "content": "NO_CLASS_KEY_TURN"})
     r = svc.send(body(endpoint="openrouter-free", data_class="general", prompt="safe prompt"))
     assert "NO_CLASS_KEY_TURN" not in prov.posts[-1].body.decode("utf-8")
-    assert r["run"]["history_privacy"] == {"total_turns": 1, "included_turns": 0, "excluded_turns": 1}
+    assert r["run"]["history_privacy"] == {
+        "total_turns": 1, "included_turns": 0, "excluded_privacy": 1,
+        "truncated": 0, "excluded_turns": 1, "truncation_reason": None, "reconciled": True,
+    }
+
+
+def test_history_truncation_denominator_reconciles_all_shapes():
+    svc, prov, rec = make()
+    # 1. Over MAX_HISTORY_CHARS: oldest turns truncated and counted
+    big = "A" * (mc.MAX_HISTORY_CHARS // 2 + 100)
+    svc.messages.append({"role": "user", "content": big, "data_class": "general", "task_class": "execute"})
+    svc.messages.append({"role": "assistant", "content": "small", "data_class": "general", "task_class": "execute"})
+    svc.messages.append({"role": "user", "content": big, "data_class": "general", "task_class": "execute"})
+    r1 = svc.send(body(endpoint="local-qwen-coder", data_class="general", prompt="after_cap"))
+    hp1 = r1["run"]["history_privacy"]
+    assert hp1["total_turns"] == 3
+    assert hp1["included_turns"] == 2
+    assert hp1["excluded_privacy"] == 0
+    assert hp1["truncated"] == 1
+    assert hp1["truncation_reason"] == "max_history_chars"
+    assert hp1["reconciled"] is True
+    assert hp1["included_turns"] + hp1["excluded_privacy"] + hp1["truncated"] == hp1["total_turns"]
+
+    # 2. Single turn larger than MAX_HISTORY_CHARS is counted, never silently vanished
+    svc2, prov2, rec2 = make()
+    svc2.messages.append({"role": "user", "content": "X" * (mc.MAX_HISTORY_CHARS + 50), "data_class": "general", "task_class": "execute"})
+    r2 = svc2.send(body(endpoint="openrouter-free", data_class="general", prompt="after_huge"))
+    hp2 = r2["run"]["history_privacy"]
+    assert hp2["total_turns"] == 1
+    assert hp2["included_turns"] == 0
+    assert hp2["excluded_privacy"] == 0
+    assert hp2["truncated"] == 1
+    assert hp2["truncation_reason"] == "max_history_chars"
+    assert hp2["reconciled"] is True
+
+    # 3. use_history=False counts omitted turns honestly as truncated
+    r3 = svc2.send(body(endpoint="local-qwen-coder", data_class="general", prompt="no_hist", use_history=False))
+    hp3 = r3["run"]["history_privacy"]
+    assert hp3["total_turns"] == 3
+    assert hp3["included_turns"] == 0
+    assert hp3["excluded_privacy"] == 0
+    assert hp3["truncated"] == 3
+    assert hp3["truncation_reason"] == "use_history_disabled"
+    assert hp3["reconciled"] is True
 
 
 def test_export_transcript_labels_classes_and_external_safe_excludes_non_general():
