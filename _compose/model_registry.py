@@ -560,18 +560,43 @@ ROUTER_MODEL_IDS: frozenset[str] = frozenset({"kilo-auto/free", "openrouter/free
 
 
 def discovered_allowed_ids(disc: dict[str, Any] | None) -> set[str]:
-    """Single shared helper returning all admitted ids + safe declared aliases from a discovery cache record."""
+    """Return admitted ids + RE-VALIDATED declared aliases from a discovery cache record.
+
+    Never trusts cached aliases verbatim: re-runs collision exclusion against all real ids
+    in the cache (plus ``all_catalog_ids`` if present), ``ROUTER_MODEL_IDS``, and cross-row
+    shared aliases.
+    """
     if not isinstance(disc, dict):
         return set()
-    allowed: set[str] = set()
-    for m in disc.get("models", []):
-        if not isinstance(m, dict) or not isinstance(m.get("id"), str):
+    rows = disc.get("models")
+    if not isinstance(rows, list):
+        return set()
+    real_ids: set[str] = set()
+    extra_catalog_ids = disc.get("all_catalog_ids")
+    if isinstance(extra_catalog_ids, (list, set, frozenset)):
+        real_ids.update(x for x in extra_catalog_ids if isinstance(x, str) and x)
+    alias_owners: dict[str, set[str]] = {}
+    for m in rows:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not _MODEL_ID_RX.match(m["id"]):
             continue
-        allowed.add(m["id"])
+        mid = m["id"]
+        real_ids.add(mid)
         aliases = m.get("aliases")
         if isinstance(aliases, list):
             for al in aliases:
-                if isinstance(al, str) and al:
+                if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid:
+                    alias_owners.setdefault(al, set()).add(mid)
+    blocked_aliases = {al for al, owners in alias_owners.items() if len(owners) > 1} | real_ids | set(ROUTER_MODEL_IDS)
+    allowed: set[str] = set()
+    for m in rows:
+        if not isinstance(m, dict) or not isinstance(m.get("id"), str) or not _MODEL_ID_RX.match(m["id"]):
+            continue
+        mid = m["id"]
+        allowed.add(mid)
+        aliases = m.get("aliases")
+        if isinstance(aliases, list):
+            for al in aliases:
+                if isinstance(al, str) and _MODEL_ID_RX.match(al) and al != mid and al not in blocked_aliases:
                     allowed.add(al)
     return allowed
 

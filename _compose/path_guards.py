@@ -144,11 +144,12 @@ _CRED_TOKENS = frozenset({
 })
 _SESS_STEMS = frozenset({"sess", "session"})
 _CRED_REL_TOKENS = frozenset({"id", "key", "token", "secret", "cookie", "auth", "sid", "tok", "data", "csrf", "xsrf", "bearer"})
-_META_NON_CRED_TOKENS = frozenset({
-    "count", "counts", "length", "len", "state", "status", "duration", "name", "label", "type", "mode",
-    "timeout", "ttl", "index", "limit", "size", "total", "started", "ended", "created",
-    "updated", "active", "info", "summary", "meta", "metadata", "version",
+_SCALAR_META_SUFFIXES = frozenset({
+    "count", "counts", "length", "len", "state", "status", "duration",
+    "timeout", "ttl", "index", "limit", "size", "total",
+    "started", "ended", "created", "updated", "version",
 })
+_SECRET_VALUE_TOKENS = frozenset({"id", "key", "data", "value", "val", "raw", "hash", "blob", "payload", "info", "metadata", "meta"})
 _SESS_SUFFIX_RE = re.compile(r"(?:^|[^a-z0-9])(?:php|j|asp\.?net_?)?sess(?:ion)?(?:_?id)?$", re.IGNORECASE)
 _CAMEL_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
 
@@ -156,12 +157,16 @@ _CAMEL_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
 def is_credential_key_name(key: str) -> bool:
     """Single shared relation-based classifier for credential / session-identifier key names.
 
-    Splits camelCase, separator, and case boundaries into relation tokens so
-    ``sessionToken``, ``authToken``, ``accessToken``, ``sessionData``, ``my_session_data``,
-    bare ``csrf``/``bearer``, ``PHPSESSID``, ``connect.sid``, ``sess_id``, and ``x-api-key``
-    all return ``True``. Benign metadata (``token_count``, ``secret_count``, ``password_length``,
-    ``x-request-id``, ``session_count``, ``session_state``, ``assistant``, ``president``)
-    returns ``False``.
+    Splits camelCase, separator, and case boundaries into relation tokens so credential nouns
+    (``secret``, ``token``, ``password``, ``auth``, ``credential``, ``session``, ``key``,
+    ``cookie``, ``csrf``, ``bearer``) joined to value-bearing suffixes (``secret_info``,
+    ``token_info``, ``password_info``, ``auth_info``, ``credential_metadata``,
+    ``session_metadata_value``) remain ``True``.
+
+    Strictly scalar metadata descriptors in final token position (``token_count``,
+    ``secret_count``, ``password_length``, ``cookie_count``, ``session_count``,
+    ``session_state``, ``session_duration``) pass unchanged when no secret-value relation
+    (``id``, ``key``, ``data``, ``value``, ``info``, ``metadata``, ...) is present.
     """
     if not isinstance(key, str) or not key.strip():
         return False
@@ -171,9 +176,8 @@ def is_credential_key_name(key: str) -> bool:
     if not tokens:
         return False
     tok_set = set(tokens)
-    # Benign metadata relations (token_count, secret_count, password_length, session_state, etc.)
-    # pass unchanged unless paired with a concrete secret-value relation (id/key/data/cookie/sid).
-    if (tok_set & _META_NON_CRED_TOKENS) and not (tok_set & {"id", "key", "data", "cookie", "sid", "tok"}):
+    # Only strictly scalar trailing descriptors (never info/metadata/value/name) bypass credential matching.
+    if tokens[-1] in _SCALAR_META_SUFFIXES and not (tok_set & _SECRET_VALUE_TOKENS):
         return False
     if tok_set & _CRED_TOKENS:
         return True
@@ -184,14 +188,14 @@ def is_credential_key_name(key: str) -> bool:
     if tok_set & _SESS_STEMS:
         if tok_set & _CRED_REL_TOKENS:
             return True
-        if tok_set & _META_NON_CRED_TOKENS:
-            return False
         if len(tokens) == 1 or (tok_set <= (_SESS_STEMS | {"x", "http", "user", "app", "web", "login"})):
+            return True
+        if tok_set & _SECRET_VALUE_TOKENS:
             return True
     compact = "".join(tokens)
     if compact in _CRED_TOKENS or ("sessid" in compact) or ("sessionid" in compact):
         return True
-    if _SESS_SUFFIX_RE.search(key.strip().lower()) and not (tok_set & _META_NON_CRED_TOKENS):
+    if _SESS_SUFFIX_RE.search(key.strip().lower()) and tokens[-1] not in _SCALAR_META_SUFFIXES:
         return True
     return False
 
