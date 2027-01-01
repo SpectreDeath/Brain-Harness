@@ -161,8 +161,11 @@ def verify_subagent_result(
     parent_claimed_verdict: str,
     receipt: dict[str, Any] | None,
     available_agents: dict[str, dict[str, Any]] | None = None,
+    available_endpoints: dict[str, dict[str, Any]] | None = None,
+    allowed_models: set[str] | frozenset[str] | None = None,
+    expected_ledger_row_count: int | None = None,
 ) -> dict[str, Any]:
-    """Bind parent claim strictly to a valid, task-matching child receipt (closed-set type validation)."""
+    """Bind parent claim strictly to a valid, task-matching, registry- and ledger-bound child receipt."""
     if not isinstance(receipt, dict):
         return {"ok": False, "verdict": "unknown", "reason": "missing_subagent_receipt", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if receipt.get("absence_claimable") is not False:
@@ -185,13 +188,27 @@ def verify_subagent_result(
         ag_digest = receipt.get("agent_definition_digest")
         if not isinstance(ag_digest, str) or not _HEX64_RX.match(ag_digest):
             return {"ok": False, "verdict": "partial", "reason": "invalid_agent_definition_digest", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
-        if available_agents is not None:
-            ag_name = receipt.get("agent")
-            ag_rec = available_agents.get(ag_name) if isinstance(ag_name, str) else None
-            if not isinstance(ag_rec, dict) or ag_rec.get("definition_digest") != ag_digest:
-                return {"ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
         if not isinstance(receipt.get("actual_model"), str) or not receipt["actual_model"].strip():
             return {"ok": False, "verdict": "partial", "reason": "missing_actual_model", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        # Registry binding is NOT opt-in: absence of registries demotes named unknown.
+        if not isinstance(available_agents, dict) or not available_agents:
+            return {"ok": False, "verdict": "unknown", "reason": "agent_registry_required", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        ag_map = {str(k).strip().lower(): v for k, v in available_agents.items() if isinstance(k, str)}
+        ag_name = receipt.get("agent")
+        ag_rec = ag_map.get(ag_name.strip().lower()) if isinstance(ag_name, str) else None
+        if not isinstance(ag_rec, dict) or ag_rec.get("definition_digest") != ag_digest:
+            return {"ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        if not isinstance(available_endpoints, dict) or not available_endpoints:
+            return {"ok": False, "verdict": "unknown", "reason": "endpoint_registry_required", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        ep_map = {str(k).strip().lower(): v for k, v in available_endpoints.items() if isinstance(k, str)}
+        ep_name = receipt.get("endpoint")
+        if not isinstance(ep_name, str) or ep_name.strip().lower() not in ep_map:
+            return {"ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        # Ledger / roster binding: unverified model or row count cannot stay complete.
+        if allowed_models is None or receipt["actual_model"] not in allowed_models:
+            return {"ok": False, "verdict": "partial", "reason": "actual_model_not_ledger_bound", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        if type(expected_ledger_row_count) is not int or receipt["ledger_row_count"] != expected_ledger_row_count:
+            return {"ok": False, "verdict": "partial", "reason": "ledger_row_count_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if parent_claimed_verdict == "complete" and child_verdict != "complete":
         return {"ok": False, "verdict": child_verdict if child_verdict in ("partial", "unknown", "blocked") else "unknown", "reason": "child_verdict_not_complete", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     # Weakest verdict wins when parent/result claims weaker than receipt.
@@ -215,7 +232,15 @@ def verify_subagent_result(
     return {"ok": final_verdict == "complete", "verdict": final_verdict, "reason": reason, "receipt_seal": receipt.get("receipt_seal"), "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
 
 
-def reconcile_delegation_batch(tasks_declared: list[Any], results: list[dict[str, Any]]) -> dict[str, Any]:
+def reconcile_delegation_batch(
+    tasks_declared: list[Any],
+    results: list[dict[str, Any]],
+    *,
+    available_agents: dict[str, dict[str, Any]] | None = None,
+    available_endpoints: dict[str, dict[str, Any]] | None = None,
+    allowed_models: set[str] | frozenset[str] | None = None,
+    expected_ledger_counts: dict[str, int] | None = None,
+) -> dict[str, Any]:
     """Honest denominator with canonical strip/lower task ids, invalid declared ids named, weakest verdict wins."""
     declared_norm: set[str] = set()
     declared_dups: list[str] = []
@@ -255,7 +280,16 @@ def reconcile_delegation_batch(tasks_declared: list[Any], results: list[dict[str
             rec_v = str(rec.get("verdict") or "") if isinstance(rec, dict) else ""
             if claimed_v and rec_v and claimed_v != rec_v:
                 verdict_mismatches.append(f"{tid}:{claimed_v}_vs_{rec_v}")
-            vr = verify_subagent_result(task_id=tid, parent_claimed_verdict=claimed_v, receipt=rec)
+            exp_count = expected_ledger_counts.get(tid) if isinstance(expected_ledger_counts, dict) else None
+            vr = verify_subagent_result(
+                task_id=tid,
+                parent_claimed_verdict=claimed_v,
+                receipt=rec,
+                available_agents=available_agents,
+                available_endpoints=available_endpoints,
+                allowed_models=allowed_models,
+                expected_ledger_row_count=exp_count,
+            )
             if vr.get("ok") and vr.get("verdict") == "complete" and claimed_v == "complete":
                 returned_complete.add(tid)
             else:

@@ -75,13 +75,20 @@ def test_fold_receipt_steps_zero_and_batch_receipt_canonical_ids() -> None:
     assert b_dup["declared_duplicates"] == ["t1"]
     assert b_dup["malformed_results"] == 1
 
-    # Valid receipt + canonical id completes
+    # Valid receipt + canonical id + registries + ledger count completes
     r_ok = sw.make_subagent_receipt(
         run_id="r2", task_id="t1", agent="code", agent_definition_digest="a" * 64,
         endpoint="local-qwen-coder", actual_model="qwen", steps=2, tool_calls=1,
         diff_text="", ledger_row_count=2, verdict="complete",
     )
-    b_ok = sw.reconcile_delegation_batch(["t1"], [{"task_id": "t1", "verdict": "complete", "receipt": r_ok}])
+    b_ok = sw.reconcile_delegation_batch(
+        ["t1"],
+        [{"task_id": "t1", "verdict": "complete", "receipt": r_ok}],
+        available_agents={"code": {"definition_digest": "a" * 64}},
+        available_endpoints={"local-qwen-coder": _LOCAL_EP},
+        allowed_models={"qwen"},
+        expected_ledger_counts={"t1": 2},
+    )
     assert b_ok["verdict"] == "complete"
 
 
@@ -105,6 +112,8 @@ def test_fold_session_validation_nested_flip_fork_same_id_and_cmd_model() -> Non
         session_id="s1", name="n", data_class="general", agent="code",
         agent_definition_digest="a" * 64, endpoint="local-qwen-coder", endpoint_record=_LOCAL_EP,
         config_sha256="c" * 64, history_digest="b" * 64,
+        available_agents={"code": {"definition_digest": "a" * 64}},
+        available_endpoints={"local-qwen-coder": _LOCAL_EP},
     )
     # resume binds target endpoint identity
     assert sp.resume_session(

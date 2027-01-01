@@ -148,19 +148,22 @@ def create_session(
     for dname, dval in (("agent_definition_digest", agent_definition_digest), ("config_sha256", config_sha256), ("history_digest", history_digest)):
         if not isinstance(dval, str) or not _HEX64_RX.match(dval):
             return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": f"invalid_{dname}", "absence_claimable": False}
-    if available_agents is not None:
-        ag_map = {_canon_id(k): v for k, v in available_agents.items() if isinstance(k, str)}
-        ag_rec = ag_map.get(_canon_id(agent))
-        if not isinstance(ag_rec, dict):
-            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_agent", "absence_claimable": False}
-        if ag_rec.get("definition_digest") != agent_definition_digest:
-            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "absence_claimable": False}
-    if available_endpoints is not None:
-        ep_map = {_canon_id(k): v for k, v in available_endpoints.items() if isinstance(k, str)}
-        if _canon_id(endpoint) not in ep_map:
-            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "absence_claimable": False}
-        if endpoint_record is None:
-            endpoint_record = ep_map[_canon_id(endpoint)]
+    # Registry binding is NOT opt-in: both registries are required (absent or empty refuses).
+    if not isinstance(available_agents, dict) or not available_agents:
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "agent_registry_required", "absence_claimable": False}
+    ag_map = {_canon_id(k): v for k, v in available_agents.items() if isinstance(k, str)}
+    ag_rec = ag_map.get(_canon_id(agent))
+    if not isinstance(ag_rec, dict):
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_agent", "absence_claimable": False}
+    if ag_rec.get("definition_digest") != agent_definition_digest:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "agent_registry_digest_mismatch", "absence_claimable": False}
+    if not isinstance(available_endpoints, dict) or not available_endpoints:
+        return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "endpoint_registry_required", "absence_claimable": False}
+    ep_map = {_canon_id(k): v for k, v in available_endpoints.items() if isinstance(k, str)}
+    if _canon_id(endpoint) not in ep_map:
+        return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "unknown_endpoint", "absence_claimable": False}
+    if endpoint_record is None:
+        endpoint_record = ep_map[_canon_id(endpoint)]
     ok_ep, ep_err = _endpoint_matches_record(endpoint, endpoint_record)
     if not ok_ep:
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": ep_err, "absence_claimable": False}
@@ -209,6 +212,7 @@ def resume_session(
     current_history_digest: str,
     target_endpoint_record: dict[str, Any] | None,
     target_endpoint: str | None = None,
+    ledger_store: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if not isinstance(session, dict) or session.get("session_seal") != compute_session_seal(session):
         return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_seal_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
@@ -228,7 +232,16 @@ def resume_session(
         return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_agent_drift_reask", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
     if session.get("history_digest") != current_history_digest:
         return {"schema": SCHEMA, "ok": False, "verdict": "unknown", "reason": "session_history_drift_reask", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
-    return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": session, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+    # Resealed-record honesty: unkeyed seal alone demotes to partial unless ledger_store confirms data_class + seal.
+    sid = session.get("session_id")
+    if isinstance(ledger_store, dict) and isinstance(sid, str):
+        stored = ledger_store.get(_canon_id(sid)) or ledger_store.get(sid)
+        if not isinstance(stored, dict):
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_not_in_ledger_store", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        if stored.get("data_class") != session.get("data_class") or stored.get("session_seal") != session.get("session_seal"):
+            return {"schema": SCHEMA, "ok": False, "verdict": "blocked", "reason": "session_ledger_record_mismatch", "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
+        return {"schema": SCHEMA, "ok": True, "verdict": "complete", "reason": None, "session": session, "seal_trust": "ledger_bound", "absence_claimable": False}
+    return {"schema": SCHEMA, "ok": True, "verdict": "partial", "reason": "unkeyed_seal_only", "session": session, "seal_trust": "unkeyed_seal_only", "absence_claimable": False}
 
 
 def fork_session(parent: dict[str, Any], *, new_session_id: str, new_name: str = "") -> dict[str, Any]:

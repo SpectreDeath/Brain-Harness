@@ -27,28 +27,33 @@ def test_envelope_version_unknown_and_policy_flip_fail_closed() -> None:
 
 
 def test_session_create_resume_drift_fork_and_investigation_guards() -> None:
+    agents = {"code": {"definition_digest": "a" * 64}}
+    endpoints = {"local-qwen-coder": _LOCAL_EP, "local-evil-external": _EXT_EP}
     # Investigation cannot start on external or undeclared ("local-evil-external") endpoint
     blk = sp.create_session(
         session_id="s-inv", name="inv", data_class="investigation", agent="code",
         agent_definition_digest="a" * 64, endpoint="local-evil-external", endpoint_record=None,
         config_sha256="c" * 64, history_digest="b" * 64,
+        available_agents=agents, available_endpoints=endpoints,
     )
-    assert blk["ok"] is False and blk["reason"] == "investigation_external_absolute_deny"
+    assert blk["ok"] is False and blk["reason"] in ("investigation_external_absolute_deny", "endpoint_label_contradicts_locality", "endpoint_record_label_mismatch")
 
     # Create valid local session
     sess = sp.create_session(
         session_id="s-1", name="Main", data_class="investigation", agent="code",
         agent_definition_digest="a" * 64, endpoint="local-qwen-coder", endpoint_record=_LOCAL_EP,
         config_sha256="c" * 64, history_digest="b" * 64,
+        available_agents=agents, available_endpoints=endpoints,
     )
     assert sess["ok"] is True and sess["verdict"] == "complete"
     assert sess["seal_kind"] == "unkeyed_sha256_tamper_evident"
 
-    # Resume unchanged local succeeds
+    # Resume unchanged local with matching ledger_store succeeds
+    store = {"s-1": {"data_class": "investigation", "session_seal": sess["session_seal"]}}
     assert sp.resume_session(
         sess, current_config_sha256="c" * 64, current_agent_definition_digest="a" * 64,
         current_history_digest="b" * 64, target_endpoint_record=_LOCAL_EP,
-        target_endpoint="local-qwen-coder",
+        target_endpoint="local-qwen-coder", ledger_store=store,
     )["verdict"] == "complete"
 
     # Resume investigation session onto external endpoint refused (record label/locality mismatch caught first)

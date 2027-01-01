@@ -51,7 +51,13 @@ def test_receipt_binding_mismatch_missing_tamper_and_batch_denominator() -> None
         ledger_row_count=2, verdict="complete",
     )
     assert "SECRET_BODY" not in rec["diff_preview"]
-    assert sw.verify_subagent_result(task_id="t1", parent_claimed_verdict="complete", receipt=rec)["verdict"] == "complete"
+    assert sw.verify_subagent_result(
+        task_id="t1", parent_claimed_verdict="complete", receipt=rec,
+        available_agents={"code": {"definition_digest": "a" * 64}},
+        available_endpoints={"local-qwen-coder": {"label": "local-qwen-coder", "kind": "local", "transport": "loopback_http", "may_train": False}},
+        allowed_models={"qwen"},
+        expected_ledger_row_count=2,
+    )["verdict"] == "complete"
 
     # Missing receipt -> unknown
     assert sw.verify_subagent_result(task_id="t1", parent_claimed_verdict="complete", receipt=None)["reason"] == "missing_subagent_receipt"

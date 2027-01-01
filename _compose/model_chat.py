@@ -367,9 +367,27 @@ class ModelChatService:
     # ---- send gate (single evaluator path for every POST; see surface_inventory)
 
     @staticmethod
-    def send_digest(*, endpoint: str, model: str, prompt: str, config_sha256: str, agent_digest: str) -> str:
+    def send_digest(
+        *,
+        endpoint: str,
+        model: str,
+        prompt: str,
+        config_sha256: str,
+        agent_digest: str,
+        messages: list[dict[str, str]] | None = None,
+        max_attempts: int = 1,
+    ) -> str:
+        """Bind approval to the FULL POSTed payload (history messages in order + prompt + retry bound)."""
         canon = json.dumps(
-            {"endpoint": endpoint, "model": model, "prompt": prompt, "config": config_sha256, "agent": agent_digest},
+            {
+                "endpoint": endpoint,
+                "model": model,
+                "prompt": prompt,
+                "messages": messages if messages is not None else [{"role": "user", "content": prompt}],
+                "max_attempts": int(max_attempts),
+                "config": config_sha256,
+                "agent": agent_digest,
+            },
             sort_keys=True, separators=(",", ":"), ensure_ascii=False,
         )
         return hashlib.sha256(canon.encode("utf-8")).hexdigest()
@@ -392,7 +410,16 @@ class ModelChatService:
         with self._lock:
             return [dict(v) for v in self._pending_sends.values()]
 
-    def _gate_send(self, decl: dict[str, Any], run: dict[str, Any], ep: dict[str, Any], model: str, is_external: bool) -> bool:
+    def _gate_send(
+        self,
+        decl: dict[str, Any],
+        run: dict[str, Any],
+        ep: dict[str, Any],
+        model: str,
+        is_external: bool,
+        *,
+        messages: list[dict[str, str]] | None = None,
+    ) -> bool:
         """Evaluate ``model_send``. Returns True to POST. Deny/ask-unapproved: zero posts, run marked."""
         gate = decl.get("_gate") or {}
         headless = gate.get("headless") if gate.get("headless") is not None else self._gate_headless
@@ -425,16 +452,33 @@ class ModelChatService:
             run["outcome"], run["refusal_code"], run["refusal_detail"] = "refused", perm_dec["reason_code"], "blocked by permission evaluator"
             return False
         if perm_dec["decision"] == "ask":
-            digest = self.send_digest(endpoint=ep["label"], model=model, prompt=decl["prompt"], config_sha256=cfg_sha, agent_digest=str(gate.get("agent_digest") or ""))
+            bound_msgs = messages if messages is not None else [{"role": "user", "content": decl["prompt"]}]
+            digest = self.send_digest(
+                endpoint=ep["label"],
+                model=model,
+                prompt=decl["prompt"],
+                config_sha256=cfg_sha,
+                agent_digest=str(gate.get("agent_digest") or ""),
+                messages=bound_msgs,
+                max_attempts=decl["max_attempts"],
+            )
             with self._lock:
                 approved = digest in self._approved_sends
                 if approved:
                     self._approved_sends.discard(digest)  # single use: a retry/replay re-asks
             if not approved and not gate.get("pre_approved"):
                 with self._lock:
-                    self._pending_sends[digest] = {"digest": digest, "endpoint": ep["label"], "model": model, "reason": perm_dec["reason_code"], "request_id": decl["request_id"]}
+                    self._pending_sends[digest] = {
+                        "digest": digest,
+                        "endpoint": ep["label"],
+                        "model": model,
+                        "reason": perm_dec["reason_code"],
+                        "request_id": decl["request_id"],
+                        "messages_count": len(bound_msgs),
+                        "max_attempts": decl["max_attempts"],
+                    }
                 run["outcome"], run["refusal_code"] = "paused_approval", "human_approval_required"
-                run["refusal_detail"] = "model_send is ask: approve this exact send (endpoint+model+prompt+config+agent digest) to post"
+                run["refusal_detail"] = "model_send is ask: approve this exact send (endpoint+model+full messages+max_attempts+config+agent digest) to post"
                 run["pending_send_digest"] = digest
                 run["called_endpoint"] = None
                 return False
@@ -812,12 +856,12 @@ class ModelChatService:
                 return None
             headers["Authorization"] = f"Bearer {key}"
         is_external = bool(ep.get("may_train")) or ep.get("kind") == "external_free"
-        if not self._gate_send(decl, run, ep, model, is_external):
-            run["called_endpoint"] = None  # zero POSTs: nothing was called
-            return None
         hist_msgs, hist_stats = self._history_messages(decl, external_target=is_external)
         run["history_privacy"] = hist_stats
         messages = hist_msgs + [{"role": "user", "content": decl["prompt"]}]
+        if not self._gate_send(decl, run, ep, model, is_external, messages=messages):
+            run["called_endpoint"] = None  # zero POSTs: nothing was called
+            return None
         payload = json.dumps({"model": model, "messages": messages, "max_tokens": decl["max_tokens"], "stream": False}, ensure_ascii=False).encode("utf-8")
         timeout = float(decl["timeout_s"] or (300 if ep["kind"] == "local" else 120))
         url = f"{ep['endpoint_url']}/chat/completions"

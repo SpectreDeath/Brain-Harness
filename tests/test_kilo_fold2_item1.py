@@ -53,7 +53,7 @@ def test_invented_clause_alongside_exact_id_stays_unverified() -> None:
     assert "goal" in unverified
 
     ok2, _c2, _e2, unv2, _r2 = cc.validate_anchored_summary(
-        _valid_summary("Verified run-1. Followup run-1."),
+        _valid_summary("Verified run-1. Verified run-1."),
         bound_record_ids={"run-1"},
     )
     assert ok2 is True
@@ -156,13 +156,14 @@ def test_batch_names_invalid_declared_ids_and_weakest_verdict_wins() -> None:
 
 def test_session_create_resume_fork_identity_guards() -> None:
     agents = {"code": {"definition_digest": HEX_A}}
+    endpoints = {"local-qwen-coder": LOCAL_EP, "local-fake": {**EXT_EP, "label": "local-fake"}}
     # Unknown agent refused.
     bad_ag = sp.create_session(
         session_id="s1", name="n", data_class="general",
         agent="ghost-agent", agent_definition_digest=HEX_A,
         endpoint="local-qwen-coder", endpoint_record=LOCAL_EP,
         config_sha256=HEX_B, history_digest=HEX_C,
-        available_agents=agents,
+        available_agents=agents, available_endpoints=endpoints,
     )
     assert bad_ag["ok"] is False
     assert bad_ag["reason"] == "unknown_agent"
@@ -173,6 +174,7 @@ def test_session_create_resume_fork_identity_guards() -> None:
         agent="code", agent_definition_digest=HEX_A,
         endpoint="local-fake", endpoint_record={**EXT_EP, "label": "local-fake"},
         config_sha256=HEX_B, history_digest=HEX_C,
+        available_agents=agents, available_endpoints=endpoints,
     )
     assert spoof["ok"] is False
     assert spoof["reason"] == "endpoint_label_contradicts_locality"
@@ -183,7 +185,7 @@ def test_session_create_resume_fork_identity_guards() -> None:
         agent="code", agent_definition_digest=HEX_A,
         endpoint="local-qwen-coder", endpoint_record=LOCAL_EP,
         config_sha256=HEX_B, history_digest=HEX_C,
-        available_agents=agents,
+        available_agents=agents, available_endpoints=endpoints,
     )
     assert sess["ok"] is True
     assert sess["seal_trust"] == "unkeyed_seal_only"
@@ -200,7 +202,8 @@ def test_session_create_resume_fork_identity_guards() -> None:
     assert res_no_ep["verdict"] == "unknown"
     assert res_no_ep["reason"] == "target_endpoint_required"
 
-    # Resume with matching target_endpoint succeeds.
+    # Resume with matching target_endpoint + ledger_store succeeds.
+    store = {"s1": {"data_class": "general", "session_seal": sess["session_seal"]}}
     res_ok = sp.resume_session(
         sess,
         current_config_sha256=HEX_B,
@@ -208,9 +211,11 @@ def test_session_create_resume_fork_identity_guards() -> None:
         current_history_digest=HEX_C,
         target_endpoint_record=LOCAL_EP,
         target_endpoint="local-qwen-coder",
+        ledger_store=store,
     )
     assert res_ok["ok"] is True
-    assert res_ok["seal_trust"] == "unkeyed_seal_only"
+    assert res_ok["verdict"] == "complete"
+    assert res_ok["seal_trust"] == "ledger_bound"
 
     # Case-variant fork parent id refused.
     bad_fork = sp.fork_session(sess, new_session_id="S1")

@@ -38,12 +38,37 @@ DEFAULT_THRESHOLD_PCT = 0.75
 DEFAULT_KEEP_TAIL = 4
 MAX_HISTORY_TURNS = 2000
 
+_CRED_KEY_RE = re.compile(
+    r"^(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key|authorization|auth|credential)$",
+    re.IGNORECASE,
+)
+_CRED_NAME_PAT = r"(?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key)"
+
 _SECRET_RXS = (
     re.compile(r"sk-[A-Za-z0-9_\-]{12,}"),
     re.compile(r"\b(?:gh[pousr]_|xox[abp]-|AKIA|AIza)[A-Za-z0-9_\-]{12,}"),
     re.compile(r"([Bb]earer\s+)\S{8,}"),
+    # JSON-quoted key with quoted (possibly multi-word, escaped-quote) value: "api_key": "multi word \"secret\""
     re.compile(
-        r"((?:password|passwd|api[\-_]?key|access[\-_]?token|auth[\-_]?token|token|secret|private[\-_]?key)\s*[:=]\s*[\"']?)([^\s\"',;}]{1,})",
+        rf'(["\']{_CRED_NAME_PAT}["\']\s*:\s*")((?:\\.|[^"\\])*)(")',
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf'(["\']{_CRED_NAME_PAT}["\']\s*:\s*\')((?:\\.|[^\'\\])*)(\')',
+        re.IGNORECASE,
+    ),
+    # Bare key with quoted multi-word value: api_key="multi word secret" or passwd: 'my secret'
+    re.compile(
+        rf"(\b{_CRED_NAME_PAT}\s*[:=]\s*\")((?:\\.|[^\"\\])*)(\")",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        rf"(\b{_CRED_NAME_PAT}\s*[:=]\s*')((?:\\.|[^'\\])*)(')",
+        re.IGNORECASE,
+    ),
+    # Bare key with unquoted token value: api_key=abc123 or passwd: xyz
+    re.compile(
+        rf"(\b{_CRED_NAME_PAT}\s*[:=]\s*)([^\s\"',;}}]+)",
         re.IGNORECASE,
     ),
     re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
@@ -53,8 +78,21 @@ _SECRET_RXS = (
 def _redact_text(text: str) -> tuple[str, int]:
     hits = 0
     s = text
+    # Nested JSON-in-string: parse and redact recursively, re-serialize only if a secret was found.
+    stripped = s.strip()
+    if (stripped.startswith("{") and stripped.endswith("}")) or (stripped.startswith("[") and stripped.endswith("]")):
+        try:
+            parsed = json.loads(stripped)
+        except (ValueError, TypeError):
+            parsed = None
+        if isinstance(parsed, (dict, list)):
+            red_obj, n_obj = _redact_node(parsed)
+            if n_obj > 0:
+                return json.dumps(red_obj, ensure_ascii=False), n_obj
     for rx in _SECRET_RXS:
-        if rx.groups:
+        if rx.groups == 3:
+            s, n = rx.subn(r"\1[REDACTED]\3", s)
+        elif rx.groups:
             s, n = rx.subn(r"\1[REDACTED]", s)
         else:
             s, n = rx.subn("[REDACTED]", s)
@@ -63,7 +101,7 @@ def _redact_text(text: str) -> tuple[str, int]:
 
 
 def _redact_node(node: Any) -> tuple[Any, int]:
-    """Recursively redact secret-shaped literals across every string value in a nested structure."""
+    """Recursively redact secret-shaped literals across dict KEYS, values, and credential-named fields."""
     if isinstance(node, str):
         return _redact_text(node)
     if isinstance(node, list):
@@ -78,9 +116,20 @@ def _redact_node(node: Any) -> tuple[Any, int]:
         total = 0
         out_dict: dict[Any, Any] = {}
         for k, v in node.items():
-            red_v, n = _redact_node(v)
-            total += n
-            out_dict[k] = red_v
+            if isinstance(k, str):
+                red_k, n_k = _redact_text(k)
+                total += n_k
+                if _CRED_KEY_RE.match(k.strip()):
+                    # Credential-named key: redact entire value (string, multi-word, number, nested, etc.)
+                    if v != "[REDACTED]":
+                        total += 1
+                    out_dict[red_k] = "[REDACTED]"
+                    continue
+            else:
+                red_k = k
+            red_v, n_v = _redact_node(v)
+            total += n_v
+            out_dict[red_k] = red_v
         return out_dict, total
     return node, 0
 
@@ -144,18 +193,65 @@ def _exact_id_bound(text: str, bound_record_ids: set[str] | None) -> bool:
     )
 
 
-def _claims_bound(text: str, bound_record_ids: set[str] | None) -> bool:
-    """Per-claim binding: every non-empty sentence/clause in ``text`` must carry an exact bound id."""
+_REF_WORDS: frozenset[str] = frozenset({"see", "ref", "verified", "per", "from", "ok", "done", "status", "id"})
+_WORD_RE = re.compile(r"[A-Za-z][A-Za-z0-9_\-]*")
+
+
+def _claims_bound(
+    text: str,
+    bound_record_ids: set[str] | None,
+    bound_records: dict[str, str] | None = None,
+) -> bool:
+    """Per-claim binding closing clause-escape (e.g. ``Invented all results, run-1`` / ``Invented: run-1``).
+
+    * Every non-empty clause must contain an exact standalone bound id token.
+    * When ``bound_records`` (id -> content) is supplied, every content word in the clause
+      (excluding the id and ref words) must appear in the referenced record's content.
+    * When only ``bound_record_ids`` is supplied, a clause binds ONLY if it is a bare citation
+      (no unverified free-prose claim words alongside the id).
+    """
     if not bound_record_ids:
         return False
-    # Split on sentence/clause boundaries while keeping trailing dot on short ids intact.
+    valid_ids = [rid.strip() for rid in bound_record_ids if isinstance(rid, str) and rid.strip()]
+    if not valid_ids:
+        return False
     clauses = [c.strip() for c in re.split(r"(?:[;\n]+|(?<=\S)\.\s+)", text) if c.strip()]
     if not clauses:
         return False
-    return all(_exact_id_bound(clause, bound_record_ids) for clause in clauses)
+    for clause in clauses:
+        if not _exact_id_bound(clause, bound_record_ids):
+            return False
+        matched_ids = [
+            rid
+            for rid in valid_ids
+            if re.search(rf"(?<![A-Za-z0-9_.\-]){re.escape(rid)}(?![A-Za-z0-9_\-])(?!(?:\.[A-Za-z0-9_\-]))", clause)
+        ]
+        # Remove matched ids before checking remaining prose tokens.
+        remainder = clause
+        for rid in matched_ids:
+            remainder = re.sub(
+                rf"(?<![A-Za-z0-9_.\-]){re.escape(rid)}(?![A-Za-z0-9_\-])(?!(?:\.[A-Za-z0-9_\-]))",
+                " ",
+                remainder,
+            )
+        extra_words = [w.lower() for w in _WORD_RE.findall(remainder) if w.lower() not in _REF_WORDS]
+        if not extra_words:
+            continue
+        if not bound_records:
+            return False
+        rec_blob = " ".join(str(bound_records.get(rid, "")).lower() for rid in matched_ids)
+        rec_words = {w.lower() for w in _WORD_RE.findall(rec_blob)}
+        if not all(w in rec_words for w in extra_words):
+            return False
+    return True
 
 
-def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None = None) -> tuple[bool, dict[str, Any], list[str], list[str], int]:
+def validate_anchored_summary(
+    summary: Any,
+    *,
+    bound_record_ids: set[str] | None = None,
+    bound_records: dict[str, str] | None = None,
+) -> tuple[bool, dict[str, Any], list[str], list[str], int]:
     """Validate all 5 required summary sections (no extra keys, not all empty), redact secrets, mark unbound unverified."""
     if not isinstance(summary, dict):
         return False, {}, ["summary_not_object"], [], 0
@@ -179,7 +275,7 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             clean[sec] = red
             if red.strip():
                 any_non_empty = True
-                if not _claims_bound(red, bound_record_ids):
+                if not _claims_bound(red, bound_record_ids, bound_records):
                     unverified_sections.append(sec)
         elif isinstance(val, list) and all(isinstance(item, str) for item in val):
             red_list: list[str] = []
@@ -190,7 +286,7 @@ def validate_anchored_summary(summary: Any, *, bound_record_ids: set[str] | None
             clean[sec] = red_list
             if any(item.strip() for item in red_list):
                 any_non_empty = True
-                if not all(_claims_bound(item, bound_record_ids) for item in red_list if item.strip()):
+                if not all(_claims_bound(item, bound_record_ids, bound_records) for item in red_list if item.strip()):
                     unverified_sections.append(sec)
         else:
             return False, {}, [f"invalid_section_type:{sec}"], [], 0
@@ -239,6 +335,7 @@ def compact_history(
     permission_rules: list[dict[str, Any]] | None = None,
     headless: bool = False,
     bound_record_ids: set[str] | None = None,
+    bound_records: dict[str, str] | None = None,
     model_claimed_tokens_after: int | None = None,
     prior_original_total: int | None = None,
     actual_model: str | None = None,
@@ -329,7 +426,7 @@ def compact_history(
         return res_fail
 
     ok_sum, clean_sum, sum_errs, unverified_sections, secret_redactions = validate_anchored_summary(
-        summary_payload, bound_record_ids=bound_record_ids
+        summary_payload, bound_record_ids=bound_record_ids, bound_records=bound_records
     )
     if not ok_sum:
         res_bad: dict[str, Any] = {

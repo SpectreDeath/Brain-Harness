@@ -80,8 +80,15 @@ def test_compaction_reconciles_pairs_pruning_unverified_progress_and_tokens() ->
     assert ll["reconciled"] is True
     assert ll["token_count_mismatch"] is True
 
-    # Bound progress claim -> complete, seal verifies
-    res_ok = cc.compact_history(turns, summary_payload=_good_summary(progress="Verified run-1"), keep_tail=2, bound_record_ids={"run-1"}, permission_rules=_ALLOW_SEND)
+    # Bound progress claim with grounded record content -> complete, seal verifies
+    res_ok = cc.compact_history(
+        turns,
+        summary_payload=_good_summary(progress="Verified run-1"),
+        keep_tail=2,
+        bound_record_ids={"run-1"},
+        bound_records={"run-1": "Fix residual stdlib only no secrets use exact replace run tests"},
+        permission_rules=_ALLOW_SEND,
+    )
     assert res_ok["verdict"] == "complete"
     assert res_ok["progress_unverified"] is False
     assert cc.verify_compaction(res_ok) == (True, None)
