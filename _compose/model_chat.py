@@ -1,4 +1,4 @@
-﻿"""Model-chat service: declared request -> sealed gateway routing decision -> (only if routed) one bounded live call.
+"""Model-chat service: declared request -> sealed gateway routing decision -> (only if routed) one bounded live call.
 
 Safety shape (all enforced here, each with a permanent negative test):
 
